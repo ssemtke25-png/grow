@@ -12,7 +12,7 @@ const TXC={};   // 같은 글씨판 그림은 한 번만 만들어 같이 씀
 function txtPlane(g,t,w,h,bg,fg,x,y,z,ry=0){const tk=[t,w,h,bg,fg].join('|');if(TXC[tk]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}const cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);const c=cv.getContext('2d');
   c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);c.fillStyle=fg;c.font=`bold ${Math.round(cv.height*.55)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,cv.height/2+2);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}
-const winM=new THREE.MeshStandardMaterial({color:'#7fa6c9',roughness:.3,emissive:'#000000'});   // 밤에 창문 불
+const winM=new THREE.MeshStandardMaterial({color:'#7fa6c9',roughness:.3,emissive:'#000000'});winM.userData.win=1;   // 밤에 창문 불
 function wins(g,w,h,d,y0,floors,fh){for(let f=0;f<floors;f++){const m=new THREE.Mesh(new THREE.BoxGeometry(w*.86,fh*.42,d+.04),winM);m.position.set(0,y0+f*fh+fh*.5,0);g.add(m);}}
 
 // 표지판 그림

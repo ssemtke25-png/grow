@@ -63,7 +63,8 @@ function roadCommit(){if(!stroke)return;if(stroke.bad){toast(stroke.bad);}else{c
 let hoverB=null;const undo=[],dust=[],dying=[];
 const bDig=document.getElementById('bDig'),bUndo=document.getElementById('bUndo');
 bDig.onclick=()=>{if(mode==='dig'){stopAll();return;}stopAll();closeInfo();setMode('dig','🚜 허물기 · 건물이나 길을 누르세요');};
-function setHover(o){if(hoverB===o)return;const pt=(oo,c)=>oo&&oo.g.traverse(m=>{if(m.isMesh&&m.material.emissive){if(!m.userData.own){m.material=m.material.clone();m.userData.own=1;}m.material.emissive.set(c);}});pt(hoverB,'#000000');hoverB=o;pt(hoverB,'#7a1010');}
+function setHover(o){if(hoverB===o)return;if(hoverB&&hoverB.chunked){hoverB.g.visible=false;hoverB.g.scale.setScalar(1);}if(o&&o.chunked){o.g.visible=true;o.g.scale.setScalar(1.025);}   // 합쳐 그린 건물은 마우스 올릴 때만 따로 보임
+  const pt=(oo,c)=>oo&&oo.g.traverse(m=>{if(m.isMesh&&m.material.emissive){if(!m.userData.own){m.material=m.material.clone();m.userData.own=1;}m.material.emissive.set(c);}});pt(hoverB,'#000000');hoverB=o;pt(hoverB,'#7a1010');}
 function puff(x,y,z,n=14){for(let q=0;q<n;q++){const p=new THREE.Mesh(new THREE.SphereGeometry(.6+Math.random()*.8,8,6),new THREE.MeshBasicMaterial({color:'#b8ad99',transparent:true,opacity:.8,depthWrite:false}));
   p.position.set(x+(Math.random()-.5)*4,y+.5+Math.random()*2,z+(Math.random()-.5)*4);p.userData.v=new THREE.Vector3((Math.random()-.5)*3,1.5+Math.random()*2,(Math.random()-.5)*3);p.userData.t=0;scene.add(p);dust.push(p);}}
 function demolish(o){setHover(null);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);undo.push({t:'bld',k:o.k,i0:o.i0,j0:o.j0,rot:o.rot});bUndo.disabled=false;o.dead=0;dying.push(o);

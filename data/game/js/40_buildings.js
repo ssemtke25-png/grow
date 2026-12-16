@@ -30,9 +30,10 @@ function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
 const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
-function addBuilt(k,i0,j0,rot,anim=true){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1,uid:++uidN};g.traverse(x=>x.userData.bld=o);
+function addBuilt(k,i0,j0,rot,anim=true){const __o=addBuilt0(k,i0,j0,rot,anim);if(!anim)markChunk(__o);return __o;}
+function addBuilt0(k,i0,j0,rot,anim){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1,uid:++uidN};g.traverse(x=>x.userData.bld=o);
   if(anim)g.scale.setScalar(.01);if(m.userData.bulb&&lastNight)m.userData.bulb.material.emissive.set('#ffe9a0');scene.add(g);built.push(o);for(const[i,j]of cellsOf(k,i0,j0,rot))occ.set(key(i,j),o);refreshAll();return o;}
-function removeBuilt(o){const ix=built.indexOf(o);if(ix<0)return;built.splice(ix,1);for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))if(occ.get(key(i,j))===o)occ.delete(key(i,j));refreshAll();}
+function removeBuilt(o){const ix=built.indexOf(o);if(ix<0)return;built.splice(ix,1);unchunk(o);for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))if(occ.get(key(i,j))===o)occ.delete(key(i,j));refreshAll();}
 
 // 주소 : 맞닿은 길 → 시작점에서 몇 칸(20m) → 왼쪽 홀수 · 오른쪽 짝수
 function addressOf(o){const cand=frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot));
@@ -57,7 +58,7 @@ function plateTex(name,no){const k=name+'|'+no;if(plateTexC[k])return plateTexC[
   let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);
   g.font='bold 58px sans-serif';g.fillText(String(no),128,86);return plateTexC[k]=new THREE.CanvasTexture(cv);}
 function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
-  if(o.plateKey===want)return;if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
+  if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
   const f=frontInfo(o.k),g=new THREE.Group(),pm=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no),roughness:.5}));
   if(f.wall)pm.position.set(f.x,1.15,f.z);else{cyl(g,.04,.04,1.3,'#8a96a6',f.x,.65,f.z,5);pm.position.set(f.x,1.3,f.z+.05);}
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
@@ -92,3 +93,38 @@ function mergeModel(m){m.updateMatrixWorld(true);const inv=new THREE.Matrix4().c
     for(const g of L){P.set(g.attributes.position.array,at*3);N.set(g.attributes.normal.array,at*3);if(Cc)Cc.set(g.attributes.color.array,at*3);at+=g.attributes.position.count;g.dispose();}
     const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));out.computeBoundingSphere();
     const mesh=new THREE.Mesh(out,gk==='win'?winM:VCM);mesh.castShadow=mesh.receiveShadow=true;m.add(mesh);}}
+
+// ════════════════════════════════════════════════════════════════
+//  0.6 구역별 합쳐 그리기 : 24×24칸(480m) 구역마다 다 지어진 건물을 한 덩어리로 묶어 그림 (그리기 횟수가 크게 줄어듦)
+//   · 건물 자체(o.g)는 숨겨 두고 누르기·허물기용으로만 씀 · 짓는 중·허무는 중·마우스 올린 건물은 따로 보임
+//   · 간판·번호판·전구는 따로 두되 멀리 있으면 안 그림
+// ════════════════════════════════════════════════════════════════
+const CHK=24,chunks=new Map(),chunkRoot=new THREE.Group();scene.add(chunkRoot);let chunkT=0,lodT=0;const smallObjs=[];
+const chunkKey=o=>Math.floor(o.i0/CHK)+','+Math.floor(o.j0/CHK);
+function markChunk(o){const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;chunkT=0;}
+function unchunk(o){if(o.chunked){o.chunked=false;o.g.visible=true;}markChunk(o);}
+function rebuildChunks(){for(const c of chunks.values()){if(!c.dirty)continue;c.dirty=false;
+    if(c.g){chunkRoot.remove(c.g);c.g.traverse(m=>{if(m.userData.cg)m.geometry.dispose();});c.g=null;}
+    for(const s of c.small){const i=smallObjs.indexOf(s);if(i>=0)smallObjs.splice(i,1);}c.small=[];
+    const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length)continue;
+    const g=new THREE.Group(),vc=[],win=[];
+    for(const o of L){o.g.visible=true;o.g.updateMatrixWorld(true);const bulb=o.m.userData.bulb;
+      o.g.traverse(m=>{if(!m.isMesh)return;const mt=m.material;
+        const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;
+        if(plain){let geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);
+          for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal'&&a!=='color')geo.deleteAttribute(a);
+          if(mt.userData.win){geo.deleteAttribute('color');win.push(geo);return;}
+          if(!geo.attributes.color){const cc=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3);for(let q=0;q<n;q++){ca[q*3]=cc.r;ca[q*3+1]=cc.g;ca[q*3+2]=cc.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}
+          vc.push(geo);}
+        else{const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
+          const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb};c.small.push(s);smallObjs.push(s);}});
+      o.g.visible=false;o.chunked=true;}
+    for(const[L2,mat]of[[vc,VCM],[win,winM]]){if(!L2.length)continue;let n=0;for(const q of L2)n+=q.attributes.position.count;
+      const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=mat===VCM?new Float32Array(n*3):null;let at=0;
+      for(const q of L2){P.set(q.attributes.position.array,at*3);if(q.attributes.normal)N.set(q.attributes.normal.array,at*3);if(Cc)Cc.set(q.attributes.color.array,at*3);at+=q.attributes.position.count;q.dispose();}
+      const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));out.computeBoundingSphere();
+      const mesh=new THREE.Mesh(out,mat);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
+    c.g=g;chunkRoot.add(g);}
+  lodT=1;}
+function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
+  lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}

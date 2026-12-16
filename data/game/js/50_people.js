@@ -85,7 +85,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     for(const[kd,t]of[['쉼터','🌳 공원'],['보건','🏥 보건소'],['치안','🚓 경찰서'],['소방','🚒 소방서'],['행정','🏛 행정복지센터'],['교통','🚏 버스정류장'],['문화','🎭 도서관·공연장'],['복지','🤝 사회복지관']])if(!g.includes(kd))add(t);
     const sh=r.home.near.shop[0];if(!sh||d2(r.home,sh)>(25*CS)**2)add('🏪 가까운 가게');
     r.wants=W;
-    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;}
+    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;r.car=r.kind==='work'&&hashStr(r.id+'car')%100<45;r.cc=CARC[hashStr(r.id+'cc')%CARC.length];}
   document.getElementById('sVac').textContent=WORKS.length||seek?`(빈자리 ${vac}${seek?` · 일 찾는 ${seek}명`:''})`:'';
   // 고른 것 다시 잇기
   if(sel&&sel.res){const nr=RES_ID.get(sel.res.id);if(nr)showInfo({res:nr});else closeInfo();}else if(sel)showInfo(sel);
@@ -95,9 +95,10 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
 function planDay(d){planOf=d;const dow=new Date(2027,0,1+d).getDay(),we=dow===0||dow===6;
   for(const r of RES){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
     const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
-    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const p=polyFor(at,to);if(!p)return;
-      const dur=Math.min(75,Math.max(3,p.len/r.sp));if(t+dur>1439)return;T.push({t,dur,p,to,why});end=t+dur;at=to;};
-    const out=(t,why)=>{const to=R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,why);go(0,h,'집으로',50+R()*70);};
+    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const p=polyFor(at,to);if(!p)return;const car=r.car&&(why==='출근'||why==='퇴근')&&p.len>14;   // 차로 출퇴근 (가까우면 걸어감)
+      const dur=Math.min(75,Math.max(3,p.len/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,p,to,why,car});end=t+dur;at=to;};
+    const fest=dow===6?festivalSpot():null;
+    const out=(t,why)=>{const to=fest&&R()<.5?fest:R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,fest&&to===fest?'축제 구경':why);go(0,h,'집으로',50+R()*70);};
     if(!we&&r.kind==='work'&&r.work){go(7*60+R()*100,r.work,'출근');
       if(R()<.35){go(17*60+R()*90,R()<.5?one(nr.shop):one(nr.fun),'들르기');go(0,h,'퇴근',40+R()*50);}else go(17*60+R()*150,h,'퇴근');}
     else if(!we&&(r.kind==='elem'||r.kind==='middle'||r.kind==='high')&&r.school){go(7*60+30+R()*40,r.school,'등교');const o2=({elem:13*60+40,middle:15*60+20,high:16*60+40})[r.kind]+R()*80;
@@ -133,8 +134,11 @@ function part(mesh,n,lx,ly,lz,rx){_p.makeRotationX(rx||0);_p.setPosition(lx,ly,l
 let walkN=-1;
 function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;
   if(townDirty)buildTown();if(planOf!==day)planDay(day);driveBuses();
-  const sr=sel&&sel.res;let on=0,nd=0;drawn.length=0;mark.visible=false;
-  for(const r of RES){const s=stateOf(r,md);if(!s.T)continue;on++;if(r!==sr&&(nd>=MAXW-1||!r.vis))continue;
+  const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;mark.visible=false;
+  for(const r of RES){const s=stateOf(r,md);if(!s.T)continue;
+    if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2)){const q=polyAt(s.T.p,s.f*s.T.p.len,.9);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,surfY(q.x,q.z),q.z),_q,_s.setScalar(.72));
+      cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(r.cc));nc++;}continue;}   // 차로 가는 중
+    on++;if(r!==sr&&(nd>=MAXW-1||!r.vis))continue;
     const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const off=.5*Math.min(1,dist/1.5,(p.len-dist)/1.5),x=a[0]+(b[0]-a[0])*u-dz*off,z=a[1]+(b[1]-a[1])*u+dx*off,y=surfY(x,z),sw=Math.sin(dist*5)*.6;
@@ -142,7 +146,8 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;
     part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
     wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
     drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
-  wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;
+  wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;cBody.count=cTop.count=nc;cBody.instanceMatrix.needsUpdate=cTop.instanceMatrix.needsUpdate=true;if(cBody.instanceColor)cBody.instanceColor.needsUpdate=true;
+  if(nc!==carN){carN=nc;const e=document.getElementById('sCar');if(e)e.textContent=nc?`🚗 ${nc}대`:'';}
   for(const m of[wLeg,wBody,wHead,wHair]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
   if(on!==walkN){walkN=on;document.getElementById('sWalk').textContent=on.toLocaleString();}}
 function pickWalker(px2,py){let best=null,bd=26;for(const w of drawn){v3.set(w.x,w.y+1.2*w.r.sc,w.z).project(camera);if(v3.z>1)continue;
@@ -164,3 +169,9 @@ function driveBuses(){const h=(gameMin/60)%24,run=h>=6&&h<23;
     const p=sg.p,dist=Math.max(0,Math.min(1,(t-sg.t0)/sg.dur))*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],q=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=Math.min(1,(dist-p.cum[n-1])/sl),dx=(q[0]-a[0])/sl,dz=(q[1]-a[1])/sl,off=.75*Math.min(1,dist/2,(p.len-dist)/2);
     const x=a[0]+(q[0]-a[0])*u-dz*off,z=a[1]+(q[1]-a[1])*u+dx*off;b.m.position.set(x,surfY(x,z),z);if(dx||dz)b.m.rotation.y=Math.atan2(dx,dz);}}
+
+// 자동차 (0.5) : 일하는 사람 절반쯤은 차로 출퇴근 · 한 번에 그리기
+const CMAX=300,CARC=['#f2f2f2','#2b2b2b','#9aa0a8','#d6202b','#2f6fd0','#1f3d6b','#c9c2b3','#4a5a3a'];let carN=-1;
+const cBody=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.55,2.2).translate(0,.45,0),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.5}),CMAX),
+  cTop=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.45,1.15).translate(0,.95,-.15),new THREE.MeshStandardMaterial({color:'#bcd6ea',roughness:.3}),CMAX);
+for(let n=0;n<CMAX;n++)cBody.setColorAt(n,new THREE.Color('#ffffff'));for(const m of[cBody,cTop]){m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}
