@@ -145,8 +145,8 @@ function govInit(){labD.style.pointerEvents='auto';labD.style.cursor='pointer';l
 //  5. 관광 : 문화재가 있으면 관광버스가 바깥길로 들어와 구경하고 감 · 독도엔 괭이갈매기
 // ════════════════════════════════════════════════════════════════
 function planTour(d){if(!GATES.length)return;const L=built.filter(o=>B[o.k].land&&o.door!=null);if(!L.length)return;const R=rng(hashStr('tour'+d));
-  for(const o of L)for(let n=0;n<3;n++){const G=GATES[Math.floor(R()*GATES.length)],p=polyFor(G,o);if(!p)continue;const v=vpoly(p),dur=Math.max(6,Math.min(200,v.len/3)),t=9*60+R()*6*60;if(t+dur*2+60>1439)continue;
-    SVC.push({t,dur,p,v,kind:'관광버스',col:'#7a6ad9',from:G,to:o});const p2=polyFor(o,G);if(p2)SVC.push({t:t+dur+60,dur,p:p2,v:vpoly(p2),kind:'관광버스',col:'#7a6ad9',from:o,to:G});}}
+  for(const o of L)for(let n=0;n<3;n++){const G=GATES[Math.floor(R()*GATES.length)],L=roadDist(G,o);if(L>=1e9)continue;const dur=Math.max(6,Math.min(200,L/3)),t=9*60+R()*6*60;if(t+dur*2+60>1439)continue;
+    const mk=(t0,a,b)=>({t:t0,dur,kind:'관광버스',col:'#7a6ad9',from:a,to:b,get p(){return this._p||(this._p=polyFor(this.from,this.to));}});SVC.push(mk(t,G,o),mk(t+dur+60,o,G));}}
 SVCTXT['관광버스']=['🚌','문화재를 보러 온 관광객이 탔어요'];
 const _planSvc0=planSvc;planSvc=function(d){_planSvc0(d);planTour(d);};
 const GULL=12,gB=inst(new THREE.SphereGeometry(.22,8,6).scale(1,.8,1.6),'#ffffff',GULL),gW=inst(new THREE.BoxGeometry(1.4,.04,.35),'#e9ecef',GULL);

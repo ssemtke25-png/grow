@@ -71,7 +71,7 @@ function homeSigns(allHomes){while(signG.children.length)signG.remove(signG.chil
 let SVC=[],svcDay=-1;const OUTSTAT={day:-1,out:{},moved:0};
 function planSvc(d){svcDay=d;SVC=[];const R=rng(hashStr('svc'+d)),lvK=[.5,.8,1.1,1.5][TOWN_LV]||1;
   const shops=built.filter(o=>o.door!=null&&['shop','work'].includes(B[o.k].cat)),homes=built.filter(o=>o.door!=null&&o.people&&o.people.length);
-  const add=(a,b,t,kind,col)=>{const p=polyFor(a,b);if(!p||p.len<12)return;const v=vpoly(p),dur=Math.max(4,Math.min(200,v.len/3.2));if(t+dur>1439)return;SVC.push({t,dur,p,v,kind,col,from:a,to:b});};
+  const add=(a,b,t,kind,col)=>{const L=roadDist(a,b);if(L>=1e9||L<12)return;const dur=Math.max(4,Math.min(200,L/3.2));if(t+dur>1439)return;SVC.push({t,dur,kind,col,from:a,to:b,get p(){return this._p||(this._p=polyFor(this.from,this.to));}});};   // 길은 다닐 때 계산
   if(shops.length&&homes.length){const nT=Math.min(60,Math.round(shops.length*.6*lvK)),nX=Math.min(40,Math.round(homes.length*.08*lvK));
     for(let n=0;n<nT;n++){const s=shops[Math.floor(R()*shops.length)],h=homes[Math.floor(R()*homes.length)],t=8*60+R()*11*60;add(s,h,t,'택배차','#f4f1ea');}
     for(let n=0;n<nX;n++){const a=homes[Math.floor(R()*homes.length)],b=R()<.5?shops[Math.floor(R()*shops.length)]:homes[Math.floor(R()*homes.length)],t=6*60+R()*16*60;add(a,b,t,'택시','#f28c28');}}

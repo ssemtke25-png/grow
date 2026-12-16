@@ -115,6 +115,7 @@ const sCam=new THREE.PerspectiveCamera(30,1,.1,100);sCam.position.set(2.2,3.6,9.
 const cards=document.getElementById('cards');
 for(const k in CH){const m=getModel(k);m.rotation.y=-.35;sScene.add(m);shot.render(sScene,sCam);const url=shot.domElement.toDataURL();sScene.remove(m);
   const c=document.createElement('div');c.className='card';c.innerHTML=`<img src="${url}" alt=""><b>${CH[k].name}</b><span>${CH[k].desc}</span>`;c.onclick=()=>choose(k);cards.appendChild(c);}
+try{shot.dispose();shot.forceContextLoss();}catch(e){}   // 0.7.1 : 캐릭터 사진 다 찍으면 두 번째 그래픽 창 닫기 (화면 깨짐 줄이기)
 let hero=null,follow=true;const bFollow=document.getElementById('bFollow');
 function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.y:Math.PI;if(hero)scene.remove(hero);
   hero=getModel(k);scene.add(hero);if(p)hero.position.copy(p);else hero.position.set(dX+12,0,dZ+64);

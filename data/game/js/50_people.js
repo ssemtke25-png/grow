@@ -21,6 +21,7 @@ function indexRoads(){RI=new Map();RC=[];for(const k of roads.keys()){RI.set(k,R
   NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));FIELD.clear();PATH.clear();POLY.clear();townDirty=true;}
 function fieldFor(c){let f=FIELD.get(c);if(f)return f;f=new Int32Array(RC.length).fill(-1);const q=new Int32Array(RC.length);let h=0,t=0;f[c]=0;q[t++]=c;
   while(h<t){const a=q[h++];for(const b of NB[a])if(f[b]<0){f[b]=f[a]+1;q[t++]=b;}}FIELD.set(c,f);return f;}
+const roadDist=(a,b)=>{if(a.door==null||b.door==null)return 1e9;const d=fieldFor(b.door)[a.door];return d<0?1e9:d*CS*1.1+2;};   // 0.7.1 : 길 따라 대략 거리 (빠름 · 실제 길은 지나갈 때 계산)
 function onRoad(x,z){return roads.has(key(...cellOf(x,z)));}
 function clearLine(a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.4),nx=-(b[1]-a[1])/(l||1)*.85,nz=(b[0]-a[0])/(l||1)*.85;   // 0.7 : 차 폭만큼 양옆도 길 위여야 곧게 폄 (모퉁이 질러가기 막기)
   for(let s=1;s<n;s++){const t=s/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;if(!onRoad(x,z)||!onRoad(x+nx,z+nz)||!onRoad(x-nx,z-nz))return false;}return true;}
@@ -68,8 +69,10 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   RES=[];RES_ID=new Map();
   buildGates();const allHomes=homes.slice();for(const h of allHomes)h.noGate=false;   // 0.7 : 바깥길이 있으면 바깥과 이어진 집에만 사람이 삶
   if(GATES.length)for(let n=homes.length-1;n>=0;n--){const h=homes[n];if(!GATES.some(G=>fieldFor(G.door)[h.door]>=0)){h.noGate=true;homes.splice(n,1);}}
-  for(const h of homes){const near=f=>dest.filter(o=>f(o)&&reach(h,o)).sort((a,b)=>d2(h,a)-d2(h,b));
-    h.near={hosp:near(o=>o.k==='hospital'),mart:near(o=>o.k==='mart'||o.k==='market'),fun:near(o=>B[o.k].cat==='fun'||B[o.k].land),shop:near(o=>B[o.k].cat==='shop'),admin:near(o=>o.k==='admin'),daycare:near(o=>o.k==='daycare'||o.k==='kinder'),elem:near(o=>o.k==='elem'),middle:near(o=>o.k==='middle'),high:near(o=>o.k==='high')};
+  const CL={hosp:o=>o.k==='hospital',mart:o=>o.k==='mart'||o.k==='market',fun:o=>B[o.k].cat==='fun'||B[o.k].land,shop:o=>B[o.k].cat==='shop',admin:o=>o.k==='admin',daycare:o=>o.k==='daycare'||o.k==='kinder',elem:o=>o.k==='elem',middle:o=>o.k==='middle',high:o=>o.k==='high'};
+  for(const c in CL){const f=CL[c];CL[c]=dest.filter(f);}   // 0.7.1 : 종류별 목록은 한 번만 · 집마다 가까운 6곳만 (길 바꿀 때 덜 멈춤)
+  for(const h of homes){const near=L=>{const S=L.map(o=>[d2(h,o),o]).sort((a,b)=>a[0]-b[0]),out=[];for(const[,o]of S){if(reach(h,o))out.push(o);if(out.length>=6)break;}return out;};
+    h.near={};for(const c in CL)h.near[c]=near(CL[c]);
     h.people=makePeople(h);for(const r of h.people){RES.push(r);RES_ID.set(r.id,r);}}
   // 일자리 : 길로 갈 수 있는 가장 가까운 빈자리
   const order=RES.slice().sort((a,b)=>hashStr(a.id+'j')-hashStr(b.id+'j'));   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
@@ -81,7 +84,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   let vac=0,seek=0;for(const w of WORKS)vac+=B[w.k].job-w.staff.length;
   const vf=Math.min(1,320/Math.max(1,RES.length));
   for(const r of RES){let m=r.home.hap||50;const why=[],g=r.home.got||[];
-    if(r.kind==='work'){if(r.work){m+=5;why.push('일이 있어 든든해요');const p=polyFor(r.home,r.work);if(p&&p.len>120){m-=6;why.push('일터가 좀 멀어요');}}else{seek++;m-=12;why.push('일자리를 찾고 있어요');}}
+    if(r.kind==='work'){if(r.work){m+=5;why.push('일이 있어 든든해요');if(roadDist(r.home,r.work)>120){m-=6;why.push('일터가 좀 멀어요');}}else{seek++;m-=12;why.push('일자리를 찾고 있어요');}}
     if(r.kind==='elem'||r.kind==='middle'||r.kind==='high'){if(r.school)why.push('학교에 걸어서 다녀요');else{m-=8;why.push('다닐 학교가 없어요');}}
     if(r.kind==='baby'&&!r.school&&r.age>=1)why.push('가까운 어린이집이 있으면 좋겠어요');
     why.push(g.includes('쉼터')?'공원이 가까워 좋아요':'근처에 공원이 있으면 좋겠어요');
@@ -90,7 +93,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     const W=[],add=t=>{if(!W.includes(t))W.push(t);};
     if(r.kind==='work'&&!r.work)add('💼 일자리');if((r.kind==='elem'||r.kind==='middle'||r.kind==='high')&&!r.school)add({elem:'🏫 초등학교',middle:'🎒 중학교',high:'🎓 고등학교'}[r.kind]);
     if(r.kind==='baby'&&!r.school&&r.age>=1)add('🧸 어린이집');if(r.kind==='old'&&!g.includes('보건'))add('🏥 보건소');
-    if(r.work){const p=polyFor(r.home,r.work);if(p&&p.len>120)add('🚶 가까운 일터');}
+    if(r.work){if(roadDist(r.home,r.work)>120)add('🚶 가까운 일터');}
     for(const[kd,t]of[['쉼터','🌳 공원'],['보건','🏥 보건소'],['치안','🚓 경찰서'],['소방','🚒 소방서'],['행정','🏛 행정복지센터'],['교통','🚏 버스정류장'],['문화','🎭 도서관·공연장'],['복지','🤝 사회복지관']])if(!g.includes(kd))add(t);
     const sh=r.home.near.shop[0];if(!sh||d2(r.home,sh)>(25*CS)**2)add('🏪 가까운 가게');
     r.wants=W;
@@ -106,8 +109,8 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
 function planDay(d){planOf=d;const dow=GD(d).dow,we=dow===0||dow===6,wet=dayRain(d);OUTSTAT.day=d;OUTSTAT.out={};
   for(const r of RES){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
     const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
-    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const p=polyFor(at,to);if(!p)return;const car=r.car&&p.len>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||R()<(wet?.8:.45));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
-      const far=to.k==='gate'||at.k==='gate',dur=Math.min(far?200:75,Math.max(3,p.len/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,p,to,why,car});end=t+dur;at=to;};
+    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const L=roadDist(at,to);if(L>=1e9)return;const car=r.car&&L>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||R()<(wet?.8:.45));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
+      const far=to.k==='gate'||at.k==='gate',dur=Math.min(far?200:75,Math.max(3,L/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,a:at,to,why,car,get p(){return this._p||(this._p=polyFor(this.a,this.to));}});end=t+dur;at=to;};
     const fest=dow===6?festivalSpot():null;
     const away=(t,why,stay)=>{if(!r.car)return false;const G=gateFor(h);if(!G)return false;const n0=T.length;go(t,G,why);if(T.length>n0){OUTSTAT.out[why]=(OUTSTAT.out[why]||0)+1;go(0,h,'집으로',stay);return true;}return false;};   // 0.7 : 마을에 없는 시설 → 다른 도시로
     if(r.age>=55&&R()<.08&&!we){if(nr.hosp&&nr.hosp.length)go(9*60+R()*120,nr.hosp[0],'병원 가기');else away(9*60+R()*120,'병원 가러 다른 도시로',150);go(0,h,'집으로',60);}
