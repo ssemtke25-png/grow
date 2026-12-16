@@ -7,7 +7,8 @@ from PIL import Image
 
 OUT = 'data/game'
 PLACES = {'docheong': {'name': '도청 신도시', 'lat': 36.5760, 'lon': 128.5052, 'z': 13, 'n': 3}}
-UA = {'User-Agent': 'Mozilla/5.0 (naeddang-boiso game data bot)'}
+# 받는 쪽이 누군지 밝힘 (브라우저인 척하면 Overpass 가 406 으로 거절함)
+UA = {'User-Agent': 'naeddang-grow/1.0 (public non-commercial game; https://github.com/ssemtke25-png/grow)', 'Accept': 'application/json, */*'}
 
 def get(url, data=None, tries=4):
     for t in range(tries):
@@ -44,12 +45,16 @@ for key, p in PLACES.items():
     water = {'lines': [], 'polys': []}
     try:
         j, why = None, ''
-        for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter',
-                     'https://overpass.private.coffee/api/interpreter'):
+        for host in ('https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
+                     'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'):
+            txt = b''
             try:
                 txt = get(host, data=('data=' + urllib.parse.quote(q)).encode(), tries=2)
                 j = json.loads(txt); print('  하천 자료 :', host.split('/')[2], '·', len(j.get('elements', [])), '개'); break
-            except Exception as e: why = str(e)[:120]; print('  하천 자료 실패 :', host.split('/')[2], why)
+            except Exception as e:
+                why = str(e)[:120]; head = txt[:150].decode('utf-8', 'replace').replace('\n', ' ') if txt else ''
+                print('  하천 자료 실패 :', host.split('/')[2], why, ('· 받은 내용 : ' + head) if head else '')
+                time.sleep(5)
         if j is None: raise RuntimeError(why)
         for el in j.get('elements', []):
             t = el.get('tags') or {}
@@ -59,6 +64,11 @@ for key, p in PLACES.items():
                 if t.get('natural') == 'water' or t.get('waterway') == 'riverbank': water['polys'].append(pts)
                 else: water['lines'].append({'w': 7 if '낙동' in t.get('name', '') else 4 if t.get('waterway') == 'river' else 1.3, 'pts': pts})
     except Exception as e: print('  하천 자료 못 받음 :', str(e)[:120])
+    if not water['lines'] and not water['polys']:   # 못 받았으면 전에 받아 둔 것 그대로 둠
+        try:
+            old = json.load(open(f'{OUT}/{key}.json', encoding='utf-8')).get('water') or {}
+            if old.get('lines') or old.get('polys'): water = old; print('  이번엔 못 받아 전에 받은 강·호수 자료를 그대로 씀')
+        except Exception: pass
     print(f'  강·하천 {len(water["lines"])}줄 · 저수지·강 면 {len(water["polys"])}개')
     json.dump({'name': p['name'], 'center': [p['lat'], p['lon']], 'z': z, 'n': n, 'tx0': tx0, 'ty0': ty0,
                'made': time.strftime('%Y-%m-%d'), 'water': water}, open(f'{OUT}/{key}.json', 'w', encoding='utf-8'),
