@@ -1,0 +1,8 @@
+내 땅 키우기에서 쓰는 모형 출처
+
+kenney-city/ : Kenney, Starter Kit City Builder (https://github.com/KenneyNL/Starter-Kit-City-Builder) · MIT 라이선스 (같은 폴더 LICENSE.md)
+kenney-character/ : Kenney, Starter Kit 3D Platformer (https://github.com/KenneyNL/Starter-Kit-3D-Platformer) · MIT 라이선스 (같은 폴더 LICENSE.md)
+  각 폴더의 Textures/colormap.png 는 모형이 같이 쓰는 색 그림 (지우면 모형 색이 안 나옴)
+
+MIT 라이선스는 고쳐 써도 되고, 저작권 문구(LICENSE.md)만 함께 두면 됨. 화면 오른쪽 아래 출처에도 「모형 일부 Kenney (MIT)」 표시
+앞으로 사이트(kenney.nl, itch.io, Quaternius)에서 받는 CC0 모형도 이 파일에 출처를 적어 두기

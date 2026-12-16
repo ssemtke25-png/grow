@@ -38,6 +38,15 @@ document.getElementById('toast').style.display='none';
 {const h=hero?hero.position:new THREE.Vector3(dX+12,groundAt(dX+12,dZ+64),dZ+64);controls.target.set(h.x,h.y+3,h.z);camera.position.set(h.x+4,h.y+18,h.z+30);}
 // 본보기 마을 : 저장해 둔 자리에서 마을 전체가 보이게 · 「본보기 마을」 표시 · 둘러보기 단추
 let tour=false;const bTour=document.getElementById('bTour');
+// 화면 끝 밀기 : 마우스를 창 가장자리에 두면 그쪽으로 지도가 움직임 (심시티처럼) · 마우스 단추 누르고 있을 땐 안 움직임
+const edge={x:-1,y:-1,in:false,btn:0};
+addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;edge.x=e.clientX;edge.y=e.clientY;edge.in=true;edge.btn=e.buttons;});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget)edge.in=false;});addEventListener('blur',()=>edge.in=false);
+function edgePan(dt){if(!edge.in||edge.btn||tour)return;const Z=14,W=innerWidth,H=innerHeight;let sx=edge.x<Z?-1:edge.x>W-Z?1:0,sy=edge.y<6?1:edge.y>H-6?-1:0;if(!sx&&!sy)return;
+  const fw=new THREE.Vector3();camera.getWorldDirection(fw);fw.y=0;fw.normalize();const rt=new THREE.Vector3(-fw.z,0,fw.x),sp=camera.position.distanceTo(controls.target)*.9*dt;
+  const mv=fw.multiplyScalar(sy*sp).add(rt.multiplyScalar(sx*sp));const nx=Math.max(-HX+10,Math.min(HX-10,controls.target.x+mv.x)),nz=Math.max(-HZ+10,Math.min(HZ-10,controls.target.z+mv.z));
+  const dx=nx-controls.target.x,dz=nz-controls.target.z,dy=groundAt(nx,nz)-controls.target.y+3;controls.target.x+=dx;controls.target.z+=dz;controls.target.y+=dy*.1;camera.position.x+=dx;camera.position.z+=dz;camera.position.y+=dy*.1;
+  if(follow){follow=false;bFollow.classList.remove('on');}watch=null;}
 bTour.onclick=()=>{tour=!tour;bTour.classList.toggle('on',tour);if(tour){follow=false;bFollow.classList.remove('on');watch=null;closeInfo();}};
 canvas.addEventListener('pointerdown',()=>{if(tour){tour=false;bTour.classList.remove('on');}});
 if(DEMO){const s=window.DEMO_DATA;bTour.style.display='';document.body.classList.add('demo');follow=false;bFollow.classList.remove('on');
@@ -45,7 +54,7 @@ if(DEMO){const s=window.DEMO_DATA;bTour.style.display='';document.body.classList
   document.querySelector('#top h1').textContent='도청신도시 꾸미기 · 본보기 마을';toast('본보기 마을이에요 · 둘러보기를 누르면 카메라가 마을을 돌아요 (바꾼 것은 저장 안 됨)');}
 const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0,infoT=0;
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
-  gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();
+  gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();edgePan(dt);
   if(tour){const a=dt*.12,ox=camera.position.x-controls.target.x,oz=camera.position.z-controls.target.z;camera.position.x=controls.target.x+ox*Math.cos(a)-oz*Math.sin(a);camera.position.z=controls.target.z+ox*Math.sin(a)+oz*Math.cos(a);}   // 둘러보기 : 천천히 한 바퀴saveT+=dt;if(saveT>10){saveT=0;save();}
   if(hero){let f=0,s=0;
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;f-=jy;s+=jx;
