@@ -50,7 +50,7 @@ function makeMover(){const g=new THREE.Group();box(g,1.2,1.3,2.2,'#f4f1ea',0,1.0
 function newHomes(homes){const fresh=[];for(const h of homes){const id=h.k+'@'+h.i0+','+h.j0;if(!KNOWN_HOMES.has(id)){KNOWN_HOMES.add(id);if(homesInit)fresh.push(h);}}homesInit=true;
   for(const h of fresh.slice(0,6)){const G=gateFor(h);if(!G)continue;const p=polyFor(G,h);if(!p)continue;const m=makeMover();scene.add(m);MOVERS.push({h,p:vpoly(p),t0:gameMin,dur:Math.max(6,Math.min(180,p.len/3)),m});}}
 function moverTick(){for(let n=MOVERS.length-1;n>=0;n--){const M0=MOVERS[n],f=(gameMin-M0.t0)/M0.dur;
-    if(f>=1||!built.includes(M0.h)){scene.remove(M0.m);MOVERS.splice(n,1);if(f>=1&&built.includes(M0.h))news(`${addrText(M0.h)} ${B[M0.h.k].n}에 새 가족이 이사 왔어요!`,'🚚');continue;}
+    if(f>=1||!built.includes(M0.h)){scene.remove(M0.m);MOVERS.splice(n,1);if(f>=1&&built.includes(M0.h))news(`${addrText(M0.h)} ${B[M0.h.k].n}에 새 가족이 이사 왔어요!`,'🚚',{o:M0.h});continue;}
     const q=polyAt(M0.p,Math.max(0,f)*M0.p.len,CARLANE);M0.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)M0.m.rotation.y=Math.atan2(q.dx,q.dz);}}
 // 아파트·빌라는 만족도 따라 일부만 참 (꽉 차면 창문 불이 다 켜짐)
 const MULTI={villa:1,aptL:1,aptH:1,officetel:1};
@@ -85,7 +85,7 @@ const PMAX=600,pBody=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.55,2.2)
   pTop=new THREE.InstancedMesh(new THREE.BoxGeometry(1.0,.42,1.2).translate(0,.92,-.1),new THREE.MeshStandardMaterial({color:'#cfe3f2',roughness:.3}),PMAX);
 pBody.setColorAt(0,new THREE.Color('#ffffff'));for(const m of[pBody,pTop]){m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}
 function parkCars(){let n=0;const Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(.72,.72,.72),V=new THREE.Vector3(),C=new THREE.Color();
-  const lotN={parking:10,mart:6,aptH:4,aptL:3,officetel:3,hospital:6,terminal:5,mall:3,council:4,admin:2};
+  const lotN={hmart:12,pool:3,tv:4,parking:10,mart:6,aptH:4,aptL:3,officetel:3,hospital:6,terminal:5,mall:3,council:4,admin:2};
   for(const o of built){const L=lotN[o.k];if(!L||o.t<1||!o.road)continue;const R=rng(hashStr('park'+o.uid+o.i0+','+o.j0)),[w,d]=dims(o.k,o.rot),hw=w*CS/2,hd=d*CS/2,ry=o.rot*Math.PI/2;
     const full=o.k==='parking'?1:.4+.6*((o.people&&o.people.length)?Math.min(1,o.people.length/Math.max(1,B[o.k].pop)):.7);
     for(let q=0;q<L&&n<PMAX;q++){if(R()>full)continue;let lx,lz;if(o.k==='parking'){const c=q%5,rw=Math.floor(q/5);lx=-hw+1+c*(2*hw-2)/4;lz=-hd+1.6+rw*(2*hd-3.2);}else{lx=-hw+.9+q*1.5;lz=hd-.9;if(lx>hw-.9)continue;}
@@ -123,4 +123,4 @@ const GAGS={
   move:['이삿짐보다 라면 상자가 더 많아요','새집 냄새가 좋아요!']};
 function gag(kind,seed){const L=GAGS[kind];if(!L)return'';return L[(hashStr(seed+'|'+Math.floor(gameMin/1440))>>>0)%L.length];}
 let gagDay=-1;function gagTick(){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;if(d===gagDay||h<12||LOADING||!RES.length)return;gagDay=d;const r=RES[(hashStr('gag'+d)>>>0)%RES.length];
-  const k=WEATHER.rain?'rain':WEATHER.snow?'snow':r.kind==='work'?'work':r.kind==='old'?'old':r.age<16?'kid':'walk';news(`${r.name} : 「${gag(k,r.id)}」`,'💬');}
+  const k=WEATHER.rain?'rain':WEATHER.snow?'snow':r.kind==='work'?'work':r.kind==='old'?'old':r.age<16?'kid':'walk';news(`${r.name} : 「${gag(k,r.id)}」`,'💬',{res:r.id});}

@@ -73,7 +73,7 @@ function freeUp(){if(!freePts)return;controls.enabled=true;if(stroke&&!stroke.ba
   else if(stroke)toast(stroke.bad);freePts=null;stroke=null;paint.visible=false;if(freeK)mName.textContent=`${B[freeK].n} · 마우스를 누른 채 그림 그리듯 끌기`;}
 function roadPreview(b){b=snapEnd(dragA,b,B[roadType].road);stroke=strokeCells(dragA,b,B[roadType].road);const bad=checkStroke(stroke);stroke.bad=bad;
   paintCells([...stroke.cells.values()].map(c=>[c.i,c.j]),!!bad);const pf=tunnelProfile(stroke);mName.textContent=`${B[roadType].n} ${stroke.path.length*20}m`+(pf.len?` · 터널 ${pf.len*20}m`:'')+` · ${bad||'놓을 수 있어요'}`;drawGrid(b[0],b[1]);}
-function roadCommit(){if(!stroke)return;if(stroke.bad){toast(stroke.bad);}else{const{id,added,ext}=addStroke(roadType,stroke);if(added){undo.push(ext?{t:'ext',id,...ext}:{t:'road',id});bUndo.disabled=false;rebuildRoads();
+function roadCommit(){if(!stroke)return;if(stroke.bad){toast(stroke.bad);}else{const{id,added,ext}=addStroke(roadType,stroke);if(added){undo.push(ext?{t:'ext',id,...ext}:{t:'road',id});bUndo.disabled=false;rebuildRoads();sfx('road');
   if(ROUND_ON){const P=stroke.path;for(let n=1;n<P.length-1;n++){if(P[n][0]-P[n-1][0]!==P[n+1][0]-P[n][0]||P[n][1]-P[n-1][1]!==P[n+1][1]-P[n][1]){const b=bendAt(P[n][0],P[n][1]);if(b)roundCorner(b.R,b.n,RSIZES[RSI][0],true);break;}}}
   const wb=[...stroke.cells.values()].some(c=>roads.get(key(c.i,c.j))&&roads.get(key(c.i,c.j)).br);const tl=tunnelProfile(stroke).len;toast((ext&&RR[id].name?`「${RR[id].name}」 이어서 `:ext?'이어서 ':'')+`${B[roadType].n} ${stroke.path.length*20}m`+(wb?' · 다리 놓음':'')+(tl?` · 터널 ${tl*20}m 뚫음`:'')+' · 길을 누르면 이름 짓기');}}
   stroke=null;dragA=null;paint.visible=false;controls.enabled=true;}
@@ -86,7 +86,7 @@ function setHover(o){if(hoverB===o)return;if(hoverB&&hoverB.chunked){hoverB.g.vi
   const pt=(oo,c)=>oo&&oo.g.traverse(m=>{if(m.isMesh&&m.material.emissive){if(!m.userData.own){m.material=m.material.clone();m.userData.own=1;}m.material.emissive.set(c);}});pt(hoverB,'#000000');hoverB=o;pt(hoverB,'#7a1010');}
 function puff(x,y,z,n=14){for(let q=0;q<n;q++){const p=new THREE.Mesh(new THREE.SphereGeometry(.6+Math.random()*.8,8,6),new THREE.MeshBasicMaterial({color:'#b8ad99',transparent:true,opacity:.8,depthWrite:false}));
   p.position.set(x+(Math.random()-.5)*4,y+.5+Math.random()*2,z+(Math.random()-.5)*4);p.userData.v=new THREE.Vector3((Math.random()-.5)*3,1.5+Math.random()*2,(Math.random()-.5)*3);p.userData.t=0;scene.add(p);dust.push(p);}}
-function demolish(o){setHover(null);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);undo.push({t:'bld',k:o.k,i0:o.i0,j0:o.j0,rot:o.rot});bUndo.disabled=false;o.dead=0;dying.push(o);
+function demolish(o){sfx('dig');setHover(null);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);undo.push({t:'bld',k:o.k,i0:o.i0,j0:o.j0,rot:o.rot});bUndo.disabled=false;o.dead=0;dying.push(o);
   puff(o.g.position.x,o.g.position.y,o.g.position.z);toast(`${B[o.k].n} 허물었어요`);if(sel===o)closeInfo();}
 function digRoad(i,j){const k=key(i,j),r=roads.get(k);if(!r)return;if(RR[r.id]&&RR[r.id].gate)return toast('마을과 바깥을 잇는 길이에요 · 허물 수 없어요');roads.delete(k);undo.push({t:'cell',k,r});bUndo.disabled=false;rebuildRoads();puff(cx(i),groundAt(cx(i),cz(j)),cz(j),5);}
 bUndo.onclick=()=>{const u=undo.pop();if(!u)return;

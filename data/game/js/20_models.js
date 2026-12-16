@@ -25,8 +25,8 @@ function signCanvas(k){const cv=document.createElement('canvas');cv.width=cv.hei
 const SIGN={juso:signCanvas('juso'),myeong:signCanvas('myeong'),jijeom:signCanvas('jijeom')};
 function roadSignTex(name,sub){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
   g.fillStyle='#1f4ea3';g.beginPath();g.moveTo(4,64);g.lineTo(44,8);g.lineTo(468,8);g.lineTo(508,64);g.lineTo(468,120);g.lineTo(44,120);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();
-  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let fs=62;g.font=`bold ${fs}px sans-serif`;const mx=sub?300:400,cx0=sub?205:256;while(g.measureText(name).width>mx&&fs>24){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,cx0,68);
-  if(sub){g.font='bold 40px sans-serif';g.fillText(sub,420,70);g.fillRect(372,30,3,68);}
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let fs=62;g.font=`bold ${fs}px sans-serif`;const mx=sub?250:400,cx0=sub?180:256;while(g.measureText(name).width>mx&&fs>24){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,cx0,68);
+  if(sub){g.fillRect(318,26,4,76);let f2=46;g.font=`bold ${f2}px sans-serif`;while(g.measureText(sub).width>128&&f2>24){f2-=2;g.font=`bold ${f2}px sans-serif`;}g.fillText(sub,398,68);}   // 0.7.4 : 구분선과 번호가 안 겹치게
   return new THREE.CanvasTexture(cv);}
 
 // ── 5. 꼬마 캐릭터 (임시 모양) ──

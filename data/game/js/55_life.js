@@ -3,10 +3,15 @@
 
 // ── 주민 소식지 : 마을에 생긴 일을 왼쪽 아래에 한 줄 · 누르면 지난 소식 ──
 const NEWS=[],newsEl=document.getElementById('news');
-function news(t,ic='📰'){const d=Math.floor(gameMin/1440),dt0=GD(d),h=Math.floor((gameMin/60)%24);
-  NEWS.unshift({t,ic,when:`${dt0.m}.${dt0.dd} ${h}시`});if(NEWS.length>40)NEWS.pop();
+function news(t,ic='📰',tg=null){const d=Math.floor(gameMin/1440),dt0=GD(d),h=Math.floor((gameMin/60)%24);
+  NEWS.unshift({t,ic,tg,when:`${dt0.m}.${dt0.dd} ${h}시`});if(NEWS.length>40)NEWS.pop();
   if(LOADING)return;newsEl.innerHTML=`<b>${ic}</b> ${t}`;newsEl.style.display='block';}
-newsEl.onclick=()=>showInfo({news:1});
+newsEl.onclick=()=>{if(NEWS[0]&&NEWS[0].tg)goNews(NEWS[0]);else showInfo({news:1});};
+// 0.8 : 소식을 누르면 그곳·그 주민에게 감 (주민이면 따라 보기)
+function goNews(n){const g=n.tg;if(!g)return;if(g.res){const r=RES_ID.get(g.res);if(!r)return toast('그 주민을 찾을 수 없어요');const st=stateOf(r,gameMin%1440);
+    if(st.T&&st.T.p){const q=polyAt(st.T.p,st.f*st.T.p.len,.6);lookAtPos(q.x,surfY(q.x,q.z),q.z);watch=r;}else{const o=st.place||r.home;lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);}showInfo({res:r});return;}
+  if(g.o){if(!built.includes(g.o))return toast('이제 없는 곳이에요');lookAtPos(g.o.g.position.x,g.o.g.position.y,g.o.g.position.z);showInfo(g.o);return;}
+  if(g.x!=null)lookAtPos(g.x,groundAt(g.x,g.z),g.z);}
 const hashN=n=>{n=Math.imul(n^61,0x45d9f3b);n^=n>>>16;n=Math.imul(n,0x45d9f3b);return(n^(n>>>16))>>>0;};
 // 길 위 위치 (주민·버스·소방차 같이 씀)
 function polyAt(p,dist,lane){let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=Math.max(0,Math.min(1,(dist-p.cum[n-1])/sl)),dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
@@ -23,7 +28,7 @@ function startFire(o){const bb=new THREE.Box3().setFromObject(o.m),top=Math.max(
   fg.position.set(o.g.position.x,o.g.position.y,o.g.position.z);scene.add(fg);const F={o,fg,t0:gameMin};
   const st=built.filter(s=>s.k==='fire'&&s.door!=null&&o.door!=null&&reach(o,s)).sort((a,b)=>d2(a,o)-d2(b,o))[0];
   if(st){const p=polyFor(st,o);if(p){F.st=st;F.p=p;F.dur=Math.max(2,p.len/3.5);F.truck=makeTruck();scene.add(F.truck);}}
-  fires.push(F);news(`${addrText(o)} ${B[o.k].n}에 불이 났어요! `+(F.truck?`${B[F.st.k].n} 소방차 출동`:'가까운 소방서가 없어요'),'🔥');}
+  fires.push(F);news(`${addrText(o)} ${B[o.k].n}에 불이 났어요! `+(F.truck?`${B[F.st.k].n} 소방차 출동`:'가까운 소방서가 없어요'),'🔥',{o});}
 function endFire(F,i){scene.remove(F.fg);if(F.truck)scene.remove(F.truck);fires.splice(i,1);}
 function fireTick(now){const d=Math.floor(gameMin/1440);
   if(d!==fireDay){fireDay=d;const h=hashN(d*31+7);fireDone=h%3!==0;fireAt=d*1440+(9+h%9)*60;}   // 사흘에 한 번꼴, 9~17시
@@ -34,9 +39,9 @@ function fireTick(now){const d=Math.floor(gameMin/1440);
     const el=gameMin-F.t0;
     if(F.truck){const go=F.dur,stay=15;if(el<go){const q=polyAt(F.p,el/go*F.p.len,.8);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(q.dx,q.dz);}
       else if(el<go+stay){F.fg.visible=el<go+stay*.6;if(!F.said){F.said=1;}}
-      else if(el<go*2+stay){F.fg.visible=false;if(!F.out){F.out=1;news(`${B[F.o.k].n} 불을 껐어요. 소방관 고마워요!`,'🚒');}const q=polyAt(F.p,(1-(el-go-stay)/go)*F.p.len,-.8);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(-q.dx,-q.dz);}
+      else if(el<go*2+stay){F.fg.visible=false;if(!F.out){F.out=1;news(`${B[F.o.k].n} 불을 껐어요. 소방관 고마워요!`,'🚒',{o:F.o});}const q=polyAt(F.p,(1-(el-go-stay)/go)*F.p.len,-.8);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(-q.dx,-q.dz);}
       else endFire(F,i);}
-    else if(el>180){news(`${B[F.o.k].n} 불이 오래 타다 꺼졌어요. 가까이 소방서가 있으면 금방 꺼요`,'🧯');endFire(F,i);}}}
+    else if(el>180){news(`${B[F.o.k].n} 불이 오래 타다 꺼졌어요. 가까이 소방서가 있으면 금방 꺼요`,'🧯',{o:F.o});endFire(F,i);}}}
 
 // ── 계절과 눈 : 달마다 땅 빛깔이 조금씩 바뀜 · 겨울엔 어떤 날 눈이 와서 땅이 하얘짐 ──
 const SEASON={1:'#e9edf2',2:'#eef0f0',3:'#fbfdf6',4:'#ffffff',5:'#f4fff0',6:'#eefceb',7:'#ecfbe8',8:'#f1fbe8',9:'#fff7e6',10:'#ffe6c2',11:'#f3e2c8',12:'#e9edf2'};
@@ -61,7 +66,7 @@ function festTick(now){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,sat=GD
   if(d!==festDay){festDay=d;festSpot=sat?festivalSpot():null;if(festSpot&&dayRain(d)){festSpot=null;if(!LOADING)news('비 때문에 주말 축제가 다음 주로 미뤄졌어요','☔');}}
   const on=!!festSpot&&built.includes(festSpot)&&h>=10&&h<18;festG.visible=on;
   if(on){festG.position.set(festSpot.g.position.x,festSpot.g.position.y,festSpot.g.position.z);festG.children.forEach((b,q)=>{if(q%2===0)b.position.y=5+(q/2)%3+Math.sin(now/600+q)*.3;});
-    if(festSaid!==d){festSaid=d;news(`${B[festSpot.k].n}(${addrText(festSpot)})에서 주말 축제가 열렸어요!`,'🎉');}}}
+    if(festSaid!==d){festSaid=d;news(`${B[festSpot.k].n}(${addrText(festSpot)})에서 주말 축제가 열렸어요!`,'🎉',{o:festSpot});}}}
 
 let popSaid=0;
 function lifeTick(dt,now){fireTick(now);seasonTick(dt);festTick(now);natureTick(dt,now);signLOD(dt);moverTick();lightTick();gagTick();govTick(dt,now);

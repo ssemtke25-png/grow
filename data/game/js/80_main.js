@@ -30,9 +30,9 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
   rebuildRoads();for(const[k,i0,j0,rot]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad)addBuilt(k,i0,j0,rot,false);if(s.t)gameMin=s.t;}catch(e){console.warn(e);}finally{LOADING=false;}}
 
 // ── 21. 시작 ──
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
+function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-load();ensureGate();refreshAll();rebuildChunks();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();refreshAll();rebuildChunks();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -69,7 +69,8 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
       const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?36:19.5)*mv*dt;   // 0.7 : 기본 1.5배로 달림
       const nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));
       const rc=roads.get(key(...cellOf(nx,nz)));
-      if(!isWater(nx,nz)||(rc&&rc.br)){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
+      const dk=dokdoH(nx,nz);if(dk===null){if(!hero.userData.wt||now-hero.userData.wt>2500){toast('바다예요 · 선착장으로 동도에 올라가요');hero.userData.wt=now;}}
+      else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-hero.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));hero.rotation.y+=da*Math.min(1,dt*12);walkT+=dt*15*mv;U0.run=Math.min(1,(U0.run||0)+dt*5);
     }else{walkT*=.85;U0.run=Math.max(0,(U0.run||0)-dt*5);}
     const U=hero.userData;if(U.mixer)U.mixer.update(dt);
@@ -79,7 +80,8 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
       hero.rotation.order='YXZ';hero.rotation.x=.28*r;U.head.rotation.x=-.18*r;U.head.rotation.z=Math.sin(now/600)*.04;}
     let jy2=0;if(U.jump){U.jump+=dt*3;const t=U.jump-1;jy2=Math.sin(Math.min(1,t)*Math.PI)*2;if(t>1)U.jump=0;}
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
-    const base=hr&&!hr.tn?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
+    let base=hr&&!hr.tn?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
+    {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=ny+3-controls.target.y;controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
     hero.position.y=ny;}
@@ -87,16 +89,16 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
   {const dd=camera.position.distanceTo(controls.target),nn=Math.max(.3,Math.min(4,dd*.025));if(Math.abs(nn-camera.near)>.05*camera.near){camera.near=nn;camera.updateProjectionMatrix();}}   // 멀리 볼수록 앞쪽 자르기 늘려 깜빡임 막기
   const cg=groundAt(camera.position.x,camera.position.z)+1.5;if(camera.position.y<cg)camera.position.y=cg;
   if(ghost)ghost.g.position.y=ghost.y0+1.1+Math.sin(now/300)*.3;
-  for(const b of built)if(b.t<1){b.t=Math.min(1,b.t+dt*2.5);const e=1-Math.pow(1-b.t,3);b.g.scale.setScalar(e*(b.t<1?1+.08*Math.sin(b.t*Math.PI):1));if(b.t>=1)markChunk(b);}   // 다 지어지면 구역 덩어리로
+  for(const b of built)if(b.t<1)buildAnim(b,dt);   // 다 지어지면 구역 덩어리로
   for(let n=dying.length-1;n>=0;n--){const o=dying[n];o.dead+=dt*1.6;const t=Math.min(1,o.dead);o.g.scale.y=Math.max(.02,1-t);o.g.rotation.z=Math.sin(t*20)*.05*(1-t);o.g.position.y-=dt*.6;if(t>=1){scene.remove(o.g);dying.splice(n,1);}}
-  drawWalkers(now);lifeTick(dt,now);
+  drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
   if(watch){const w=drawn.find(d=>d.r===watch);
     if(w){const dx=w.x-controls.target.x,dy=w.y+2-controls.target.y,dz=w.z-controls.target.z;controls.target.x+=dx;controls.target.y+=dy;controls.target.z+=dz;camera.position.x+=dx;camera.position.y+=dy;camera.position.z+=dz;}
     else{toast(`${watch.name} : ${nowText(watch)}`);watch=null;}}
   infoT+=dt;if(sel&&sel.res&&infoT>.5){infoT=0;const r=sel.res,onS=!!stateOf(r,gameMin%1440).T,e=document.getElementById('rNow');   // 지금 한 줄만 바꿈 (단추 누르는 중 안 깨지게)
     if(!e||onS!==!!document.getElementById('rW'))showInfo(sel);else e.textContent=nowText(r);}
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
-  controls.update();renderer.render(scene,camera);
+  controls.update();FX.render();
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.05&&v3.y<.8&&v3.y>-.8)?'block':'none';
 })(last);
 document.getElementById('ver').textContent=`${GAME_V}판`;

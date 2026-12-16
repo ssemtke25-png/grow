@@ -25,12 +25,12 @@ function check(k,i0,j0,rot,skip){const hs=[];let bad='';
   const[w,d]=dims(k,rot),lo=hs.length?Math.min(...hs):0,hi=hs.length?Math.max(...hs):0;
   if(!bad&&(hi-lo)/(Math.max(w,d)*CS)>.32)bad='너무 비탈이에요';
   return{bad,lo,hi,x:(i0+w/2)*CS,z:(j0+d/2)*CS};}
-function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);mergeModel(m);
+function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);varyModel(m,k,i0,j0);mergeModel(m);
   if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M('#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
 const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
-function addBuilt(k,i0,j0,rot,anim=true){const __o=addBuilt0(k,i0,j0,rot,anim);if(!anim)markChunk(__o);return __o;}
+function addBuilt(k,i0,j0,rot,anim=true){const __o=addBuilt0(k,i0,j0,rot,anim);if(!anim)markChunk(__o);else if(__o&&!LOADING){siteFor(__o);sfx('build');}return __o;}
 function addBuilt0(k,i0,j0,rot,anim){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1,uid:++uidN};g.traverse(x=>x.userData.bld=o);
   if(anim)g.scale.setScalar(.01);if(m.userData.bulb&&lastNight)m.userData.bulb.material.emissive.set('#ffe9a0');scene.add(g);built.push(o);for(const[i,j]of cellsOf(k,i0,j0,rot))occ.set(key(i,j),o);refreshAll();return o;}
 function removeBuilt(o){const ix=built.indexOf(o);if(ix<0)return;built.splice(ix,1);unchunk(o);for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))if(occ.get(key(i,j))===o)occ.delete(key(i,j));refreshAll();}
@@ -118,7 +118,7 @@ function rebuildChunks(){for(const c of chunks.values()){if(!c.dirty)continue;c.
         if(plain){let geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);
           for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal'&&a!=='color')geo.deleteAttribute(a);
           if(mt.userData.win){geo.deleteAttribute('color');geo.userData.o=o;win.push(geo);return;}
-          if(!geo.attributes.color){const cc=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3);for(let q=0;q<n;q++){ca[q*3]=cc.r;ca[q*3+1]=cc.g;ca[q*3+2]=cc.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}
+          if(!geo.attributes.color){const cc=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3),py=geo.attributes.position.array,by=o.g.position.y;for(let q=0;q<n;q++){const ao=.6+.4*Math.min(1,Math.max(0,(py[q*3+1]-by)/2.4));ca[q*3]=cc.r*ao;ca[q*3+1]=cc.g*ao;ca[q*3+2]=cc.b*ao;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}   // 0.8 : 아래쪽을 살짝 어둡게 (땅에 붙은 느낌)
           vc.push(geo);}
         else{const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
           const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb};c.small.push(s);smallObjs.push(s);}});

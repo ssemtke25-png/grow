@@ -181,4 +181,35 @@ function lookShow(){iT.textContent='👕 캐릭터 꾸미기';const lv=TOWN_LV;
     try{localStorage.setItem('grow_look',JSON.stringify(LOOK));}catch(e){}if(LOOK.shirt==='기본'){const k=localStorage.getItem('grow_hero');if(k)choose(k);}else dressHero();lookShow();});}
 
 // ── 매 프레임 ──
-let govOn=false;function govTick(dt,now){if(!govOn){govOn=true;govInit();}smokeTick(now);fwTick(dt);gullTick(now);}
+let govOn=false;function govTick(dt,now){if(!govOn){govOn=true;govInit();}smokeTick(now);fwTick(dt);gullTick(now);tvTick();}
+
+// 0.7.4 : 독도 동도는 언덕처럼 걸어 올라갈 수 있음 (서도·바다는 못 감) · 선착장으로 들어감
+const _dv3=new THREE.Vector3();
+function dokdoH(x,z){const o=built.find(q=>q.k==='dokdo'&&q.t>=1);if(!o)return undefined;o.m.updateMatrixWorld();_dv3.set(x,o.g.position.y,z);o.m.worldToLocal(_dv3);const lx=_dv3.x,lz=_dv3.z;
+  if(Math.abs(lx)>8.7||Math.abs(lz)>8.7)return undefined;   // 독도 밖
+  if(lz>8.5)return undefined;const y0=o.g.position.y;
+  if((lx>1.75&&lx<3.05&&lz>3.9)||(lx>1.1&&lx<3.7&&lz>3.7&&lz<5.1))return y0+.6;   // 선착장 · 다리
+  if(Math.hypot(lx-3.4,lz-1.0)<.75||(Math.abs(lx-1.6)<1.0&&Math.abs(lz-.4)<.8))return null;   // 등대 · 집
+  let h=-1;for(const[cx0,cy,cz0,rx,ry,rz]of[[2.6,.2,1.2,3.84,1.76,3.2],[2.6,1.1,1.2,2.64,.91,2.16]]){const q=1-((lx-cx0)/rx)**2-((lz-cz0)/rz)**2;if(q>0)h=Math.max(h,cy+ry*Math.sqrt(q));}
+  return h>.35?y0+h:null;}   // null = 바다 (못 감)
+
+// ════════════════════════════════════════════════════════════════
+//  0.8 : 야외 수영장 (여름에 미니미들이 수영) · 방송국 (뉴스·일기예보) · 대형마트
+// ════════════════════════════════════════════════════════════════
+Object.assign(B,{pool:{cat:'fun',n:'야외 수영장',ic:'🏊',w:4,d:3,lv:1,svc:12,job:6,info:'여름(6~8월) 낮에 주민들이 수영하러 와요'},
+  tv:{cat:'pub',n:'방송국',ic:'📺',w:3,d:3,lv:2,job:40,info:'소식지가 「새싹방송 뉴스」로 · 저녁마다 내일 날씨 예보'},
+  hmart:{cat:'shop',n:'대형마트',ic:'🛒',w:4,d:3,lv:2,job:60,info:'큰 마트 장 보러 다른 도시로 안 나가도 돼요'}});
+Object.assign(SVC_KIND,{pool:'쉼터'});Object.assign(ROLES,{pool:[['관리인'],['안전요원',2],['매표원',1]],tv:[['방송국장'],['기자',2],['아나운서',1],['피디',2],['촬영 감독',1]],hmart:[['점장'],['계산원',3],['진열 직원',2],['배송 기사',1]]});
+Object.assign(MAKE,{
+  pool(){const g=new THREE.Group();box(g,7.6,.4,5.6,'#d9d4c7',0,.2,0);box(g,5.8,.12,3.6,'#2b9fd8',0,.42,0);for(const z of[-.6,.6])box(g,5.6,.06,.06,'#f2c400',0,.5,z);
+    for(const[x,z]of[[2.9,-2.4],[3.5,-2.4],[2.9,-1.8],[3.5,-1.8]])box(g,.08,2.2,.08,'#dddddd',x,1.3,z);box(g,.8,.1,.8,'#e65a5a',3.2,2.4,-2.1);const sl=box(g,.5,.1,2.6,'#3a9ad9',3.2,1.5,-.85);sl.rotation.x=-.62;
+    for(const[x,c]of[[-3,'#e65a5a'],[-1.2,'#3a9ad9'],[.6,'#5bbf6a']]){cyl(g,.04,.04,1.6,'#777777',x,1.1,2.4,6);const u=new THREE.Mesh(new THREE.ConeGeometry(.75,.35,8),M(c));u.position.set(x,1.9,2.4);g.add(u);box(g,.5,.12,1.1,'#ffffff',x+.6,.5,2.3);}
+    for(const x of[-3.4,-3.0])box(g,.08,1.6,.08,'#ffffff',x,1.2,-2.3);box(g,.6,.08,.5,'#ffffff',-3.2,2,-2.3);
+    for(const[x,z,sx,sz]of[[0,2.78,7.6,.06],[0,-2.78,7.6,.06],[3.78,0,.06,5.6],[-3.78,0,.06,5.6]])box(g,sx,.7,sz,'#ffffff',x,.75,z);txtPlane(g,'새싹 수영장',2.2,.5,'#2b9fd8','#ffffff',0,1.0,2.82);g.userData.water=[[-2.7,2.7],[-1.6,1.6],.48];return g;},
+  tv(){const g=new THREE.Group();box(g,5.2,5,4.6,'#e9edf2',0,2.5,0);wins(g,5.2,5,4.6,.3,3,1.5);box(g,5.4,.4,4.8,'#1f4ea3',0,5.2,0);txtPlane(g,'새싹방송',2.8,.7,'#1f4ea3','#ffffff',0,4.4,2.33);
+    for(let q=0;q<7;q++){const r=.6-q*.07;cyl(g,r,r+.05,2.2,q%2?'#d6202b':'#f4f1ea',1.4,5.4+1.1+q*2.2,-1.2,6);}const d=sph(g,.9,'#dcdcdc',-1.4,6,-1,1,1,.35);d.rotation.x=-.6;const b=sph(g,.25,'#fff7d0',1.4,21,-1.2);b.material=lampBulbM;g.userData.bulb=b;return g;},
+  hmart(){const g=new THREE.Group();box(g,7.6,3.2,3.4,'#f4f1ea',0,1.6,-1.1);box(g,7.8,.5,3.6,'#e65a5a',0,3.3,-1.1);txtPlane(g,'새싹대형마트',4,.8,'#e65a5a','#ffffff',0,2.6,.62);box(g,2.4,1.8,.08,'#9ec7e8',0,.9,.63);
+    box(g,7.6,.06,2.2,'#8a8f96',0,.05,1.7);for(let q=0;q<7;q++)box(g,.06,.02,1.6,'#ffffff',-3.3+q*1.1,.09,1.7);for(let q=0;q<4;q++)box(g,.4,.4,.6,'#3a9ad9',3.3,.3,-.1+q*.0+q*.05);return g;}});
+// 방송국 : 소식지 이름 · 저녁 7시 내일 날씨
+let fcDay=-1;function tvTick(){const hasTV=built.some(o=>o.k==='tv'&&o.t>=1&&o.road);newsEl.classList.toggle('tv',hasTV);const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
+  if(hasTV&&h>=19&&fcDay!==d&&!LOADING){fcDay=d;const w=WX(d+1),G2=GD(d+1),m=G2.m,snow=(m===12||m<=2)&&hashN((d+1)*13+5)%3===0;news(`[새싹방송 일기예보] 내일(${G2.m}.${G2.dd})은 ${snow?'눈이 와요 ❄':w.storm?'천둥 번개와 함께 비가 와요 ⚡':w.rain?`비가 와요 ☔ (${w.h0}시~${Math.min(24,w.h1)}시)`:'맑아요 ☀'}`,'📺');}}

@@ -35,7 +35,7 @@ function weatherTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,w=WX
 const AM=(g,c)=>new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),1);
 function inst(geo,c,n){const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),n);if(!c)m.setColorAt(0,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);return m;}
 // 강아지 (주민 따라 걸음 · 50_people 의 drawWalkers 에서 그림)
-const DOGMAX=120,dBody=inst(new THREE.BoxGeometry(.32,.26,.6).translate(0,.32,0),null,DOGMAX),dHead=inst(new THREE.BoxGeometry(.26,.26,.28).translate(0,.5,.36),null,DOGMAX),
+const DOGMAX=200,dBody=inst(new THREE.BoxGeometry(.32,.26,.6).translate(0,.32,0),null,DOGMAX),dHead=inst(new THREE.BoxGeometry(.26,.26,.28).translate(0,.5,.36),null,DOGMAX),
   dEar=inst(new THREE.BoxGeometry(.3,.12,.08).translate(0,.66,.32),'#3a2a20',DOGMAX),dTail=inst(new THREE.BoxGeometry(.06,.06,.25).translate(0,.45,-.38).rotateX(-.5),null,DOGMAX);
 const DOGC=['#c98a4b','#f2efe8','#3a2a20','#e0c08a','#8a6a4a'],DOGN=['콩이','초코','몽이','보리','두부','해피','뭉치','까미','별이','코코'];
 let dogN=0;const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dv=new THREE.Vector3(),_ds=new THREE.Vector3(1,1,1),_dc=new THREE.Color();

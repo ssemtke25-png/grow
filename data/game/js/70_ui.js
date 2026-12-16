@@ -26,7 +26,8 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
     document.getElementById('cwBtn').onclick=()=>{closeInfo();stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');};
     showRing(0,0,0);return;}
   if(s.save){renderSave();ring.visible=false;return;}
-  if(s.news){iT.textContent='📰 주민 소식지';ring.visible=false;iB.innerHTML=NEWS.length?NEWS.map(n=>`<div class="row"><span>${n.ic} ${n.t}</span><b style="white-space:nowrap">${n.when}</b></div>`).join(''):'아직 소식이 없어요';return;}
+  if(s.news){iT.textContent='📰 주민 소식지';ring.visible=false;iB.innerHTML=NEWS.length?NEWS.map((n,q)=>`<div class="row${n.tg?' go':''}" data-n="${q}"><span>${n.ic} ${n.t}${n.tg?' 📍':''}</span><b style="white-space:nowrap">${n.when}</b></div>`).join(''):'아직 소식이 없어요';
+    iB.querySelectorAll('.row.go').forEach(d=>d.onclick=()=>goNews(NEWS[+d.dataset.n]));return;}
   if(s.wants){iT.textContent='📢 주민 바람';ring.visible=false;
     if(!RES.length){iB.innerHTML='아직 사는 사람이 없어요. 길에 붙여 집을 지어 보세요.';return;}
     const cnt={};let good=0,mid=0,bad=0;for(const r of RES){for(const t of r.wants||[])cnt[t]=(cnt[t]||0)+1;if(r.mood>=65)good++;else if(r.mood>=50)mid++;else bad++;}
@@ -54,7 +55,10 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
   const o=s,b=B[o.k];iT.textContent=`${b.ic} ${b.n}`;let h='';
   const ad=addressOf(o);h+=row('주소',ad?`${ad.name} ${ad.no}`:'—');
   if(!b.deco&&!o.road)h+=`<div class="warn">길이 없어요 · 길에 붙여 주세요</div>`;
-  if(b.pop)h+=row('사는 사람',o.road?`${b.pop}명`:'0명 (길이 없어 비어 있음)')+row('만족도',o.road?`${o.hap}점`:'-')+(o.road&&o.got&&o.got.length?row('누리는 서비스',o.got.join('·')):'');
+  if(b.pop){const n=o.people?o.people.length:0;h+=row('사는 사람',o.road?(o.noGate?'0명 (바깥길과 안 이어짐)':`${n}명${n<b.pop?` / ${b.pop}명`:''}`):'0명 (길이 없어 비어 있음)')+row('만족도',o.road?`${o.hap}점`:'-')+(o.road&&o.got&&o.got.length?row('누리는 서비스',o.got.join('·')):'');
+    if(o.road){const miss=[];const all={};for(const k in SVC_KIND)if(B[k]&&!all[SVC_KIND[k]])all[SVC_KIND[k]]=B[k].n;for(const kd in all)if(!(o.got||[]).includes(kd))miss.push(`${all[kd]}`);   // 0.7.4 : 무엇이 불만인지
+      const bad=[];if(o.noise)bad.push('공장 소리가 시끄러워요');if(miss.length)bad.push(`가까이 없어요 : ${miss.slice(0,4).join(', ')}`);if(MULTI[o.k]&&o.occ<.9)bad.push('빈 집이 있어 쓸쓸해요');
+      if(bad.length)h+=`<div class="why">😟 ${bad.join('<br>😟 ')}</div>`;}}
   if(b.job)h+=row('일자리',o.road?`${b.job}개`+(o.staff?` (채움 ${o.staff.length} · 빈자리 ${b.job-o.staff.length})`:''):'0개 (길이 없어 문 닫음)');
   if(b.svc)h+=row('서비스 범위',`반경 ${b.svc*20}m`)+row('종류',SVC_KIND[o.k]);
   if(o.pupils)h+=row(o.k==='daycare'?'다니는 아이':'다니는 학생',`${o.pupils}명`);
@@ -125,7 +129,8 @@ canvas.addEventListener('pointermove',e=>{
   if(mode==='cross'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],false);else paint.visible=false;}}});
 canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}if(mode==='free'&&freePts){freeUp();down=null;return;}
   if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;
-  if(d0.b===2&&!moved&&mode){stopAll();toast('그만했어요');return;}   // 오른쪽 클릭(끌지 않고) = 그만 · 오른쪽 끌기는 그대로 화면 옮기기
+  if(d0.b===2&&!moved&&mode){stopAll();toast('그만했어요');return;}
+  if(d0.b===2&&!moved&&info.style.display==='block'){closeInfo();watch=null;return;}   // 0.8 : 오른쪽 클릭 = 창 닫기   // 오른쪽 클릭(끌지 않고) = 그만 · 오른쪽 끌기는 그대로 화면 옮기기
   if(moved||d0.b!==0)return;
   if(ghost){const p=groundHit(e.clientX,e.clientY);if(!p)return;lastGround=p;moveGhost(p.x,p.z);if(e.pointerType==='mouse')dropGhost();return;}
   if(mode==='curve'){const p=groundHit(e.clientX,e.clientY);if(p)curveClick(p);return;}
@@ -152,6 +157,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]
   if(e.code==='KeyR'&&ghost)rotGhost(1);if(e.code==='KeyQ'&&ghost)rotGhost(-1);
   if(e.code==='Space'){e.preventDefault();if(ghost)dropGhost();}});
 addEventListener('keyup',e=>keys[e.code]=false);
+const keysOff=()=>{for(const k in keys)keys[k]=false;jx=jy=0;};addEventListener('blur',keysOff);document.addEventListener('visibilitychange',keysOff);   // 0.7.4 : 창을 벗어나면 누르던 키를 놓은 것으로 (캐릭터가 혼자 달리던 것)
 const joy=document.getElementById('joy'),knob=document.getElementById('knob');let jx=0,jy=0,jid=null;
 function jmove(e){const r=joy.getBoundingClientRect();let x=e.clientX-r.left-60,y=e.clientY-r.top-60;const l=Math.hypot(x,y);if(l>45){x*=45/l;y*=45/l;}jx=x/45;jy=y/45;knob.style.left=(35+x)+'px';knob.style.top=(35+y)+'px';}
 joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jmove(e);});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e);});
@@ -161,7 +167,7 @@ const jend=()=>{jid=null;jx=jy=0;knob.style.left=knob.style.top='35px';};joy.add
 function updateLevel(){let lv=0;LEVELS.forEach((L,i)=>{if(POP>=L.pop)lv=i;});
   if(lv>TOWN_LV){const old=TOWN_LV;TOWN_LV=lv;if(!LOADING)levelUp(old,lv);if(openCat){const c=openCat;openCat=null;openStrip(c);}}
   const L=LEVELS[TOWN_LV],nx=LEVELS[TOWN_LV+1],e=document.getElementById('sLv');if(e)e.innerHTML=`${L.ic} <b>${L.n}</b>`+(nx?` <small>${nx.n}까지 ${Math.max(0,nx.pop-POP)}명</small>`:'');}
-let lvT;function levelUp(a,b){const opened=Object.values(B).filter(x=>(x.lv||0)>a&&(x.lv||0)<=b).map(x=>x.ic+' '+x.n),e=document.getElementById('lvup');
+let lvT;function levelUp(a,b){sfx('level');const opened=Object.values(B).filter(x=>(x.lv||0)>a&&(x.lv||0)<=b).map(x=>x.ic+' '+x.n),e=document.getElementById('lvup');
   e.innerHTML=`<b>🎉 도청신도시가 ${LEVELS[b].to} 올랐어요!</b><div>사는 사람 ${POP.toLocaleString()}명</div><div class="nw">새로 열린 시설 : ${opened.join(' · ')}</div>`;e.style.display='block';
   news(`도청신도시가 ${LEVELS[b].to} 올랐어요! 새 시설 ${opened.length}가지가 열렸어요`,'🎉');if(hero)hero.userData.jump=1;clearTimeout(lvT);lvT=setTimeout(()=>e.style.display='none',6000);}
 document.getElementById('lvup').onclick=e=>e.currentTarget.style.display='none';
