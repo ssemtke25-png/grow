@@ -10,7 +10,8 @@ newsEl.onclick=()=>showInfo({news:1});
 const hashN=n=>{n=Math.imul(n^61,0x45d9f3b);n^=n>>>16;n=Math.imul(n,0x45d9f3b);return(n^(n>>>16))>>>0;};
 // 길 위 위치 (주민·버스·소방차 같이 씀)
 function polyAt(p,dist,lane){let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=Math.max(0,Math.min(1,(dist-p.cum[n-1])/sl)),dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
-  const off=lane*Math.min(1,dist/2,(p.len-dist)/2);return{x:a[0]+(b[0]-a[0])*u-dz*off,z:a[1]+(b[1]-a[1])*u+dx*off,dx,dz};}
+  const bx=a[0]+(b[0]-a[0])*u,bz=a[1]+(b[1]-a[1])*u,sg=Math.sign(lane)||1,m=laneM(bx,bz,-dz*sg,dx*sg);   // 0.7 : 넓은 길이면 오른쪽 끝 차로로
+  const off=(lane+sg*m*CS)*Math.min(1,dist/2,(p.len-dist)/2);return{x:a[0]+(b[0]-a[0])*u-dz*off,z:a[1]+(b[1]-a[1])*u+dx*off,dx,dz};}
 
 // ── 불과 소방차 : 어떤 날은 낮에 불이 한 번 남 → 길로 갈 수 있는 가장 가까운 소방서에서 소방차 출동 ──
 const fires=[];let fireDay=-1,fireAt=0,fireDone=true;

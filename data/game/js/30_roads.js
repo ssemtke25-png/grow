@@ -1,3 +1,5 @@
+// 0.7 : 길 재질은 하나로 같이 씀 → 밤에 가로등 켜지면 길 전체가 은은하게 빛남 (동그란 빛 원판은 없앰)
+const roadMatA=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:'#000000'}),roadMatB=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,emissive:'#000000'});
 // 내 땅 키우기 · 길 · 다리 · 터널 · 가로등 · 도로명판 (9)
 // 순서대로 불러옴 (index.html → 00_data → 10 … 80). 앞 파일의 이름(변수·함수)을 그대로 씀
 
@@ -21,7 +23,16 @@ function rebuildRoads(){
     for(const[a,b]of[[0,0],[1,0],[1,1],[0,1]]){const x=xs[a],z=zs[b];P.push(x,r.br?r.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14,z);C.push(...c);}
     I.push(n,n+2,n+1,n,n+3,n+2);n+=4;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));m.receiveShadow=true;roadGroup.add(m);
+  const m=new THREE.Mesh(g,roadMatA);m.receiveShadow=true;roadGroup.add(m);
+  // 0.7 인도 : 길 칸 가장자리 중 바깥(길 아닌 쪽)에 연회색 띠 · 꺾인 안쪽 모서리도 채움
+  {const SP=[],SC=[],SI=[];let sn=0;const SW=SIDEW,yAt=(r,x,z)=>(r.br?r.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14)+.05;
+    const quad=(r,x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){SP.push(x,yAt(r,x,z),z);SC.push(...SIDECOL);}SI.push(sn,sn+2,sn+1,sn,sn+3,sn+2);sn+=4;};
+    const isR=(i,j)=>{const q=roads.get(key(i,j));return!!q&&!q.tn;};
+    for(const[k,r]of roads){if(r.tn)continue;const[i,j]=k.split(',').map(Number);if(r.cv&&!isJoin(i,j,r))continue;const X0=i*CS,X1=X0+CS,Z0=j*CS,Z1=Z0+CS;
+      if(!isR(i-1,j))quad(r,X0,Z0,X0+SW,Z1);if(!isR(i+1,j))quad(r,X1-SW,Z0,X1,Z1);if(!isR(i,j-1))quad(r,X0,Z0,X1,Z0+SW);if(!isR(i,j+1))quad(r,X0,Z1-SW,X1,Z1);
+      for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])if(isR(i+a,j)&&isR(i,j+b)&&!isR(i+a,j+b)){const x0=a<0?X0:X1-SW,z0=b<0?Z0:Z1-SW;quad(r,x0,z0,x0+SW,z0+SW);}}
+    if(sn){const g2=new THREE.BufferGeometry();g2.setAttribute('position',new THREE.Float32BufferAttribute(SP,3));g2.setAttribute('color',new THREE.Float32BufferAttribute(SC,3));g2.setIndex(SI);g2.computeVertexNormals();
+      const sm=new THREE.Mesh(g2,roadMatA);sm.receiveShadow=true;roadGroup.add(sm);}}
   // 횡단보도 · 대로 화단 · 다리 기둥·난간 · 도로명판
   const deco=new THREE.Group();roadGroup.add(deco);
   for(const[k,r]of roads){if(r.tn)continue;const[i,j]=k.split(',').map(Number),x=cx(i),z=cz(j),y=roadY(i,j,x,z)+.02;
@@ -30,7 +41,7 @@ function rebuildRoads(){
       if(!r.cv)for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]])if(!roads.has(key(i+di,j+dj))){const rl=new THREE.Mesh(new THREE.BoxGeometry(dj?CS:.12,.5,di?CS:.12),M('#e8e8e8'));rl.position.set(x+di*.95,r.br+.25,z+dj*.95);deco.add(rl);}}}
   // 곡선길 · 회전교차로 : 칸 대신 매끈한 띠로 그림 (허문 칸·터널 칸은 비움)
   for(const[R,cvv]of CVL()){const pts=curvePts(cvv),hw=R.w*CS/2,ok=s=>{const c=roads.get(key(...cellOf(pts[s][0],pts[s][1])));return!!c&&!c.tn;};
-    ribbon(pts,hw,ROADCOL[R.type]||ROADCOL.street,.02,ok,true);
+    ribbon(pts,hw,ROADCOL[R.type]||ROADCOL.street,.02,ok,true);band(pts,hw-SIDEW,hw,SIDECOL,.07,ok);if(!cvv.ring)band(pts,-hw,-hw+SIDEW,SIDECOL,.07,ok);
     if(R.type==='blvd'){ribbon(pts,.35,[.44,.64,.35],.3,ok,false);for(let s=6;s<pts.length;s+=12)if(ok(s)){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f');t.position.set(pts[s][0],roadY(...cellOf(pts[s][0],pts[s][1]),pts[s][0],pts[s][1])+.3,pts[s][1]);deco.add(t);}}
     if(cvv.ring){const[x,z,r]=cvv.ring,isl=new THREE.Mesh(new THREE.CylinderGeometry(r-hw-.15,r-hw,.35,32),M('#6fa35a'));isl.position.set(x,groundAt(x,z)+.18,z);isl.receiveShadow=true;deco.add(isl);
       const t=new THREE.Group();treeAt(t,0,0,1.3,'#3f8f3f');t.position.set(x,groundAt(x,z)+.35,z);deco.add(t);}}
@@ -64,15 +75,15 @@ function rebuildRoads(){
   let nl=0;const LQ=new THREE.Quaternion(),LS=new THREE.Vector3(.8,.8,.8),LM=new THREE.Matrix4(),LV=new THREE.Vector3();
   for(const[R,cvv]of CVL()){const pts=curvePts(cvv),hw=R.w*CS/2;   // 곡선길 가로등 : 약 60m 마다 양쪽 번갈아
     for(let s=6,q=0;s<pts.length-3&&nl<LMAX;s+=12,q++){const p=pts[s],a=pts[s-1],b=pts[s+1];let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;const sd=q%2?1:-1,nx=-tz*sd,nz=tx*sd;
-      const x=p[0]+nx*(hw-.2),z=p[1]+nz*(hw-.2),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.tn)continue;const ang=Math.atan2(nz,-nx),y=roadY(...cc,x,z)-.1;
+      const x=p[0]+nx*(hw-.1),z=p[1]+nz*(hw-.1),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.tn)continue;const ang=Math.atan2(nz,-nx),y=roadY(...cc,x,z)-.1;
       LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x-nx*.5,y+.2,z-nz*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;}}
   for(const id in RR){const R=RR[id];if(!R.path)continue;const w=R.w;
     R.path.forEach(([i,j],n)=>{if(n%3!==1||nl>=LMAX)return;const h=R.dirs[n]==='h',side=Math.floor(n/3)%2;
-      const x=h?cx(i):(side?(i+w)*CS-.2:i*CS+.2),z=h?(side?(j+w)*CS-.2:j*CS+.2):cz(j),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.id!==R.id||r.tn||r.cv)return;
+      const x=h?cx(i):(side?(i+w)*CS-.1:i*CS+.1),z=h?(side?(j+w)*CS-.1:j*CS+.1):cz(j),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.id!==R.id||r.tn||r.cv)return;
       const ang=h?(side?Math.PI/2:-Math.PI/2):(side?Math.PI:0),y=roadY(...cc,x,z)-.1;LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);
       lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x+Math.cos(ang)*.5,y+.2,z-Math.sin(ang)*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;});}
   for(const m of[lPole,lArm,lBulb,lGlow]){m.count=nl;m.instanceMatrix.needsUpdate=true;}
-  refreshAll();}
+  buildSignals(deco);refreshAll();}
 // 자동 가로등 묶음 (한 번에 그리기)
 const LMAX=3000,UPL=new THREE.Vector3(0,1,0),lampBulbM=new THREE.MeshStandardMaterial({color:'#fff7d0',emissive:'#000000'});
 const lPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.08,3,6).translate(0,1.5,0),M('#5a6270'),LMAX),
@@ -104,15 +115,15 @@ function checkStroke(st){let bad='';const hs=[],pf=tunnelProfile(st);
   if(!bad)for(let n=1;n<st.path.length;n++){if(pf.h[n]==null||pf.h[n-1]==null||pf.tn[n]||pf.tn[n-1])continue;
     if(Math.abs(pf.h[n]-pf.h[n-1])>1.0){bad='너무 비탈이에요 (절벽)';break;}}
   return bad;}
-function addStroke(type,st,opts={}){if(!opts.id&&!opts.noJoin&&!(st.curve&&st.curve.ring)){const cj=findContinue(st,type);if(cj)return extendRoad(cj,st);}   // 길 끝에서 이어 깔면 같은 길
+function addStroke(type,st,opts={}){if(!opts.id&&!opts.noJoin&&!st.curves&&!(st.curve&&st.curve.ring)){const cj=findContinue(st,type);if(cj)return extendRoad(cj,st);}   // 길 끝에서 이어 깔면 같은 길
   const id=opts.id||nextRoad++;nextRoad=Math.max(nextRoad,id+1);
   // 다리 높이 : 물 칸은 양쪽 기슭 높이에 맞춤
   const bh=[];let lastLand=null;st.path.forEach(([i,j],n)=>{if(!cellBridge(i,j))lastLand=ground0(cx(i),cz(j));bh[n]=lastLand;});
   let nextLand=null;for(let n=st.path.length-1;n>=0;n--){const[i,j]=st.path[n];if(!cellBridge(i,j))nextLand=ground0(cx(i),cz(j));const a=bh[n],b=nextLand;bh[n]=Math.max(a??b??0,b??a??0);}
   // 다른 길에서 갈라졌는지 (○○로 ○번길 추천용)
   let parent=opts.parent||null;if(!parent){const[i0,j0]=st.path[0];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const r=roads.get(key(i0+a,j0+b));if(r&&r.id!==id){parent={id:r.id,i:i0+a,j:j0+b};break;}}}
-  RR[id]={id,name:opts.name||'',type,w:B[type].road,path:st.path,dirs:st.dirs,parent};if(st.curve)RR[id].curves=[st.curve];
-  const pf=tunnelProfile(st);let added=0;for(const[k,c]of st.cells){if(roads.has(k))continue;const r={id,idx:c.idx,dir:c.dir,cw:false};if(st.curve)r.cv=1;if(cellBridge(c.i,c.j))r.br=bh[c.idx]+.9;else if(pf.tn[c.idx])r.tn=pf.e[c.idx]+.14;roads.set(k,r);added++;}
+  RR[id]={id,name:opts.name||'',type,w:B[type].road,path:st.path,dirs:st.dirs,parent};if(st.curve)RR[id].curves=[st.curve];if(st.curves)RR[id].curves=st.curves.slice();
+  const pf=tunnelProfile(st);let added=0;for(const[k,c]of st.cells){if(roads.has(k))continue;const r={id,idx:c.idx,dir:c.dir,cw:false};if(st.curve||st.curves)r.cv=1;if(cellBridge(c.i,c.j))r.br=bh[c.idx]+.9;else if(pf.tn[c.idx])r.tn=pf.e[c.idx]+.14;roads.set(k,r);added++;}
   return {id,added};}
 
 // ── 곡선길 : 시작 a · 휘는 곳 c(곡선이 c 를 지남) · 끝 b / 회전교차로 : ring [가운데 x, z, 반지름] ──
@@ -138,8 +149,17 @@ function ribbon(pts,hw,col,dy,ok,isRoad){const P=[],C=[],I=[];
     for(const sd of[-1,1]){const x=p[0]-tz*hw*sd,z=p[1]+tx*hw*sd;P.push(x,(yb!=null?yb:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14)+dy,z);C.push(...(isRoad&&yb!=null?ROADCOL.bridge:col));}
     if(s>0&&ok(s)&&ok(s-1)){const a=2*(s-1);I.push(a,a+2,a+1,a+1,a+2,a+3);}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.receiveShadow=true;roadGroup.add(m);}
+  const m=new THREE.Mesh(g,roadMatB);m.receiveShadow=true;roadGroup.add(m);}
 
+// 0.7 인도 띠 (곡선길 가장자리) : 가운데선에서 h0~h1 만큼 떨어진 띠
+const SIDEW=.42,SIDECOL=[.76,.75,.71];
+function band(pts,h0,h1,col,dy,ok){const P=[],C=[],I=[];
+  for(let s=0;s<pts.length;s++){const p=pts[s],q=pts[Math.min(pts.length-1,s+1)],o=pts[Math.max(0,s-1)];let tx=q[0]-o[0],tz=q[1]-o[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
+    const cell=roads.get(key(...cellOf(p[0],p[1]))),yb=cell&&cell.br?cell.br:null;
+    for(const h of[h0,h1]){const x=p[0]-tz*h,z=p[1]+tx*h;P.push(x,(yb!=null?yb:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14)+dy,z);C.push(...col);}
+    if(s>0&&ok(s)&&ok(s-1)){const a=2*(s-1);I.push(a,a+2,a+1,a+1,a+2,a+3);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,roadMatB);m.receiveShadow=true;roadGroup.add(m);}
 // 이음 칸 : 곡선 칸 중 다른 길(곧은 길이나 다른 곡선)과 맞닿은 칸 → 네모로 채워 틈이 안 보이게
 function isJoin(i,j,r){for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=roads.get(key(i+a,j+b));if(n&&!n.tn&&(!n.cv||n.id!==r.id))return true;}return false;}
 // 길 끝 붙이기 : 끝 칸이 다른 길에서 2칸 안이면 그 길까지 늘려 이어 줌
@@ -171,3 +191,68 @@ function extendRoad({R,atEnd},st){const snap={path:R.path.slice(),dirs:R.dirs.sl
   const keys=[];for(const[k,c]of st.cells){if(roads.has(k))continue;const r={id:R.id,idx:map(c.idx),dir:c.dir,cw:false};if(st.curve)r.cv=1;
     if(cellBridge(c.i,c.j))r.br=bh[c.idx]+.9;else if(pf.tn[c.idx])r.tn=pf.e[c.idx]+.14;roads.set(k,r);keys.push(k);}
   return {id:R.id,added:keys.length,ext:{snap,keys,shift}};}
+
+// ════════════════════════════════════════════════════════════════
+//  0.7 신호등 : 골목 아닌 길끼리 세 갈래 이상 만나는 곳에 저절로 · 횡단보도 줄무늬 · 밤 11시~아침 6시 노란불 깜빡
+// ════════════════════════════════════════════════════════════════
+let SIG=[];const SIGCELL=new Map();let sigPhase='';
+const SMAX=1200,sPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.07,.08,2.6,6).translate(0,1.3,0),M('#3d434c'),SMAX),
+  sHead=new THREE.InstancedMesh(new THREE.BoxGeometry(.42,.42,.42).translate(0,2.8,0),new THREE.MeshBasicMaterial({color:'#ffffff'}),SMAX);
+sHead.setColorAt(0,new THREE.Color('#ffffff'));   // 색 버퍼는 개수 0 으로 줄이기 전에 만들어야 함
+for(const m of[sPole,sHead]){m.count=0;m.frustumCulled=false;scene.add(m);}sPole.castShadow=true;
+function buildSignals(deco){SIG=[];SIGCELL.clear();sigPhase='';const typ=r=>RR[r.id]?RR[r.id].type:'street',ok=r=>r&&!r.tn&&!r.cv&&typ(r)!=='alley';
+  const cand=new Set();for(const[k,r]of roads){if(!ok(r))continue;const[i,j]=k.split(',').map(Number);
+    for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const n=roads.get(key(i+a,j+b));if(ok(n)&&n.id!==r.id){cand.add(k);break;}}}
+  const seen=new Set();
+  for(const k0 of cand){if(seen.has(k0))continue;const cells=[],st=[k0];seen.add(k0);
+    while(st.length){const k=st.pop();cells.push(k);const[i,j]=k.split(',').map(Number);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const kk=key(i+a,j+b);if(cand.has(kk)&&!seen.has(kk)){seen.add(kk);st.push(kk);}}}
+    if(cells.length>16)continue;const set=new Set(cells);let i0=1e9,i1=-1e9,j0=1e9,j1=-1e9;for(const k of cells){const[i,j]=k.split(',').map(Number);i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j);}
+    const app=[],sides=new Set();for(const k of cells){const[i,j]=k.split(',').map(Number);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const kk=key(i+a,j+b),n=roads.get(kk);if(!n||n.tn||set.has(kk))continue;
+      const sd=i+a<i0?'W':i+a>i1?'E':j+b<j0?'N':j+b>j1?'S':null;if(!sd)continue;sides.add(sd);app.push([i+a,j+b,sd]);}}
+    if(sides.size<3)continue;const S={cells:set,i0,i1,j0,j1,app,n:SIG.length};SIG.push(S);for(const k of cells)SIGCELL.set(k,S);}
+  // 기둥 4개 (모퉁이) + 횡단보도
+  let np=0;const Q=new THREE.Quaternion(),Sv=new THREE.Vector3(1,1,1),Mx=new THREE.Matrix4(),V=new THREE.Vector3();const ZP=[],ZC=[],ZI=[];let zn=0;
+  const zq=(x0,z0,x1,z1,y)=>{for(const[x,z]of[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){ZP.push(x,y,z);ZC.push(.95,.95,.95);}ZI.push(zn,zn+2,zn+1,zn,zn+3,zn+2);zn+=4;};
+  for(const S of SIG){const X0=S.i0*CS+.25,X1=(S.i1+1)*CS-.25,Z0=S.j0*CS+.25,Z1=(S.j1+1)*CS-.25;S.poles=[];
+    [[X0,Z0,'v'],[X1,Z0,'h'],[X1,Z1,'v'],[X0,Z1,'h']].forEach(([x,z,ax])=>{if(np>=SMAX)return;const y=groundAt(x,z);Mx.compose(V.set(x,Math.max(y,roadY(...cellOf(x,z),x,z)-.1),z),Q,Sv);sPole.setMatrixAt(np,Mx);sHead.setMatrixAt(np,Mx);S.poles.push([np,ax]);np++;});
+    for(const[i,j,sd]of S.app){const y=roadY(i,j,cx(i),cz(j))+.075,h=sd==='W'||sd==='E',X=i*CS,Z=j*CS;   // 줄무늬 : 교차로 쪽 칸 가장자리
+      for(let s=0;s<5;s++){const t=.15+s*.38;if(h){const xa=sd==='W'?X+CS-.75:X+.15;zq(xa,Z+t,xa+.6,Z+t+.2,y);}else{const za=sd==='N'?Z+CS-.75:Z+.15;zq(X+t,za,X+t+.2,za+.6,y);}}}}
+  sPole.count=sHead.count=np;sPole.instanceMatrix.needsUpdate=sHead.instanceMatrix.needsUpdate=true;
+  if(zn){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(ZP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(ZC,3));g.setIndex(ZI);g.computeVertexNormals();deco.add(new THREE.Mesh(g,roadMatA));}
+  signalTick(true);}
+// 신호 : 24분 한 바퀴 (가로 초록 10 · 노랑 2 · 세로 초록 10 · 노랑 2) · 밤엔 노란불 깜빡
+function sigOf(ax,md){const h=md/60;if(h>=23||h<6)return'blink';const c=md%24;if(ax==='h')return c<10?'g':c<12?'y':'r';return c<12?'r':c<22?'g':'y';}
+const SIGCOL={g:new THREE.Color('#33d17a'),y:new THREE.Color('#ffc23a'),r:new THREE.Color('#ff4a3d'),o:new THREE.Color('#3a3a3a')};
+function signalTick(force){if(!SIG.length)return;const md=gameMin%1440,bl=Math.floor(performance.now()/500)%2,ph=sigOf('h',md)+sigOf('v',md)+(sigOf('h',md)==='blink'?bl:'');if(ph===sigPhase&&!force)return;sigPhase=ph;
+  for(const S of SIG)for(const[n,ax]of S.poles){const s=sigOf(ax,md);sHead.setColorAt(n,s==='blink'?(bl?SIGCOL.y:SIGCOL.o):SIGCOL[s]);}if(sHead.instanceColor)sHead.instanceColor.needsUpdate=true;}
+
+// ════════════════════════════════════════════════════════════════
+//  0.7 모서리 둥글게 : 한 길의 꺾인 칸을 누르면 양쪽 k칸을 곡선으로 바꿈 (도로명·번호는 그대로)
+// ════════════════════════════════════════════════════════════════
+function bendAt(i,j){for(const R of Object.values(RR)){if(!R.path||CV(R).some(c=>c.ring))continue;const w=R.w;
+    for(let n=1;n<R.path.length-1;n++){const[pi,pj]=R.path[n];if(i<pi||j<pj||i>=pi+w||j>=pj+w)continue;const a=R.path[n-1],b=R.path[n+1],d1=[pi-a[0],pj-a[1]],d2=[b[0]-pi,b[1]-pj];
+      if(d1[0]!==d2[0]||d1[1]!==d2[1])return{R,n};}}return null;}
+function roundCorner(R,n,want=3,quiet=false){const w=R.w,P=R.path,mine=k=>{const r=roads.get(k);return r&&r.id===R.id&&!r.cv&&!r.tn&&!r.br;};
+  const other=(i,j)=>{for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id)return true;}return false;};
+  const cellsOf=m=>{const o=[];const[pi,pj]=P[m];for(let a=0;a<w;a++)for(let b=0;b<w;b++)o.push([pi+a,pj+b]);return o;};
+  const okStep=m=>m>=0&&m<P.length&&cellsOf(m).every(([i,j])=>mine(key(i,j))&&!other(i,j));
+  const dirOf=(m,s)=>{const a=P[m],b=P[m+s];return b?[b[0]-a[0],b[1]-a[1]]:null;};
+  let k=0;const d0=dirOf(n,-1),d1=dirOf(n,1);
+  while(k<want){const m1=n-(k+1),m2=n+(k+1);if(!okStep(m1)||!okStep(m2)||!okStep(n))break;const e1=dirOf(m1,1),e2=dirOf(m2,-1);   // 양쪽이 곧게 이어진 만큼만
+    if(!e1||!e2||e1[0]!==-d0[0]||e1[1]!==-d0[1]||e2[0]!==-d1[0]||e2[1]!==-d1[1])break;k++;}
+  if(k<1){if(!quiet)toast('둥글게 할 곧은 길이 모자라요 (꺾인 곳 양쪽이 곧아야 해요)');return false;}
+  const ctr=m=>[(P[m][0]+w/2)*CS,(P[m][1]+w/2)*CS],A=ctr(n-k),Bp=ctr(n+k),K=ctr(n),cv={a:A,b:Bp,c:[(A[0]+2*K[0]+Bp[0])/4,(A[1]+2*K[1]+Bp[1])/4]};
+  const st=curveCells(cv,w);for(const c of st.cells.values()){const kk=key(c.i,c.j);if(occ.has(kk)&&!roads.has(kk)){if(!quiet)toast('곡선 자리에 건물이 있어요');return false;}const q=roads.get(kk);if(q&&q.id!==R.id){if(!quiet)toast('다른 길과 겹쳐요');return false;}}
+  const removed=[];for(let m=n-k+1;m<=n+k-1;m++)for(const[i,j]of cellsOf(m)){const kk=key(i,j);if(roads.has(kk)){removed.push([kk,roads.get(kk)]);roads.delete(kk);}}
+  const added=[],L=st.path.length-1||1;for(const c of st.cells.values()){const kk=key(c.i,c.j);if(roads.has(kk))continue;roads.set(kk,{id:R.id,idx:Math.round(n-k+c.idx/L*2*k),dir:c.dir,cw:false,cv:1});added.push(kk);}
+  R.curves=CV(R).concat([cv]);delete R.curve;
+  undo.push({t:'round',id:R.id,cv,removed,added});bUndo.disabled=false;rebuildRoads();if(!quiet)toast(`모서리를 둥글게 했어요 (${k*20}m)`);return true;}
+// 손으로 그리기 : 끈 자국을 다듬어 짧은 곡선 여러 개로 이음
+function freeStroke(raw,w){if(raw.length<2)return null;let p=raw.slice();for(let it=0;it<3;it++)p=p.map((q,n)=>n===0||n===p.length-1?q:[(p[n-1][0]+2*q[0]+p[n+1][0])/4,(p[n-1][1]+2*q[1]+p[n+1][1])/4]);
+  const rs=[p[0]];let acc=0;for(let n=1;n<p.length;n++){acc+=Math.hypot(p[n][0]-p[n-1][0],p[n][1]-p[n-1][1]);if(acc>=1){rs.push(p[n]);acc=0;}}if(rs.length<2||rs[rs.length-1]!==p[p.length-1])rs.push(p[p.length-1]);
+  if(rs.length<3){rs.splice(1,0,[(rs[0][0]+rs[rs.length-1][0])/2,(rs[0][1]+rs[rs.length-1][1])/2]);}
+  const curves=[],PC=6;for(let s=0;s<rs.length-1;s+=PC){const e=Math.min(rs.length-1,s+PC),m=Math.floor((s+e)/2);if(e-s<2&&curves.length){const L=curves[curves.length-1];L.b=rs[e];continue;}curves.push({a:rs[s],c:rs[m],b:rs[e]});}
+  const path=[],dirs=[],cells=new Map(),pts=[];for(const cv of curves){const st=curveCells(cv,w),off=path.length;
+    st.path.forEach((c,n)=>{const l=path[path.length-1];if(l&&l[0]===c[0]&&l[1]===c[1])return;path.push(c);dirs.push(st.dirs[n]);});
+    for(const[k,c]of st.cells)if(!cells.has(k))cells.set(k,{...c,idx:Math.min(path.length-1,off+c.idx)});pts.push(...st.pts);}
+  return{path,dirs,cells,w,pw:1,curves,pts};}

@@ -73,7 +73,7 @@ function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';ba
     d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}이 되면 열려요`:sub}</small>`;
     d.onclick=()=>{if(lock){toast(`사는 사람 ${LEVELS[b.lv].pop}명이 넘어 ${LEVELS[b.lv].to} 오르면 지을 수 있어요`);return;}
       strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
-      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else startPlace(k);};
+      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else startPlace(k);};
     strip.appendChild(d);}
   strip.style.display='flex';}
 document.getElementById('mRot').onclick=()=>rotGhost(1);
@@ -103,21 +103,25 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost){rotGhost(e.delt
   if(follow&&hero&&p.distanceTo(hero.position)>20){follow=false;bFollow.classList.remove('on');}},{passive:false});
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};
+  if(mode==='free'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const s=snapP(p,true);freePts=[s];controls.enabled=false;}}
   if(mode==='road'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const c0=cellOf(p.x,p.z);dragA=snapRoad(c0[0],c0[1],1);controls.enabled=false;roadPreview(dragA);}}});
 canvas.addEventListener('pointermove',e=>{
   if(mode==='road'&&dragA){const p=groundHit(e.clientX,e.clientY);if(p){const c=cellOf(p.x,p.z);if(!stroke||c[0]!==stroke.end0||c[1]!==stroke.end1){roadPreview(c);stroke.end0=c[0];stroke.end1=c[1];}}return;}
   if(mode==='road'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),w=B[roadType].road,cs=[];for(let a=0;a<w;a++)for(let b=0;b<w;b++)cs.push([i+a,j+b]);paintCells(cs,false);drawGrid(i,j);}}
   if(ghost&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){lastGround=p;moveGhost(p.x,p.z);}}
   if(mode==='curve'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)curveHover(p);}
+  if(mode==='free'&&freePts){const p=groundHit(e.clientX,e.clientY);if(p)freeMove(p);return;}
+  if(mode==='round'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)roundHover(p);}
   if(mode==='dig'&&e.pointerType==='mouse'){const t=digTarget(e.clientX,e.clientY);setHover(t&&t.o||null);paint.visible=false;
     if(t&&t.ring)paintCells([...roads].filter(([k,r])=>r.id===t.ring.id).map(([k])=>k.split(',').map(Number)),true);else if(t&&t.cell)paintCells([t.cell],true);}
   if(mode==='cross'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],false);else paint.visible=false;}}});
-canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}
+canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}if(mode==='free'&&freePts){freeUp();down=null;return;}
   if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;
   if(d0.b===2&&!moved&&mode){stopAll();toast('그만했어요');return;}   // 오른쪽 클릭(끌지 않고) = 그만 · 오른쪽 끌기는 그대로 화면 옮기기
   if(moved||d0.b!==0)return;
   if(ghost){const p=groundHit(e.clientX,e.clientY);if(!p)return;lastGround=p;moveGhost(p.x,p.z);if(e.pointerType==='mouse')dropGhost();return;}
   if(mode==='curve'){const p=groundHit(e.clientX,e.clientY);if(p)curveClick(p);return;}
+  if(mode==='round'){const p=groundHit(e.clientX,e.clientY);if(p)roundClick(p);return;}
   if(mode==='dig'){const t=digTarget(e.clientX,e.clientY);if(!t)return;if(t.o)return demolish(t.o);if(t.ring)return removeRoad(t.ring.id);if(t.cell)digRoad(...t.cell);return;}
   if(mode==='cross'){const p=groundHit(e.clientX,e.clientY);if(!p)return;const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));
     if(!r)return toast('길 위를 누르세요');if(RR[r.id]&&RR[r.id].type==='alley')return toast('골목길에는 횡단보도가 없어도 돼요');
@@ -128,7 +132,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}
   const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));if(r){showInfo({roadId:r.id});return;}}
   closeInfo();});
-addEventListener('pointerup',()=>{if(mode==='road'&&dragA)roadCommit();});
+addEventListener('pointerup',()=>{if(mode==='road'&&dragA)roadCommit();if(mode==='free'&&freePts)freeUp();});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ── 18. 달리기 · 단축키 ──

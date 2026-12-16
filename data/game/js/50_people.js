@@ -22,7 +22,13 @@ function indexRoads(){RI=new Map();RC=[];for(const k of roads.keys()){RI.set(k,R
 function fieldFor(c){let f=FIELD.get(c);if(f)return f;f=new Int32Array(RC.length).fill(-1);const q=new Int32Array(RC.length);let h=0,t=0;f[c]=0;q[t++]=c;
   while(h<t){const a=q[h++];for(const b of NB[a])if(f[b]<0){f[b]=f[a]+1;q[t++]=b;}}FIELD.set(c,f);return f;}
 function onRoad(x,z){return roads.has(key(...cellOf(x,z)));}
-function clearLine(a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.5);for(let s=1;s<n;s++){const t=s/n;if(!onRoad(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t))return false;}return true;}
+function clearLine(a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.4),nx=-(b[1]-a[1])/(l||1)*.85,nz=(b[0]-a[0])/(l||1)*.85;   // 0.7 : 차 폭만큼 양옆도 길 위여야 곧게 폄 (모퉁이 질러가기 막기)
+  for(let s=1;s<n;s++){const t=s/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;if(!onRoad(x,z)||!onRoad(x+nx,z+nz)||!onRoad(x-nx,z-nz))return false;}return true;}
+// 0.7 : 오른쪽으로 같은 길 칸이 몇 개 더 있나 (넓은 길 → 오른쪽 끝 차로·인도로)
+function laneM(x,z,nx,nz){const c=roads.get(key(...cellOf(x,z)));if(!c||c.cv)return 0;let m=0;while(m<3){const q=roads.get(key(...cellOf(x+nx*CS*(m+1),z+nz*CS*(m+1))));if(q&&q.id===c.id&&!q.cv)m++;else break;}return m;}
+// 0.7 : 차는 건물 문 앞 점을 빼고 길 위 점만 따라감
+function vpoly(p){if(p.v)return p.v;let pts=p.pts.slice(1,-1);if(pts.length<2)pts=[p.pts[0],p.pts[p.pts.length-1]];const cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));return p.v={pts,cum,len:cum[cum.length-1]};}
+const SIDEOFF=.76,CARLANE=.42;
 function pathBetween(a,b){const k=a+'>'+b;let p=PATH.get(k);if(p!==undefined)return p;const f=fieldFor(b);if(f[a]<0){PATH.set(k,null);return null;}
   const cs=[a];let c=a;while(f[c]>0){for(const n of NB[c])if(f[n]===f[c]-1){c=n;break;}cs.push(c);}
   const pts=cs.map(n=>[cx(RC[n][0]),cz(RC[n][1])]),out=[pts[0]];let s=0;   // 곧게 펴기 (길 칸 위로만)
@@ -132,16 +138,21 @@ const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMa
 const drawn=[],_m=new THREE.Matrix4(),_r=new THREE.Matrix4(),_p=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
 function part(mesh,n,lx,ly,lz,rx){_p.makeRotationX(rx||0);_p.setPosition(lx,ly,lz);_m.multiplyMatrices(_r,_p);mesh.setMatrixAt(n,_m);}
 let walkN=-1;
-function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;
+const QUE=new Map();let lastMd=-1;
+function carStop(q){const cur=SIGCELL.get(key(...cellOf(q.x,q.z)));for(let n=0;n<3;n++){const L=1.3+n*2.4,S=SIGCELL.get(key(...cellOf(q.x+q.dx*L,q.z+q.dz*L)));if(!S)continue;if(cur===S)return false;
+  const ax=Math.abs(q.dx)>Math.abs(q.dz)?'h':'v',st=sigOf(ax,gameMin%1440);if(st!=='r'&&st!=='y')return false;const k=S.n+ax+(q.dx+q.dz>0?1:0),c=QUE.get(k)||0;if(n>c)return false;QUE.set(k,c+1);return true;}return false;}
+function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let dG=lastMd<0?0:md-lastMd;if(dG<0||dG>20)dG=0;lastMd=md;QUE.clear();signalTick();
   if(townDirty)buildTown();if(planOf!==day)planDay(day);driveBuses();
   const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;mark.visible=false;
   for(const r of RES){const s=stateOf(r,md);if(!s.T)continue;
-    if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2)){const q=polyAt(s.T.p,s.f*s.T.p.len,.9);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,surfY(q.x,q.z),q.z),_q,_s.setScalar(.72));
+    if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2)){const T=s.T,v=vpoly(T.p);T.dl=T.dl||0;let dd=Math.min(v.len,Math.max(0,s.f*T.dur-T.dl)*v.len/(T.dur*.8));let q=polyAt(v,dd,CARLANE);
+      if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
+      _q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,surfY(q.x,q.z),q.z),_q,_s.setScalar(.72));
       cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(r.cc));nc++;}continue;}   // 차로 가는 중
     on++;if(r!==sr&&(nd>=MAXW-1||!r.vis))continue;
     const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
-    const off=.5*Math.min(1,dist/1.5,(p.len-dist)/1.5),x=a[0]+(b[0]-a[0])*u-dz*off,z=a[1]+(b[1]-a[1])*u+dx*off,y=surfY(x,z),sw=Math.sin(dist*5)*.6;
+    const bx0=a[0]+(b[0]-a[0])*u,bz0=a[1]+(b[1]-a[1])*u,off=(SIDEOFF+laneM(bx0,bz0,-dz,dx)*CS)*Math.min(1,dist/1.5,(p.len-dist)/1.5),x=bx0-dz*off,z=bz0+dx*off,y=surfY(x,z),sw=Math.sin(dist*5)*.6;
     _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
     part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
     wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
@@ -166,9 +177,8 @@ function buildBuses(){for(const b of BUSES)busGroup.remove(b.m);BUSES=[];const s
   const e=document.getElementById('sBus');if(e)e.textContent=BUSES.length?`🚌 버스 ${BUSES.length}대`:'';}
 function driveBuses(){const h=(gameMin/60)%24,run=h>=6&&h<23;
   for(const b of BUSES){b.m.visible=run;if(!run)continue;const t=((gameMin+b.off)%b.T+b.T)%b.T;let sg=b.segs[b.segs.length-1];for(const s of b.segs)if(t<s.t0+s.dur+BUS_STOP){sg=s;break;}
-    const p=sg.p,dist=Math.max(0,Math.min(1,(t-sg.t0)/sg.dur))*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
-    const a=p.pts[n-1],q=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=Math.min(1,(dist-p.cum[n-1])/sl),dx=(q[0]-a[0])/sl,dz=(q[1]-a[1])/sl,off=.75*Math.min(1,dist/2,(p.len-dist)/2);
-    const x=a[0]+(q[0]-a[0])*u-dz*off,z=a[1]+(q[1]-a[1])*u+dx*off;b.m.position.set(x,surfY(x,z),z);if(dx||dz)b.m.rotation.y=Math.atan2(dx,dz);}}
+    const p=vpoly(sg.p),dist=Math.max(0,Math.min(1,(t-sg.t0)/sg.dur))*p.len,q=polyAt(p,dist,.5);   // 0.7 : 길 위 점만 · 오른쪽 차로
+    b.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)b.m.rotation.y=Math.atan2(q.dx,q.dz);}}
 
 // 자동차 (0.5) : 일하는 사람 절반쯤은 차로 출퇴근 · 한 번에 그리기
 const CMAX=300,CARC=['#f2f2f2','#2b2b2b','#9aa0a8','#d6202b','#2f6fd0','#1f3d6b','#c9c2b3','#4a5a3a'];let carN=-1;

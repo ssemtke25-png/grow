@@ -115,14 +115,14 @@
 <div id="strip"></div>
 <div id="bar"></div>
 <div id="tools"><button id="bSave" title="마을 저장·불러오기·파일·앱 설치">💾 저장</button><button id="bUndo" disabled title="마지막으로 허문 것 되돌리기">↶</button><button id="bDig">🚜 허물기</button></div>
-<div id="mode"><span id="mName"></span><button id="mRot">⟳ 돌리기</button><button id="mOk">✓ 놓기</button><button id="mNo">✕ 그만</button></div>
+<div id="mode"><span id="mName"></span><button id="mAuto">◜ 자동 둥글게</button><button id="mSize">크기 : 중간</button><button id="mRot">⟳ 돌리기</button><button id="mOk">✓ 놓기</button><button id="mNo">✕ 그만</button></div>
 <div id="info"><h3><span id="iT"></span><button id="iX">✕</button></h3><div class="bd" id="iB"></div><div class="act" id="iA"></div></div>
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney (MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=0.6.0"></script>
+<script src="data/game/js/00_data.js?v=0.6.1"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){

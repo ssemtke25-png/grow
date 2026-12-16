@@ -1,5 +1,5 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
-const GAME_V='0.6.0';
+const GAME_V='0.6.1';
 // 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
 const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
 const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','60_tools','70_ui','75_save','80_main'];   // 불러오는 순서
@@ -63,6 +63,9 @@ const B={
 };
 // 0.4 새 시설 (카카오맵 도청 신도시에 있는 것들 참고) · lv : 마을 등급이 이만큼 돼야 열림 (0 리 · 1 면 · 2 읍 · 3 시)
 Object.assign(B,{
+  roundC:{cat:'road',n:'모서리 둥글게',ic:'◜',tool:'round',info:'ㄱ자로 꺾인 곳을 누르기 · 크기 고르기'},
+  freeS:{cat:'road',n:'손으로 그리는 길',ic:'✍',tool:'free',base:'street',info:'누른 채 끌면 매끈한 곡선길'},
+  freeB:{cat:'road',n:'손으로 그리는 대로',ic:'✍',tool:'free',base:'blvd',info:'누른 채 끌면 매끈한 곡선 대로',lv:1},
   curveA:{cat:'road',n:'곡선 골목길',ic:'〰',tool:'curve',base:'alley',info:'시작 → 휘는 곳 → 끝 누르기'},
   curveS:{cat:'road',n:'곡선 도로',ic:'↪',tool:'curve',base:'street',info:'시작 → 휘는 곳 → 끝 누르기'},
   curveB:{cat:'road',n:'곡선 대로',ic:'⤴',tool:'curve',base:'blvd',info:'시작 → 휘는 곳 → 끝 누르기',lv:1},

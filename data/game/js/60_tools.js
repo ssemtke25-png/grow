@@ -27,9 +27,9 @@ function showRing(x,z,rc){if(!rc){ring.visible=false;return;}const P=[],R=rc*CS;
 // ════════════════════════════════════════════════════════════════
 let mode=null,ghost=null,roadType=null,dragA=null,stroke=null;
 const modeBox=document.getElementById('mode'),mName=document.getElementById('mName');
-function setMode(m,label){mode=m;modeBox.style.display=m?'flex':'none';mName.textContent=label||'';document.getElementById('mRot').style.display=m==='place'?'':'none';document.getElementById('mOk').style.display=m==='place'?'':'none';
-  grid.visible=m==='place'||m==='road'||m==='curve';if(!m){paint.visible=false;ring.visible=false;}bDig.classList.toggle('on',m==='dig');canvas.style.cursor=m==='dig'||m==='cross'?'crosshair':'';}
-function stopAll(){if(ghost){scene.remove(ghost.g);if(ghost.from)restoreFrom(ghost.from);ghost=null;}dragA=null;stroke=null;setHover(null);setMode(null);
+function setMode(m,label){mode=m;modeBox.style.display=m?'flex':'none';mName.textContent=label||'';document.getElementById('mRot').style.display=m==='place'?'':'none';document.getElementById('mOk').style.display=m==='place'?'':'none';mAuto.style.display=m==='road'?'':'none';mSize.style.display=m==='road'||m==='round'?'':'none';
+  grid.visible=m==='place'||m==='road'||m==='curve'||m==='free'||m==='round';if(!m){paint.visible=false;ring.visible=false;}bDig.classList.toggle('on',m==='dig');canvas.style.cursor=m==='dig'||m==='cross'?'crosshair':'';}
+function stopAll(){freePts=null;if(ghost){scene.remove(ghost.g);if(ghost.from)restoreFrom(ghost.from);ghost=null;}dragA=null;stroke=null;setHover(null);setMode(null);
   document.querySelectorAll('.cd.on').forEach(e=>e.classList.remove('on'));}
 function ghostMat(g){g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.7;m.castShadow=false;}});}
 function startPlace(k,from){stopAll();const g=getModel(k);ghostMat(g);scene.add(g);ghost={k,rot:from?from.rot:0,g,from,i0:0,j0:0,ok:false,manual:!!from};
@@ -52,10 +52,29 @@ function dropGhost(){if(!ghost)return;if(!ghost.ok){toast(ghost.why||'여기는 
 function restoreFrom(f){addBuilt(f.k,f.i0,f.j0,f.rot,false);}
 function moveBuilt(o){scene.remove(o.g);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);const f={k:o.k,i0:o.i0,j0:o.j0,rot:o.rot};closeInfo();startPlace(o.k,f);ghost.from=f;}
 // 길
-function startRoad(k){stopAll();roadType=k;setMode('road',`${B[k].n} 깔기 · 시작 칸에서 끝 칸까지 끌기`);}
+function startRoad(k){stopAll();roadType=k;setMode('road',`${B[k].n} 깔기 · 시작 칸에서 끝 칸까지 끌기`+(ROUND_ON?' · 꺾이면 둥글게':''));}
+// 0.7 : 모서리 둥글게 (켜 두면 ㄱ자로 그린 길이 저절로 둥글게) · 크기 작게 2칸 · 중간 3칸 · 크게 5칸
+const mAuto=document.getElementById('mAuto'),mSize=document.getElementById('mSize'),RSIZES=[[2,'작게'],[3,'중간'],[5,'크게']];
+let ROUND_ON=localStorage.getItem('grow_round')!=='0',RSI=+(localStorage.getItem('grow_rsize')||1);
+const showRound=()=>{mAuto.textContent=ROUND_ON?'◜ 자동 둥글게 켜짐':'◜ 자동 둥글게 꺼짐';mAuto.classList.toggle('on',ROUND_ON);mSize.textContent='크기 : '+RSIZES[RSI][1];};showRound();
+mAuto.onclick=()=>{ROUND_ON=!ROUND_ON;localStorage.setItem('grow_round',ROUND_ON?'1':'0');showRound();};
+mSize.onclick=()=>{RSI=(RSI+1)%3;localStorage.setItem('grow_rsize',RSI);showRound();};
+function startRound(){stopAll();setMode('round','◜ 모서리 둥글게 · 길이 꺾인 곳을 누르세요');}
+function roundHover(p){const[i,j]=cellOf(p.x,p.z),b=bendAt(i,j);if(b){const w=b.R.w,[pi,pj]=b.R.path[b.n],cs=[];for(let a=0;a<w;a++)for(let c=0;c<w;c++)cs.push([pi+a,pj+c]);paintCells(cs,false);}else paint.visible=false;}
+function roundClick(p){const[i,j]=cellOf(p.x,p.z),b=bendAt(i,j);if(!b)return toast('길이 ㄱ자로 꺾인 칸을 눌러 주세요');roundCorner(b.R,b.n,RSIZES[RSI][0]);paint.visible=false;}
+// 0.7 : 손으로 그리는 길 (끌면 매끈하게 다듬어 줌)
+let freeK=null,freePts=null;
+function startFree(k){stopAll();freeK=k;roadType=B[k].base;setMode('free',`${B[k].n} · 마우스를 누른 채 그림 그리듯 끌기`);}
+function freeMove(p){if(!freePts)return;const l=freePts[freePts.length-1];if(Math.hypot(p.x-l[0],p.z-l[1])<.6)return;freePts.push([p.x,p.z]);freePreview();}
+function freePreview(){const pts=freePts.slice();const e=snapP({x:pts[pts.length-1][0],z:pts[pts.length-1][1]},true);if(pts.length>2&&Math.hypot(e[0]-pts[pts.length-1][0],e[1]-pts[pts.length-1][1])<5)pts[pts.length-1]=e;
+  const st=freeStroke(pts,B[roadType].road);if(!st){stroke=null;return;}st.bad=checkStroke(st);if(!st.bad&&st.pts.length<6)st.bad='조금 더 길게 그려 주세요';stroke=st;paintCells([...st.cells.values()].map(c=>[c.i,c.j]),!!st.bad);
+  mName.textContent=`${B[freeK].n} 약 ${st.pts.length*5}m · ${st.bad||'손을 떼면 놓아요'}`;}
+function freeUp(){if(!freePts)return;controls.enabled=true;if(stroke&&!stroke.bad){const{id,added}=addStroke(roadType,stroke,{noJoin:true});if(added){undo.push({t:'road',id});bUndo.disabled=false;rebuildRoads();toast(`${B[freeK].n} 놓았어요 · 길을 누르면 이름 짓기`);}}
+  else if(stroke)toast(stroke.bad);freePts=null;stroke=null;paint.visible=false;if(freeK)mName.textContent=`${B[freeK].n} · 마우스를 누른 채 그림 그리듯 끌기`;}
 function roadPreview(b){b=snapEnd(dragA,b,B[roadType].road);stroke=strokeCells(dragA,b,B[roadType].road);const bad=checkStroke(stroke);stroke.bad=bad;
   paintCells([...stroke.cells.values()].map(c=>[c.i,c.j]),!!bad);const pf=tunnelProfile(stroke);mName.textContent=`${B[roadType].n} ${stroke.path.length*20}m`+(pf.len?` · 터널 ${pf.len*20}m`:'')+` · ${bad||'놓을 수 있어요'}`;drawGrid(b[0],b[1]);}
 function roadCommit(){if(!stroke)return;if(stroke.bad){toast(stroke.bad);}else{const{id,added,ext}=addStroke(roadType,stroke);if(added){undo.push(ext?{t:'ext',id,...ext}:{t:'road',id});bUndo.disabled=false;rebuildRoads();
+  if(ROUND_ON){const P=stroke.path;for(let n=1;n<P.length-1;n++){if(P[n][0]-P[n-1][0]!==P[n+1][0]-P[n][0]||P[n][1]-P[n-1][1]!==P[n+1][1]-P[n][1]){const b=bendAt(P[n][0],P[n][1]);if(b)roundCorner(b.R,b.n,RSIZES[RSI][0],true);break;}}}
   const wb=[...stroke.cells.values()].some(c=>roads.get(key(c.i,c.j))&&roads.get(key(c.i,c.j)).br);const tl=tunnelProfile(stroke).len;toast((ext&&RR[id].name?`「${RR[id].name}」 이어서 `:ext?'이어서 ':'')+`${B[roadType].n} ${stroke.path.length*20}m`+(wb?' · 다리 놓음':'')+(tl?` · 터널 ${tl*20}m 뚫음`:'')+' · 길을 누르면 이름 짓기');}}
   stroke=null;dragA=null;paint.visible=false;controls.enabled=true;}
 
@@ -75,6 +94,7 @@ bUndo.onclick=()=>{const u=undo.pop();if(!u)return;
   if(u.t==='cell'){if(occ.has(u.k)){toast('그 자리에 건물이 있어요');undo.push(u);return;}roads.set(u.k,u.r);rebuildRoads();}
   if(u.t==='ext'){const R=RR[u.id];for(const k of u.keys)roads.delete(k);if(u.shift)for(const r of roads.values())if(r.id===u.id)r.idx-=u.shift;
     if(R){R.path=u.snap.path;R.dirs=u.snap.dirs;R.curves=u.snap.curves;}rebuildRoads();toast('이어 깔기 되돌림');}
+  if(u.t==='round'){const R=RR[u.id];for(const k of u.added)roads.delete(k);for(const[k,r]of u.removed)roads.set(k,r);if(R)R.curves=CV(R).filter(c=>c!==u.cv);rebuildRoads();toast('둥글게 되돌림');}
   if(u.t==='roadDel'){if(u.cells.some(([k])=>occ.has(k))){toast('그 자리에 건물이 있어요');undo.push(u);return;}RR[u.R.id]=u.R;for(const[k,r]of u.cells)roads.set(k,r);rebuildRoads();toast('허문 길 되돌림');}
   if(u.t==='road'){for(const[k,r]of[...roads])if(r.id===u.id)roads.delete(k);delete RR[u.id];rebuildRoads();toast('길 깔기 되돌림');}
   bUndo.disabled=!undo.length;};
