@@ -69,7 +69,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   buildGates();const allHomes=homes.slice();for(const h of allHomes)h.noGate=false;   // 0.7 : 바깥길이 있으면 바깥과 이어진 집에만 사람이 삶
   if(GATES.length)for(let n=homes.length-1;n>=0;n--){const h=homes[n];if(!GATES.some(G=>fieldFor(G.door)[h.door]>=0)){h.noGate=true;homes.splice(n,1);}}
   for(const h of homes){const near=f=>dest.filter(o=>f(o)&&reach(h,o)).sort((a,b)=>d2(h,a)-d2(h,b));
-    h.near={hosp:near(o=>o.k==='hospital'),mart:near(o=>o.k==='mart'||o.k==='market'),fun:near(o=>B[o.k].cat==='fun'),shop:near(o=>B[o.k].cat==='shop'),admin:near(o=>o.k==='admin'),daycare:near(o=>o.k==='daycare'||o.k==='kinder'),elem:near(o=>o.k==='elem'),middle:near(o=>o.k==='middle'),high:near(o=>o.k==='high')};
+    h.near={hosp:near(o=>o.k==='hospital'),mart:near(o=>o.k==='mart'||o.k==='market'),fun:near(o=>B[o.k].cat==='fun'||B[o.k].land),shop:near(o=>B[o.k].cat==='shop'),admin:near(o=>o.k==='admin'),daycare:near(o=>o.k==='daycare'||o.k==='kinder'),elem:near(o=>o.k==='elem'),middle:near(o=>o.k==='middle'),high:near(o=>o.k==='high')};
     h.people=makePeople(h);for(const r of h.people){RES.push(r);RES_ID.set(r.id,r);}}
   // 일자리 : 길로 갈 수 있는 가장 가까운 빈자리
   const order=RES.slice().sort((a,b)=>hashStr(a.id+'j')-hashStr(b.id+'j'));   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
@@ -85,6 +85,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     if(r.kind==='elem'||r.kind==='middle'||r.kind==='high'){if(r.school)why.push('학교에 걸어서 다녀요');else{m-=8;why.push('다닐 학교가 없어요');}}
     if(r.kind==='baby'&&!r.school&&r.age>=1)why.push('가까운 어린이집이 있으면 좋겠어요');
     why.push(g.includes('쉼터')?'공원이 가까워 좋아요':'근처에 공원이 있으면 좋겠어요');
+    if(r.home.noise)why.push('공장 소리에 잠을 못 자요');if(g.includes('문화'))why.push('가까이 볼거리가 있어 좋아요');
     if(g.includes('치안'))why.push('경찰서가 가까워 든든해요');if(g.includes('보건'))why.push('보건소가 가까워요');
     const W=[],add=t=>{if(!W.includes(t))W.push(t);};
     if(r.kind==='work'&&!r.work)add('💼 일자리');if((r.kind==='elem'||r.kind==='middle'||r.kind==='high')&&!r.school)add({elem:'🏫 초등학교',middle:'🎒 중학교',high:'🎓 고등학교'}[r.kind]);

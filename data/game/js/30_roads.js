@@ -84,7 +84,7 @@ function rebuildRoads(){
       const ang=h?(side?Math.PI/2:-Math.PI/2):(side?Math.PI:0),y=roadY(...cc,x,z)-.1;LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);
       lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x+Math.cos(ang)*.5,y+.2,z-Math.sin(ang)*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;});}
   for(const m of[lPole,lArm,lBulb,lGlow]){m.count=nl;m.instanceMatrix.needsUpdate=true;}
-  gateDeco(deco);buildSignals(deco);refreshAll();}
+  gateDeco(deco);buildSignals(deco);bakeDeco(deco);refreshAll();}
 // 자동 가로등 묶음 (한 번에 그리기)
 const LMAX=3000,UPL=new THREE.Vector3(0,1,0),lampBulbM=new THREE.MeshStandardMaterial({color:'#fff7d0',emissive:'#000000'});
 const lPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.08,3,6).translate(0,1.5,0),M('#5a6270'),LMAX),
@@ -236,10 +236,10 @@ function bendAt(i,j){for(const R of Object.values(RR)){if(!R.path||CV(R).some(c=
 function roundCorner(R,n,want=3,quiet=false){const w=R.w,P=R.path,mine=k=>{const r=roads.get(k);return r&&r.id===R.id&&!r.cv&&!r.tn&&!r.br;};
   const other=(i,j)=>{for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id)return true;}return false;};
   const cellsOf=m=>{const o=[];const[pi,pj]=P[m];for(let a=0;a<w;a++)for(let b=0;b<w;b++)o.push([pi+a,pj+b]);return o;};
-  const okStep=m=>m>=0&&m<P.length&&cellsOf(m).every(([i,j])=>mine(key(i,j))&&!other(i,j));
+  const okEnd=m=>m>=0&&m<P.length&&cellsOf(m).every(([i,j])=>mine(key(i,j))),okIn=m=>okEnd(m)&&cellsOf(m).every(([i,j])=>!other(i,j));   // 끝 칸은 남고 · 사이 칸은 다른 길과 안 닿아야 함
   const dirOf=(m,s)=>{const a=P[m],b=P[m+s];return b?[b[0]-a[0],b[1]-a[1]]:null;};
   let k=0;const d0=dirOf(n,-1),d1=dirOf(n,1);
-  while(k<want){const m1=n-(k+1),m2=n+(k+1);if(!okStep(m1)||!okStep(m2)||!okStep(n))break;const e1=dirOf(m1,1),e2=dirOf(m2,-1);   // 양쪽이 곧게 이어진 만큼만
+  while(k<want){const m1=n-(k+1),m2=n+(k+1);if(!okEnd(m1)||!okEnd(m2)||!okIn(n)||!okIn(m1+1)||!okIn(m2-1))break;const e1=dirOf(m1,1),e2=dirOf(m2,-1);   // 양쪽이 곧게 이어진 만큼만
     if(!e1||!e2||e1[0]!==-d0[0]||e1[1]!==-d0[1]||e2[0]!==-d1[0]||e2[1]!==-d1[1])break;k++;}
   if(k<1){if(!quiet)toast('둥글게 할 곧은 길이 모자라요 (꺾인 곳 양쪽이 곧아야 해요)');return false;}
   const ctr=m=>[(P[m][0]+w/2)*CS,(P[m][1]+w/2)*CS],A=ctr(n-k),Bp=ctr(n+k),K=ctr(n),cv={a:A,b:Bp,c:[(A[0]+2*K[0]+Bp[0])/4,(A[1]+2*K[1]+Bp[1])/4]};
@@ -257,3 +257,14 @@ function freeStroke(raw,w){if(raw.length<2)return null;let p=raw.slice();for(let
     st.path.forEach((c,n)=>{const l=path[path.length-1];if(l&&l[0]===c[0]&&l[1]===c[1])return;path.push(c);dirs.push(st.dirs[n]);});
     for(const[k,c]of st.cells)if(!cells.has(k))cells.set(k,{...c,idx:Math.min(path.length-1,off+c.idx)});pts.push(...st.pts);}
   return{path,dirs,cells,w,pw:1,curves,pts};}
+
+// 0.7 : 길 장식(화단·나무·다리 기둥·난간·터널 입구)을 한 덩어리로 합쳐 그리기 횟수를 줄임
+function bakeDeco(deco){deco.updateMatrixWorld(true);const L=[],drop=[];
+  deco.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(Array.isArray(mt)||!mt.isMeshStandardMaterial||mt.map||mt.transparent||mt===roadMatA||mt===roadMatB)return;
+    let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);for(const a of Object.keys(g.attributes))if(a!=='position'&&a!=='normal')g.deleteAttribute(a);
+    const n=g.attributes.position.count,ca=new Float32Array(n*3),c=mt.color;for(let q=0;q<n;q++){ca[q*3]=c.r;ca[q*3+1]=c.g;ca[q*3+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(ca,3));L.push(g);drop.push(m);});
+  if(!L.length)return;let n=0;for(const g of L)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let at=0;
+  for(const g of L){P.set(g.attributes.position.array,at*3);N.set(g.attributes.normal.array,at*3);C.set(g.attributes.color.array,at*3);at+=g.attributes.position.count;g.dispose();}
+  for(const m of drop)m.parent.remove(m);const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));out.setAttribute('color',new THREE.BufferAttribute(C,3));
+  const mesh=new THREE.Mesh(out,VCM);mesh.castShadow=mesh.receiveShadow=true;deco.add(mesh);
+  const empty=[];deco.traverse(o=>{if(o!==deco&&o.isGroup&&!o.children.length)empty.push(o);});for(const o of empty)o.parent&&o.parent.remove(o);}

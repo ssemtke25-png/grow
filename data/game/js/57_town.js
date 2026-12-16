@@ -60,6 +60,7 @@ function occOf(h){if(!MULTI[h.k])return 1;return Math.max(.45,Math.min(1,.45+(((
 const signG=new THREE.Group();scene.add(signG);const SIGNTX={};
 function signTex(t,bg,fg){const k=t+bg;if(SIGNTX[k])return SIGNTX[k];const c=document.createElement('canvas');c.width=256;c.height=80;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,256,80);g.fillStyle=fg;g.font='bold 40px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,128,42);
   const tx=new THREE.CanvasTexture(c);return SIGNTX[k]=new THREE.SpriteMaterial({map:tx});}
+let signT=0;function signLOD(dt){signT+=dt;if(signT<.5)return;signT=0;const cp=camera.position;for(const s of signG.children)s.visible=s.position.distanceToSquared(cp)<170*170;}
 function homeSigns(allHomes){while(signG.children.length)signG.remove(signG.children[0]);
   for(const h of allHomes){let t=null;if(h.noGate)t=['바깥길 없음','#b33a3a'];else if(!h.people||!h.people.length)t=['빈집','#6b6b6b'];else if(MULTI[h.k]&&h.occ<.9)t=['입주자 모집','#1f6f4a'];if(!t)continue;
     const s=new THREE.Sprite(signTex(t[0],t[1],'#ffffff')),b=B[h.k];s.scale.set(3.2,1,1);s.position.set(h.g.position.x,h.g.position.y+(b.pop>40?18:b.pop>10?7:4),h.g.position.z);signG.add(s);}}

@@ -64,5 +64,5 @@ function festTick(now){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,sat=GD
     if(festSaid!==d){festSaid=d;news(`${B[festSpot.k].n}(${addrText(festSpot)})에서 주말 축제가 열렸어요!`,'🎉');}}}
 
 let popSaid=0;
-function lifeTick(dt,now){fireTick(now);seasonTick(dt);festTick(now);natureTick(dt,now);moverTick();lightTick();gagTick();
+function lifeTick(dt,now){fireTick(now);seasonTick(dt);festTick(now);natureTick(dt,now);signLOD(dt);moverTick();lightTick();gagTick();govTick(dt,now);
   const step=Math.floor(POP/500)*500;if(step>popSaid){if(popSaid&&!LOADING)news(`사는 사람이 ${step.toLocaleString()}명을 넘었어요!`,'👪');popSaid=step;}}

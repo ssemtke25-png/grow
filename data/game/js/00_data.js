@@ -1,10 +1,10 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
 // 0.7 게임 달력 : 한 달 = 7일 (1년 84일) · 1월 1일(금)부터 · 며칠째인지 셈
 const GD=d=>({y:2027+Math.floor(d/84),m:Math.floor((d%84)/7)+1,dd:d%7+1,dow:(5+d)%7,n:d+1});
-const GAME_V='0.6.2';
+const GAME_V='0.7.0';
 // 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
 const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
-const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','80_main'];   // 불러오는 순서
+const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','59_gov','80_main'];   // 불러오는 순서
 const PLACE='docheong',msg=document.getElementById('msg');
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
 const glbCache={};   // 모형(.glb) 받아 둔 것 (시작 단계에서 채움)

@@ -8,7 +8,8 @@ let sel=null;const info=document.getElementById('info'),iT=document.getElementBy
 function closeInfo(){sel=null;watch=null;info.style.display='none';ring.visible=false;mark.visible=false;if(!mode)paint.visible=false;}
 document.getElementById('iX').onclick=closeInfo;
 const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)paint.visible=false;
+function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)paint.visible=false;info.classList.remove('wide');
+  if(s.gov){govShow();return;}if(s.look){lookShow();return;}
   if(s.roadId){const R=RR[s.roadId];iT.textContent=R.name||'이름 없는 길';
     const par=R.parent&&RR[R.parent.id];let sug=[];
     if(par&&par.name){const pr=roads.get(key(R.parent.i,R.parent.j));if(pr)sug.push(`${par.name} ${2*pr.idx+1}번길`);}
@@ -77,7 +78,7 @@ function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';ba
   for(const[k,b]of Object.entries(B)){if(b.cat!==c&&b.also!==c)continue;const d=document.createElement('div');d.className='cd';d.dataset.k=k;
     const sub=b.info||[`${b.w}×${b.d}칸`,b.pop?`사는 사람 ${b.pop}`:'',b.job?`일자리 ${b.job}`:'',b.svc?`범위 ${b.svc*20}m`:''].filter(Boolean).join(' · ');
     const lock=(b.lv||0)>TOWN_LV;if(lock)d.classList.add('lock');
-    d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}이 되면 열려요`:sub}</small>`;
+    d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}${LEVELS[b.lv].n==='시'?'가':'이'} 되면 열려요`:sub}</small>`;
     d.onclick=()=>{if(lock){toast(`사는 사람 ${LEVELS[b.lv].pop}명이 넘어 ${LEVELS[b.lv].to} 오르면 지을 수 있어요`);return;}
       strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
       if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else startPlace(k);};
@@ -138,6 +139,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
   const wk=pickWalker(e.clientX,e.clientY);if(wk){showInfo({res:wk});return;}
   const ck=pickCar(e.clientX,e.clientY);if(ck){showInfo({car:ck});return;}
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}
+  if(govHit(e.clientX,e.clientY)){showInfo({gov:1});return;}
   const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));if(r){showInfo({roadId:r.id});return;}}
   closeInfo();});
 addEventListener('pointerup',()=>{if(mode==='road'&&dragA)roadCommit();if(mode==='free'&&freePts)freeUp();});

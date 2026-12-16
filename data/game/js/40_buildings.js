@@ -73,8 +73,9 @@ function refreshAll(){if(LOADING)return;   // 불러오는 동안은 건물마�
       for(const s of svc){const kd=SVC_KIND[s.k];if(got.has(kd))continue;if(Math.hypot(s.g.position.x-o.g.position.x,s.g.position.z-o.g.position.z)<=B[s.k].svc*CS){got.add(kd);h+=({쉼터:8,돌봄:5,문화:5,복지:5,교통:4})[kd]||9;}}
       o.hap=Math.min(100,h);o.got=[...got];hs+=o.hap*b.pop;hw+=b.pop;}}
   for(const o of built)setPlate(o);
-  updateLevel();
+  noiseHit();hs=0;hw=0;for(const o of built){const b=B[o.k];if(b.pop&&o.road&&o.hap!=null){applyTier(o);hs+=o.hap*b.pop;hw+=b.pop;}}   // 0.7 : 공장 소음 · 좋아지는 집
   HAP=hw?Math.round(hs/hw):null;
+  updateLevel();
   document.getElementById('sPop').textContent=POP.toLocaleString();document.getElementById('sJob').textContent=JOB.toLocaleString();
   document.getElementById('sHap').textContent=HAP==null?'-':HAP+'점';
   townDirty=true;if(sel&&!sel.res)showInfo(sel);save();}
