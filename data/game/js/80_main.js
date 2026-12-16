@@ -20,12 +20,12 @@ function dayLight(){const h=(gameMin/60)%24;const t=h<5||h>=20?0:h<7?(h-5)/2:h<1
 
 // ── 20. 저장 ──
 function save(){try{localStorage.setItem('grow_v3',JSON.stringify({v:GAME_V,b:built.map(o=>[o.k,o.i0,o.j0,o.rot]),
-  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent})),t:Math.round(gameMin)}));}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;
+  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curve:R.curve})),t:Math.round(gameMin),lv:TOWN_LV}));}catch(e){}}
+function load(){LOADING=true;try{const s=JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;
   // s.v : 저장한 판 번호 (0.3.1 부터). 저장 방식이 바뀌는 판에서는 여기서 예전 판 자료를 새 방식으로 옮김. 0.3.1 이전 저장은 v 없음 → 지금 방식 그대로 읽힘
   for(const R of s.R){RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
-  for(const[k,id,idx,dir,cw,br,tn]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;roads.set(k,r);}
-  rebuildRoads();for(const[k,i0,j0,rot]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad)addBuilt(k,i0,j0,rot,false);if(s.t)gameMin=s.t;}catch(e){console.warn(e);}}
+  for(const[k,id,idx,dir,cw,br,tn,cv]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;if(cv)r.cv=1;roads.set(k,r);}
+  rebuildRoads();for(const[k,i0,j0,rot]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad)addBuilt(k,i0,j0,rot,false);if(s.t)gameMin=s.t;}catch(e){console.warn(e);}finally{LOADING=false;}}
 
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
@@ -73,7 +73,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
   controls.update();renderer.render(scene,camera);
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1)?'block':'none';
 })(last);
-document.getElementById('foot').append(` · ${GAME_V}판`);
+document.getElementById('ver').textContent=`${GAME_V}판`;
 window.__ready=true;
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
   setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,tunnelProfile,groundAt,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};

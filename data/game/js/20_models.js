@@ -121,3 +121,50 @@ function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.
 document.getElementById('bWant').onclick=()=>{if(sel&&sel.wants){closeInfo();return;}stopAll();showInfo({wants:1});};
 document.getElementById('bWho').onclick=()=>document.getElementById('pick').style.display='flex';
 let tT;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(tT);tT=setTimeout(()=>e.style.display='none',2000);}
+
+// ── 6-2. 새 시설 모양 (0.4 · 임시 · 앞쪽 = +z) ──
+function carAt(g,x,z,ry,c){const k=new THREE.Group();box(k,.9,.45,1.7,c,0,.35,0);box(k,.8,.35,.9,'#cfe3f2',0,.75,-.1);
+  for(const[a,b]of[[-.42,.55],[.42,.55],[-.42,-.55],[.42,-.55]])cyl(k,.17,.17,.12,'#222',a,.17,b,8).rotation.z=Math.PI/2;k.position.set(x,0,z);k.rotation.y=ry;g.add(k);return k;}
+function makeBus(c='#2f9a6a'){const g=new THREE.Group();box(g,1.2,1.25,3.4,c,0,.85,0);box(g,1.22,.45,2.9,'#cfe3f2',0,1.15,-.1);box(g,1.0,.35,.06,'#1a2b4c',0,1.35,1.71);
+  for(const[a,b]of[[-.6,1.1],[.6,1.1],[-.6,-1.1],[.6,-1.1]])cyl(g,.25,.25,.16,'#222',a,.25,b,10).rotation.z=Math.PI/2;return g;}
+Object.assign(MAKE,{
+  busstop(){const g=new THREE.Group();for(const x of[-.7,.7])cyl(g,.05,.05,1.6,'#5a6270',x,.8,-.4,6);box(g,1.8,.08,.9,'#1f4ea3',0,1.62,-.2);box(g,1.6,1.1,.05,'#cfe3f2',0,.85,-.62);box(g,1.2,.08,.35,'#8b6b4a',0,.45,-.35);
+    cyl(g,.04,.04,2.2,'#8a96a6',.85,1.1,.6,6);txtPlane(g,'버스',.5,.3,'#2f6fd0','#fff',.85,2.1,.62);return g;},
+  busdepot(){const g=new THREE.Group();box(g,7.8,.1,5.8,'#9a9ea6',0,.05,0);box(g,7.6,2.6,2.2,'#e0ddd5',0,1.3,-1.8);for(const x of[-2.5,0,2.5])box(g,2,1.9,.06,'#5a6270',x,.95,-.68);
+    txtPlane(g,'버스 차고지',2.6,.45,'#2f9a6a','#fff',0,2.3,-.66);const b1=makeBus();b1.position.set(-2.2,.1,1.3);g.add(b1);const b2=makeBus('#2f6fd0');b2.position.set(0,.1,1.3);g.add(b2);return g;},
+  parking(){const g=new THREE.Group();box(g,5.8,.1,3.8,'#55595f',0,.05,0);for(let k=-2;k<=2;k++)box(g,.06,.02,1.4,'#ffffff',k*1.2,.11,-1);cyl(g,.04,.04,1.2,'#888',2.6,.6,1.7,5);txtPlane(g,'P',.6,.6,'#2f6fd0','#fff',2.6,1.2,1.72);
+    carAt(g,-1.8,-1,0,'#d6202b');carAt(g,.6,-1,0,'#f2f2f2');carAt(g,1.8,-1,0,'#2f6fd0');return g;},
+  gas(){const g=new THREE.Group();box(g,5.8,.1,3.8,'#9a9ea6',0,.05,0);for(const[x,z]of[[-1.8,-.2],[1.8,-.2],[-1.8,1.4],[1.8,1.4]])cyl(g,.1,.1,2.2,'#e8e8e8',x,1.1,z,6);box(g,4.6,.3,2.6,'#f2f2f2',0,2.3,.6);box(g,4.62,.12,2.62,'#d6202b',0,2.2,.6);
+    for(const x of[-.8,.8])box(g,.4,.9,.3,'#f2c400',x,.5,.6);box(g,2.4,1.6,1.2,'#f1ead9',0,.8,-1.3);txtPlane(g,'주유소',1.6,.35,'#d6202b','#fff',0,2.3,1.92);return g;},
+  evcharge(){const g=new THREE.Group();box(g,3.8,.1,1.8,'#9a9ea6',0,.05,0);for(const x of[-1,1]){box(g,.3,1,.25,'#2fa84f',x,.55,-.6);box(g,.22,.2,.02,'#cfe3f2',x,.85,-.47);}carAt(g,-1,.25,0,'#f2f2f2');txtPlane(g,'전기차 충전',1.4,.3,'#2fa84f','#fff',1,1.3,-.46);return g;},
+  terminal(){const g=new THREE.Group();box(g,9.8,.1,5.8,'#9a9ea6',0,.05,0);box(g,9,2.8,2.4,'#e8e6e0',0,1.4,-1.6);box(g,8.6,1.6,.06,'#9ec7e8',0,1.1,-.38);box(g,9.4,.25,2.8,'#5a6475',0,2.95,-1.6);
+    txtPlane(g,'시외버스터미널',3.6,.45,'#1a2b4c','#fff',0,2.45,-.36);box(g,8,.12,1.6,'#d3cdc2',0,2,.9);for(const x of[-3.6,0,3.6])cyl(g,.08,.08,2,'#888',x,1,1.6,6);const b=makeBus('#2f6fd0');b.rotation.y=Math.PI/2;b.position.set(-1,.1,1.6);g.add(b);return g;},
+  bank(){const g=new THREE.Group();box(g,3.4,3.2,3.2,'#d9d3c7',0,1.6,0);wins(g,3.4,3.2,3.2,.3,2,1.4);box(g,3.5,.3,3.3,'#7a7468',0,3.35,0);txtPlane(g,'은행',1.4,.4,'#1a6b5a','#fff',0,2.6,1.62);box(g,1,1.2,.06,'#9ec7e8',0,.6,1.62);return g;},
+  mart(){const g=new THREE.Group();box(g,7.6,2.8,4.6,'#f1ead9',0,1.4,-.4);box(g,7.7,.5,4.7,'#2fa84f',0,2.6,-.4);box(g,5,1.2,.06,'#9ec7e8',0,.7,1.86);txtPlane(g,'새싹마트',2.6,.45,'#2fa84f','#fff',0,2.6,1.87);
+    for(const x of[-3,-2.2])box(g,.6,.6,.8,'#c0c4ca',x,.3,2.4);return g;},
+  hair(){const g=new THREE.Group();box(g,1.7,1.7,1.7,'#f4f0ea',0,.85,0);box(g,1.2,.8,.05,'#9ec7e8',0,.6,.87);cyl(g,.08,.08,.7,'#ffffff',.7,1.1,.9,8);box(g,.04,.7,.04,'#d6202b',.7,1.1,.99);box(g,.04,.7,.04,'#2f6fd0',.62,1.1,.99);
+    txtPlane(g,'미용실',1.1,.28,'#7a4ea8','#fff',0,1.4,.87);return g;},
+  hotel(){const g=new THREE.Group();box(g,7.6,.5,5.4,'#b9ae96',0,.25,0);box(g,6.6,2.2,4.2,'#f3eee2',0,1.6,0);for(let x=-3;x<=3;x+=1.5)box(g,.22,2.2,.22,'#7a4e2c',x,1.6,2.1);
+    const r=new THREE.Mesh(new THREE.BoxGeometry(8,.6,5.8),M('#3b3f46'));r.position.y=2.95;r.castShadow=true;g.add(r);box(g,6,.5,1.2,'#2e3238',0,3.45,0);txtPlane(g,'한옥호텔',2,.4,'#7a4e2c','#fff',0,2.3,2.15);return g;},
+  officetel(){const g=new THREE.Group();box(g,5,14,5,'#c9d3de',0,7,0);wins(g,5,14,5,.4,9,1.5);box(g,5.2,.5,5.2,'#5a6475',0,14.25,0);box(g,5.1,1.3,5.1,'#8a93a0',0,.65,0);txtPlane(g,'오피스텔',1.8,.4,'#1a2b4c','#fff',0,1.6,2.56);return g;},
+  council(){const g=new THREE.Group();box(g,9.6,.6,7.6,'#d9d2c3',0,.3,0);box(g,8,3.6,5,'#f2efe8',0,2.4,-.6);for(let x=-3;x<=3;x+=1.2)cyl(g,.22,.22,3.4,'#ffffff',x,2.3,2.3,10);box(g,8.4,.5,1.4,'#e4e0d6',0,4.2,2.2);
+    roof(g,9,6.4,1.6,0,4.3,-.3,'#5f6b7a');txtPlane(g,'도의회',2,.45,'#1a2b4c','#fff',0,3.6,2.95);return g;},
+  hospital(){const g=new THREE.Group();box(g,7.4,6,4.6,'#ffffff',0,3,-.4);wins(g,7.4,6,4.6,.3,4,1.4);box(g,1.4,.4,.06,'#d6202b',0,5.2,1.91);box(g,.4,1.4,.06,'#d6202b',0,5.2,1.91);txtPlane(g,'병원',1.4,.4,'#d6202b','#fff',0,1.2,1.92);
+    box(g,2.4,.2,1.2,'#e8e8e8',0,1.9,2.4);for(const x of[-1,1])cyl(g,.06,.06,1.9,'#aaa',x,.95,2.9,6);return g;},
+  library(){const g=new THREE.Group();box(g,5.4,3.2,5,'#b5654a',0,1.6,0);wins(g,5.4,3.2,5,.3,2,1.4);box(g,5.6,.35,5.2,'#5a4632',0,3.35,0);txtPlane(g,'도서관',1.8,.4,'#5a4632','#fff',0,2.7,2.52);box(g,1.2,1.3,.06,'#9ec7e8',0,.65,2.52);return g;},
+  welfare(){const g=new THREE.Group();box(g,5.4,3.6,4.6,'#f1ead9',0,1.8,-.3);wins(g,5.4,3.6,4.6,.3,2,1.6);box(g,5.6,.35,4.8,'#c98a5a',0,3.75,-.3);txtPlane(g,'사회복지관',2.4,.4,'#c98a5a','#fff',0,3.1,2.01);box(g,1.2,1.3,.06,'#9ec7e8',0,.65,2.01);return g;},
+  kinder(){const g=new THREE.Group();box(g,3.4,2.2,3.2,'#cfe8b0',0,1.1,0);roof(g,4.2,4,1.2,0,2.2,0,'#e65a5a');box(g,.8,1.1,.1,'#f2c400',0,.55,1.62);sph(g,.3,'#5bb0e6',1.2,.3,2.1);txtPlane(g,'유치원',1.4,.35,'#ffffff','#e65a5a',0,1.75,1.62);return g;},
+  high(){const g=new THREE.Group();box(g,11,6.4,4,'#e3d6c2',0,3.2,-1.8);wins(g,11,6.4,4,.2,4,1.55);box(g,2.4,8.2,2.4,'#d4c4ab',0,4.1,.6);box(g,1.1,1.1,.1,'#ffffff',0,7.2,1.82);
+    box(g,11.6,.1,3.6,'#b88c5a',0,.05,2.1);txtPlane(g,'고등학교',2.2,.45,'#5a2b2b','#fff',0,5.9,1.82);return g;},
+  pond(){const g=new THREE.Group();const rim=new THREE.Mesh(new THREE.CylinderGeometry(3.7,3.8,.3,28),M('#b9b4a6'));rim.position.y=.1;rim.receiveShadow=true;g.add(rim);
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(3.3,3.3,.32,28),new THREE.MeshStandardMaterial({color:'#4f8fc4',roughness:.2,metalness:.1}));w.position.y=.12;g.add(w);
+    for(const[a,b]of[[-3.2,-3.2],[3.3,-3],[3.2,3.3]])treeAt(g,a,b,.9);box(g,.6,.15,3,'#8b6b4a',0,.4,1.5);return g;},
+  tennis(){const g=new THREE.Group();box(g,5.8,.08,3.8,'#2f7d6a',0,.04,0);box(g,5,.09,3,'#3f9a7a',0,.05,0);for(const z of[-1.5,1.5])box(g,5,.02,.05,'#ffffff',0,.1,z);for(const x of[-2.5,2.5])box(g,.05,.02,3,'#ffffff',x,.1,0);
+    box(g,.05,.5,3.2,'#eeeeee',0,.3,0);return g;},
+  jokgu(){const g=new THREE.Group();box(g,3.8,.08,3.8,'#c98a5a',0,.04,0);for(const z of[-1.5,1.5])box(g,3.2,.02,.05,'#ffffff',0,.1,z);box(g,.05,.4,3.2,'#eeeeee',0,.25,0);return g;},
+  hall(){const g=new THREE.Group();box(g,7.6,.4,5.6,'#d9d2c3',0,.2,0);box(g,6.4,3,4,'#e8e1d5',0,1.9,-.4);
+    const r=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.2,6.6,24,1,false,0,Math.PI),M('#7a8fa6'));r.rotation.z=Math.PI/2;r.rotation.y=Math.PI/2;r.position.set(0,3.4,-.4);r.castShadow=true;g.add(r);
+    box(g,4,1.6,.06,'#9ec7e8',0,1.2,1.62);txtPlane(g,'공연장',1.6,.4,'#7a8fa6','#fff',0,2.8,1.62);return g;},
+  forest(){const g=new THREE.Group();box(g,5.8,.08,5.8,'#5f9a4a',0,.04,0);const C=['#3f8f3f','#357d3a','#4f9e45'];
+    for(let k=0;k<9;k++)treeAt(g,-2+(k%3)*2+((k*37)%7-3)*.1,-2+Math.floor(k/3)*2+((k*53)%7-3)*.1,1+(k%4)*.12,C[k%3]);return g;}
+});

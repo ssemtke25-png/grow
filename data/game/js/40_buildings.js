@@ -69,9 +69,10 @@ function refreshAll(){
       if(o.flag){const[w,d]=dims(o.k,o.rot);o.flag.position.set(o.g.position.x,o.g.position.y+(b.pop>40?20:b.pop>10?8:5),o.g.position.z);}}
     if(!ok)continue;JOB+=b.job||0;
     if(b.pop){POP+=b.pop;let h=50;const got=new Set();
-      for(const s of svc){const kd=SVC_KIND[s.k];if(got.has(kd))continue;if(Math.hypot(s.g.position.x-o.g.position.x,s.g.position.z-o.g.position.z)<=B[s.k].svc*CS){got.add(kd);h+=kd==='쉼터'?8:kd==='돌봄'?5:9;}}
+      for(const s of svc){const kd=SVC_KIND[s.k];if(got.has(kd))continue;if(Math.hypot(s.g.position.x-o.g.position.x,s.g.position.z-o.g.position.z)<=B[s.k].svc*CS){got.add(kd);h+=({쉼터:8,돌봄:5,문화:5,복지:5,교통:4})[kd]||9;}}
       o.hap=Math.min(100,h);o.got=[...got];hs+=o.hap*b.pop;hw+=b.pop;}}
   for(const o of built)setPlate(o);
+  updateLevel();
   HAP=hw?Math.round(hs/hw):null;
   document.getElementById('sPop').textContent=POP.toLocaleString();document.getElementById('sJob').textContent=JOB.toLocaleString();
   document.getElementById('sHap').textContent=HAP==null?'-':HAP+'점';

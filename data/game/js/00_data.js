@@ -1,5 +1,5 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
-const GAME_V='0.3.1';   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
+const GAME_V='0.4.0';   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
 const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','60_tools','70_ui','80_main'];   // 불러오는 순서
 const PLACE='docheong',msg=document.getElementById('msg');
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
@@ -16,7 +16,7 @@ const CH={
   jijeom:{name:'지점이',desc:'노란 국가지점번호판 꼬마. 산과 들도 척척 달려요'}
 };
 // 분류 · 시설 (칸 1 = 20m) · pop 사는 사람 · job 일자리 · svc 서비스 범위(칸)
-const CATS=[['road','🛣 길'],['home','🏠 집'],['shop','🏪 가게·일터'],['pub','🏛 공공'],['edu','🏫 교육'],['fun','🌳 여가'],['deco','🌸 꾸미기']];
+const CATS=[['road','🛣 길'],['home','🏠 집'],['shop','🏪 가게·일터'],['trans','🚌 교통'],['pub','🏛 공공'],['edu','🏫 교육'],['fun','🌳 여가'],['deco','🌸 꾸미기']];
 const B={
   // 길 (끌어서 그리기)
   alley:{cat:'road',n:'골목길',ic:'▫',road:1,info:'1칸 · 집 앞 길'},
@@ -59,7 +59,41 @@ const B={
   flower:{cat:'deco',n:'꽃밭',ic:'🌷',w:1,d:1,deco:1},
   bench:{cat:'deco',n:'벤치',ic:'🪑',w:1,d:1,deco:1}
 };
-const SVC_KIND={police:'치안',fire:'소방',clinic:'보건',admin:'행정',elem:'교육',middle:'교육',daycare:'돌봄',parkS:'쉼터',park:'쉼터',play:'쉼터',pavil:'쉼터',field:'쉼터'};
+// 0.4 새 시설 (카카오맵 도청 신도시에 있는 것들 참고) · lv : 마을 등급이 이만큼 돼야 열림 (0 리 · 1 면 · 2 읍 · 3 시)
+Object.assign(B,{
+  curveA:{cat:'road',n:'곡선 골목길',ic:'〰',tool:'curve',base:'alley',info:'시작 → 휘는 곳 → 끝 누르기'},
+  curveS:{cat:'road',n:'곡선 도로',ic:'↪',tool:'curve',base:'street',info:'시작 → 휘는 곳 → 끝 누르기'},
+  curveB:{cat:'road',n:'곡선 대로',ic:'⤴',tool:'curve',base:'blvd',info:'시작 → 휘는 곳 → 끝 누르기',lv:1},
+  ring:{cat:'road',n:'회전교차로',ic:'⭕',tool:'curve',ring:1,base:'street',info:'가운데를 누르기',lv:1},
+  officetel:{cat:'home',n:'오피스텔',ic:'🏢',w:3,d:3,pop:50,job:8,lv:2},
+  bank:{cat:'shop',n:'은행',ic:'🏦',w:2,d:2,job:10,lv:1},
+  hair:{cat:'shop',n:'미용실',ic:'💈',w:1,d:1,job:3,lv:1},
+  mart:{cat:'shop',n:'마트',ic:'🛒',w:4,d:3,job:25,lv:2},
+  hotel:{cat:'shop',n:'한옥호텔',ic:'🏨',w:4,d:3,job:20,lv:2},
+  busstop:{cat:'trans',n:'버스정류장',ic:'🚏',w:1,d:1,svc:12,lv:1,info:'1칸 · 차고지와 이어지면 버스가 옴'},
+  busdepot:{cat:'trans',n:'버스 차고지',ic:'🚌',w:4,d:3,job:20,lv:1,info:'4×3칸 · 정류장을 돌며 버스 운행'},
+  parking:{cat:'trans',n:'주차장',ic:'🅿',w:3,d:2,job:1},
+  gas:{cat:'trans',n:'주유소',ic:'⛽',w:3,d:2,job:4,lv:1},
+  evcharge:{cat:'trans',n:'전기차 충전소',ic:'🔌',w:2,d:1,job:1,lv:1},
+  terminal:{cat:'trans',n:'시외버스터미널',ic:'🚍',w:5,d:3,job:15,lv:2},
+  library:{cat:'pub',n:'도서관',ic:'📚',w:3,d:3,job:8,svc:16,lv:2},
+  welfare:{cat:'pub',n:'사회복지관',ic:'🤝',w:3,d:3,job:15,svc:16,lv:2},
+  hospital:{cat:'pub',n:'종합병원',ic:'🏥',w:4,d:3,job:40,svc:25,lv:3},
+  council:{cat:'pub',n:'도의회',ic:'🏛',w:5,d:4,job:30,lv:3},
+  kinder:{cat:'edu',n:'유치원',ic:'🎈',w:2,d:2,job:8,svc:10,lv:1},
+  high:{cat:'edu',n:'고등학교',ic:'🎓',w:6,d:4,job:40,svc:20,lv:2},
+  pond:{cat:'fun',n:'연못',ic:'🪷',w:4,d:4,svc:10,lv:1},
+  tennis:{cat:'fun',n:'테니스장',ic:'🎾',w:3,d:2,svc:8,lv:1},
+  jokgu:{cat:'fun',n:'족구장',ic:'⚽',w:2,d:2,svc:6,lv:1},
+  hall:{cat:'fun',n:'공연장',ic:'🎭',w:4,d:3,job:10,svc:20,lv:2},
+  forest:{cat:'fun',n:'숲',ic:'🌲',w:3,d:3,svc:8}
+});
+for(const[k,l]of Object.entries({blvd:1,aptL:1,mall:1,admin:1,police:1,clinic:1,post:1,elem:1,park:1,field:1,aptH:2,market:2,fire:2,middle:2}))B[k].lv=l;
+const SVC_KIND={police:'치안',fire:'소방',clinic:'보건',hospital:'보건',admin:'행정',elem:'교육',middle:'교육',high:'교육',daycare:'돌봄',kinder:'돌봄',
+  parkS:'쉼터',park:'쉼터',play:'쉼터',pavil:'쉼터',field:'쉼터',pond:'쉼터',tennis:'쉼터',jokgu:'쉼터',forest:'쉼터',library:'문화',hall:'문화',welfare:'복지',busstop:'교통'};
+// 마을 등급 (사는 사람 수) : 오르면 새 시설이 열림 · 내려가지는 않음
+const LEVELS=[{n:'리',to:'리로',pop:0,ic:'🌱'},{n:'면',to:'면으로',pop:100,ic:'🏡'},{n:'읍',to:'읍으로',pop:400,ic:'🏘'},{n:'시',to:'시로',pop:1500,ic:'🏙'}];
+let TOWN_LV=0,LOADING=false;
 const CS=2;
 
 
@@ -69,4 +103,23 @@ const ROLES={conv:[['점장'],['점원',1]],cafe:[['사장'],['바리스타',1]]
   admin:[['동장'],['주무관',4],['사회복지사',2],['민원 안내',1]],police:[['서장'],['경찰관',5],['행정 직원',1]],fire:[['서장'],['소방관',4],['구급대원',2],['행정 직원',1]],
   clinic:[['보건소장'],['의사',1],['간호사',3],['행정 직원',1]],post:[['국장'],['집배원',3],['창구 직원',2]],addr:[['안내소장'],['안내원',1]],
   daycare:[['원장'],['보육교사',4],['조리사',1]],elem:[['교장'],['교사',12],['행정실 직원',2],['급식 조리사',2],['돌봄 전담사',1],['배움터 지킴이',.5]],
-  middle:[['교장'],['교사',13],['행정실 직원',2],['급식 조리사',2],['배움터 지킴이',.5]]};
+  middle:[['교장'],['교사',13],['행정실 직원',2],['급식 조리사',2],['배움터 지킴이',.5]],
+  high:[['교장'],['교사',15],['행정실 직원',3],['급식 조리사',2],['진로 상담교사',1],['배움터 지킴이',.5]],kinder:[['원장'],['유치원 교사',4],['조리사',1]],
+  bank:[['지점장'],['은행원',4],['청원경찰',1]],hair:[['원장'],['미용사',1]],mart:[['점장'],['계산원',3],['진열 직원',3],['정육·수산 직원',1],['배송 기사',1]],
+  hotel:[['총지배인'],['안내 직원',2],['객실 관리',3],['요리사',1]],officetel:[['관리소장'],['경비원',1],['미화원',1]],
+  busdepot:[['운수회사 대표'],['버스 기사',6],['정비사',1],['배차 직원',1]],parking:[['주차 관리원']],gas:[['사장'],['주유원',1]],evcharge:[['충전소 관리원']],
+  terminal:[['터미널 소장'],['매표 직원',2],['버스 기사',3],['안내 직원',1]],library:[['관장'],['사서',3],['행정 직원',1]],welfare:[['관장'],['사회복지사',4],['요양보호사',2],['조리사',1]],
+  hospital:[['병원장'],['의사',3],['간호사',6],['약사',1],['방사선사',1],['행정 직원',2]],council:[['의장'],['도의원',3],['의회 사무처 직원',3],['방호원',1]],
+  hall:[['관장'],['무대 감독',1],['공연 기획자',2],['안내 직원',1]]};
+
+// 길 이름 거르기 : 욕설·비하·성적인 말·특정 지역 낮추는 말은 막음 (띄어쓰기·숫자·기호 끼워도 잡음)
+//  · 고칠 때는 아래 낱말만 더하거나 빼면 됨 · 공공 화면이라 걸리면 이유 대신 「다른 이름」만 안내
+const BAD_WORDS=['시발','씨발','씨팔','시팔','ㅅㅂ','ㅆㅂ','병신','븅신','ㅂㅅ','개새','개색','새끼','ㅅㄲ','좆','존나','졸라','ㅈㄴ','지랄','ㅈㄹ','염병','엠창','니미','느금','니애미','애미','애비',
+  '미친놈','미친년','미친새','또라이','등신','찐따','장애인새','꺼져','닥쳐','죽어','자살','살인','엿먹','sex','fuck','shit','bitch',
+  '섹스','야동','보지','자지','강간','변태','창녀','걸레',
+  '전라디언','홍어족','경상디언','과메기족','멍청도','개쌍도','조선족새','짱깨','쪽바리','깜둥','틀딱','한남충','김치녀','맘충'];
+function checkRoadName(v){if(!v)return '';
+  if(!/^[가-힣A-Za-z0-9 ·.-]+$/.test(v))return '한글·영문·숫자로만 지어 주세요';
+  const t=v.toLowerCase().replace(/[^가-힣ㄱ-ㅎa-z]/g,'');
+  if(BAD_WORDS.some(w=>t.includes(w)))return '이 이름은 쓸 수 없어요. 다른 이름으로 지어 주세요';
+  return '';}

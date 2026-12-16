@@ -26,6 +26,9 @@
   .cd{width:118px;flex:0 0 auto;padding:8px 8px 9px;border-right:1px solid #e1e6ee;cursor:pointer;text-align:center;background:#fff}
   .cd:last-child{border-right:0}
   .cd:hover,.cd.on{background:#eef3fa}
+  .cd.lock{opacity:.45;cursor:default}.cd.lock:hover{background:#fff}
+  #lvup{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);background:#1a2b4c;color:#fff;padding:18px 30px;font-size:17px;z-index:7;display:none;text-align:center;line-height:1.7;max-width:84vw;cursor:pointer}
+  #lvup b{font-size:22px;color:#f2c400}#lvup .nw{font-size:14.5px;margin-top:4px}
   .cd i{display:block;font-style:normal;font-size:30px;line-height:1.2}
   .cd b{display:block;font-size:14.5px;color:#1a2b4c;margin-top:2px}
   .cd small{display:block;font-size:12px;color:#555;margin-top:2px;line-height:1.35}
@@ -52,7 +55,10 @@
   #info .sug button{font-size:13.5px;padding:4px 8px;margin:3px 4px 0 0}
   .warn{color:#d6202b;font-weight:bold}
   #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #c9d3df;padding:18px 24px;font-size:17px;color:#1a2b4c;z-index:9;text-align:center;line-height:1.6}
-  #foot{position:fixed;left:0;right:0;bottom:0;padding:4px 14px;font-size:11.5px;color:#444;background:rgba(255,255,255,.8);z-index:2}
+  #foot{position:fixed;left:0;right:0;bottom:0;padding:4px 14px;font-size:11.5px;color:#444;background:rgba(255,255,255,.85);z-index:2;display:flex;gap:16px;align-items:center}
+  #foot .fl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #foot .fr{flex:0 0 auto;white-space:nowrap;text-align:right;color:#333}
+  @media (max-width:900px){#foot .fl{display:none}#foot .fr{flex:1;white-space:normal}}
   .lab{position:fixed;z-index:2;pointer-events:none;background:#1a2b4c;color:#fff;font-size:14px;padding:3px 8px;white-space:nowrap;transform:translate(-50%,-140%)}
   #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#1a2b4c;color:#fff;padding:8px 16px;font-size:16px;z-index:6;display:none}
   #mode{position:fixed;left:50%;bottom:126px;transform:translateX(-50%);z-index:4;display:none;gap:8px;align-items:center;background:rgba(255,255,255,.96);border:1px solid #1a2b4c;padding:7px 10px;white-space:nowrap}
@@ -64,6 +70,8 @@
   .card img{width:160px;height:160px;display:block;margin:0 auto}.card b{display:block;font-size:19px;color:#1a2b4c}.card span{font-size:13.5px;color:#444;line-height:1.5}
   #joy{position:fixed;left:18px;bottom:110px;width:120px;height:120px;border-radius:50%;background:rgba(26,43,76,.15);border:2px solid rgba(26,43,76,.35);z-index:3;touch-action:none}
   #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(26,43,76,.6)}
+  @media (max-width:1500px){#sVac{display:none}#sLv small{font-size:11.5px}}
+  @media (max-width:1150px){#sBus{display:none}#top .lt{display:none}#top{gap:8px}}
   @media (max-width:1500px){#top h1{display:none}#top{gap:9px}#top button{padding:6px 9px;font-size:14px}}
   @media (max-width:760px){#top{flex-wrap:wrap}#top h1{display:none}.stat,#clock{font-size:13px}.stat b{font-size:14px}#bar button{font-size:13px;padding:8px 8px}.cd{width:96px}.cd i{font-size:24px}
     #info{left:8px;right:8px;width:auto;top:auto;bottom:118px}#info .bd{max-height:38vh}.card{width:104px;padding:6px}.card img{width:90px;height:90px}.card span{display:none}}
@@ -74,19 +82,22 @@
 <canvas id="c"></canvas>
 <div id="top">
   <h1>도청신도시 꾸미기</h1>
+  <span class="stat" id="sLv"></span>
   <span class="stat">👪 <b id="sPop">0</b>명</span>
   <span class="stat">💼 <b id="sJob">0</b> 일자리 <small id="sVac"></small></span>
   <span class="stat">🚶 거리 <b id="sWalk">0</b>명</span>
+  <span class="stat" id="sBus"></span>
   <span class="stat">🙂 만족도 <b id="sHap">-</b></span>
   <span id="clock"></span>
   <span id="speed"><button data-s="0">⏸</button><button data-s="1" class="on">▶</button><button data-s="4">▶▶</button></span>
   <span class="sp"></span>
-  <button id="bWant">📢 주민 바람</button>
-  <button id="bFollow" class="on">캐릭터 따라가기</button>
-  <button id="bWho">캐릭터 바꾸기</button>
+  <button id="bWant">📢<span class="lt"> 주민 바람</span></button>
+  <button id="bFollow" class="on"><span class="lt">캐릭터 </span>따라가기</button>
+  <button id="bWho"><span class="lt">캐릭터 </span>바꾸기</button>
 </div>
 <div class="lab" id="labD">경상북도청</div>
 <div id="toast"></div>
+<div id="lvup"></div>
 <div id="msg">맨땅 지형을 불러오는 중…</div>
 <div id="pick"><h2>누구랑 꾸밀까요?</h2><p>도로명주소 탐험대 친구 중 한 명을 고르세요</p><div id="cards"></div></div>
 <div id="joy"><div id="knob"></div></div>
@@ -95,12 +106,12 @@
 <div id="tools"><button id="bUndo" disabled title="마지막으로 허문 것 되돌리기">↶</button><button id="bDig">🚜 허물기</button></div>
 <div id="mode"><span id="mName"></span><button id="mRot">⟳ 돌리기</button><button id="mOk">✓ 놓기</button><button id="mNo">✕ 그만</button></div>
 <div id="info"><h3><span id="iT"></span><button id="iX">✕</button></h3><div class="bd" id="iB"></div><div class="act" id="iA"></div></div>
-<div id="foot">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 지형 : Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 : © OpenStreetMap 기여자 · 주민 누르면 정보 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</div>
+<div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney (MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=0.3.1"></script>
+<script src="data/game/js/00_data.js?v=0.4.0"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){

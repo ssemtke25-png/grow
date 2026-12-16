@@ -19,7 +19,8 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';
       `<div style="font-size:13px;color:#555;margin-top:6px">이름을 지으면 명판이가 도로명판을 세우고, 길가 건물에 번호가 붙어요 (왼쪽 홀수 · 오른쪽 짝수, 20m마다)</div>`;
     iA.innerHTML='<button id="nmOk">이름 붙이기</button><button id="cwBtn">🦓 횡단보도</button>';
     iB.querySelectorAll('.sug button').forEach(b=>b.onclick=()=>{document.getElementById('nm').value=b.dataset.v;});
-    document.getElementById('nmOk').onclick=()=>{const v=document.getElementById('nm').value.trim();R.name=v;rebuildRoads();toast(v?`「${v}」 명판 세움!`:'이름을 지웠어요');showInfo({roadId:R.id});};
+    document.getElementById('nmOk').onclick=()=>{const v=document.getElementById('nm').value.trim().replace(/\s+/g,' ');const bad=checkRoadName(v);if(bad){toast(bad);return;}
+      R.name=v;rebuildRoads();toast(v?`「${v}」 명판 세움!`+(/(대로|로|길)$/.test(v)?'':' · 도로명은 보통 대로·로·길로 끝나요'):'이름을 지웠어요');showInfo({roadId:R.id});};
     document.getElementById('cwBtn').onclick=()=>{closeInfo();stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');};
     showRing(0,0,0);return;}
   if(s.wants){iT.textContent='📢 주민 바람';ring.visible=false;
@@ -65,9 +66,11 @@ function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';ba
   openCat=c;bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));strip.innerHTML='';
   for(const[k,b]of Object.entries(B)){if(b.cat!==c&&b.also!==c)continue;const d=document.createElement('div');d.className='cd';d.dataset.k=k;
     const sub=b.info||[`${b.w}×${b.d}칸`,b.pop?`사는 사람 ${b.pop}`:'',b.job?`일자리 ${b.job}`:'',b.svc?`범위 ${b.svc*20}m`:''].filter(Boolean).join(' · ');
-    d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${sub}</small>`;
-    d.onclick=()=>{strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
-      if(b.road)startRoad(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else startPlace(k);};
+    const lock=(b.lv||0)>TOWN_LV;if(lock)d.classList.add('lock');
+    d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}이 되면 열려요`:sub}</small>`;
+    d.onclick=()=>{if(lock){toast(`사는 사람 ${LEVELS[b.lv].pop}명이 넘어 ${LEVELS[b.lv].to} 오르면 지을 수 있어요`);return;}
+      strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
+      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else startPlace(k);};
     strip.appendChild(d);}
   strip.style.display='flex';}
 document.getElementById('mRot').onclick=()=>rotGhost(1);
@@ -102,11 +105,15 @@ canvas.addEventListener('pointermove',e=>{
   if(mode==='road'&&dragA){const p=groundHit(e.clientX,e.clientY);if(p){const c=cellOf(p.x,p.z);if(!stroke||c[0]!==stroke.end0||c[1]!==stroke.end1){roadPreview(c);stroke.end0=c[0];stroke.end1=c[1];}}return;}
   if(mode==='road'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),w=B[roadType].road,cs=[];for(let a=0;a<w;a++)for(let b=0;b<w;b++)cs.push([i+a,j+b]);paintCells(cs,false);drawGrid(i,j);}}
   if(ghost&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){lastGround=p;moveGhost(p.x,p.z);}}
+  if(mode==='curve'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)curveHover(p);}
   if(mode==='dig'&&e.pointerType==='mouse'){const o=bldHit(e.clientX,e.clientY);setHover(o);if(!o){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],true);else paint.visible=false;}}else paint.visible=false;}
   if(mode==='cross'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],false);else paint.visible=false;}}});
 canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}
-  if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;if(moved||d0.b!==0)return;
+  if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;
+  if(d0.b===2&&!moved&&mode){stopAll();toast('그만했어요');return;}   // 오른쪽 클릭(끌지 않고) = 그만 · 오른쪽 끌기는 그대로 화면 옮기기
+  if(moved||d0.b!==0)return;
   if(ghost){const p=groundHit(e.clientX,e.clientY);if(!p)return;lastGround=p;moveGhost(p.x,p.z);if(e.pointerType==='mouse')dropGhost();return;}
+  if(mode==='curve'){const p=groundHit(e.clientX,e.clientY);if(p)curveClick(p);return;}
   if(mode==='dig'){const o=bldHit(e.clientX,e.clientY);if(o)return demolish(o);const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);digRoad(i,j);}return;}
   if(mode==='cross'){const p=groundHit(e.clientX,e.clientY);if(!p)return;const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));
     if(!r)return toast('길 위를 누르세요');if(RR[r.id]&&RR[r.id].type==='alley')return toast('골목길에는 횡단보도가 없어도 돼요');
@@ -131,3 +138,12 @@ const joy=document.getElementById('joy'),knob=document.getElementById('knob');le
 function jmove(e){const r=joy.getBoundingClientRect();let x=e.clientX-r.left-60,y=e.clientY-r.top-60;const l=Math.hypot(x,y);if(l>45){x*=45/l;y*=45/l;}jx=x/45;jy=y/45;knob.style.left=(35+x)+'px';knob.style.top=(35+y)+'px';}
 joy.addEventListener('pointerdown',e=>{jid=e.pointerId;joy.setPointerCapture(jid);jmove(e);});joy.addEventListener('pointermove',e=>{if(e.pointerId===jid)jmove(e);});
 const jend=()=>{jid=null;jx=jy=0;knob.style.left=knob.style.top='35px';};joy.addEventListener('pointerup',jend);joy.addEventListener('pointercancel',jend);
+
+// ── 마을 등급 : 리 → 면 → 읍 → 시 (사는 사람 수) · 오르면 새 시설이 열림 ──
+function updateLevel(){let lv=0;LEVELS.forEach((L,i)=>{if(POP>=L.pop)lv=i;});
+  if(lv>TOWN_LV){const old=TOWN_LV;TOWN_LV=lv;if(!LOADING)levelUp(old,lv);if(openCat){const c=openCat;openCat=null;openStrip(c);}}
+  const L=LEVELS[TOWN_LV],nx=LEVELS[TOWN_LV+1],e=document.getElementById('sLv');if(e)e.innerHTML=`${L.ic} <b>${L.n}</b>`+(nx?` <small>${nx.n}까지 ${Math.max(0,nx.pop-POP)}명</small>`:'');}
+let lvT;function levelUp(a,b){const opened=Object.values(B).filter(x=>(x.lv||0)>a&&(x.lv||0)<=b).map(x=>x.ic+' '+x.n),e=document.getElementById('lvup');
+  e.innerHTML=`<b>🎉 도청신도시가 ${LEVELS[b].to} 올랐어요!</b><div>사는 사람 ${POP.toLocaleString()}명</div><div class="nw">새로 열린 시설 : ${opened.join(' · ')}</div>`;e.style.display='block';
+  if(hero)hero.userData.jump=1;clearTimeout(lvT);lvT=setTimeout(()=>e.style.display='none',6000);}
+document.getElementById('lvup').onclick=e=>e.currentTarget.style.display='none';
