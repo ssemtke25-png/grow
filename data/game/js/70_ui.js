@@ -5,15 +5,16 @@
 //  15. 정보창
 // ════════════════════════════════════════════════════════════════
 let sel=null;const info=document.getElementById('info'),iT=document.getElementById('iT'),iB=document.getElementById('iB'),iA=document.getElementById('iA');
-function closeInfo(){sel=null;watch=null;info.style.display='none';ring.visible=false;mark.visible=false;}
+function closeInfo(){sel=null;watch=null;info.style.display='none';ring.visible=false;mark.visible=false;if(!mode)paint.visible=false;}
 document.getElementById('iX').onclick=closeInfo;
 const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
-function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';
+function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)paint.visible=false;
   if(s.roadId){const R=RR[s.roadId];iT.textContent=R.name||'이름 없는 길';
     const par=R.parent&&RR[R.parent.id];let sug=[];
     if(par&&par.name){const pr=roads.get(key(R.parent.i,R.parent.j));if(pr)sug.push(`${par.name} ${2*pr.idx+1}번길`);}
     sug=sug.concat(['도청대로','새마을로','호민로','한옥길','은행나무길','숲속길'].filter(x=>!Object.values(RR).some(r=>r.name===x)).slice(0,4));
-    iB.innerHTML=row('종류',B[R.type].n)+row('길이',`${R.path.length*20}m`)+
+    const LL=R.path.length-1;if(!mode){paintCells([...roads].filter(([k,r])=>r.id===R.id).map(([k])=>k.split(',').map(Number)),false);paintMat.color.set('#f2c400');}   // 이 길 전체(한 구간)를 노랗게
+    iB.innerHTML=row('종류',B[R.type].n)+row('길이',`${R.path.length*20}m`)+row('번호',`1 ~ ${2*LL+2}번 (시작 → 끝)`)+`<div class="why">노랗게 칠해진 곳이 이 길 한 구간 전체예요. 길 끝에서 이어 깔면 같은 길로 계속돼요</div>`+
       `<div style="margin-top:6px">길 이름 짓기</div><input id="nm" maxlength="14" value="${R.name}" placeholder="예) 도청대로, 꽃길">`+
       `<div class="sug">${sug.map(x=>`<button data-v="${x}">${x}</button>`).join('')}</div>`+
       `<div style="font-size:13px;color:#555;margin-top:6px">이름을 지으면 명판이가 도로명판을 세우고, 길가 건물에 번호가 붙어요 (왼쪽 홀수 · 오른쪽 짝수, 20m마다)</div>`;
@@ -100,13 +101,14 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost){rotGhost(e.delt
   if(follow&&hero&&p.distanceTo(hero.position)>20){follow=false;bFollow.classList.remove('on');}},{passive:false});
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};
-  if(mode==='road'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){dragA=cellOf(p.x,p.z);controls.enabled=false;roadPreview(dragA);}}});
+  if(mode==='road'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const c0=cellOf(p.x,p.z);dragA=snapRoad(c0[0],c0[1],1);controls.enabled=false;roadPreview(dragA);}}});
 canvas.addEventListener('pointermove',e=>{
   if(mode==='road'&&dragA){const p=groundHit(e.clientX,e.clientY);if(p){const c=cellOf(p.x,p.z);if(!stroke||c[0]!==stroke.end0||c[1]!==stroke.end1){roadPreview(c);stroke.end0=c[0];stroke.end1=c[1];}}return;}
   if(mode==='road'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),w=B[roadType].road,cs=[];for(let a=0;a<w;a++)for(let b=0;b<w;b++)cs.push([i+a,j+b]);paintCells(cs,false);drawGrid(i,j);}}
   if(ghost&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){lastGround=p;moveGhost(p.x,p.z);}}
   if(mode==='curve'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)curveHover(p);}
-  if(mode==='dig'&&e.pointerType==='mouse'){const o=bldHit(e.clientX,e.clientY);setHover(o);if(!o){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],true);else paint.visible=false;}}else paint.visible=false;}
+  if(mode==='dig'&&e.pointerType==='mouse'){const t=digTarget(e.clientX,e.clientY);setHover(t&&t.o||null);paint.visible=false;
+    if(t&&t.ring)paintCells([...roads].filter(([k,r])=>r.id===t.ring.id).map(([k])=>k.split(',').map(Number)),true);else if(t&&t.cell)paintCells([t.cell],true);}
   if(mode==='cross'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],false);else paint.visible=false;}}});
 canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}
   if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;
@@ -114,7 +116,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
   if(moved||d0.b!==0)return;
   if(ghost){const p=groundHit(e.clientX,e.clientY);if(!p)return;lastGround=p;moveGhost(p.x,p.z);if(e.pointerType==='mouse')dropGhost();return;}
   if(mode==='curve'){const p=groundHit(e.clientX,e.clientY);if(p)curveClick(p);return;}
-  if(mode==='dig'){const o=bldHit(e.clientX,e.clientY);if(o)return demolish(o);const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);digRoad(i,j);}return;}
+  if(mode==='dig'){const t=digTarget(e.clientX,e.clientY);if(!t)return;if(t.o)return demolish(t.o);if(t.ring)return removeRoad(t.ring.id);if(t.cell)digRoad(...t.cell);return;}
   if(mode==='cross'){const p=groundHit(e.clientX,e.clientY);if(!p)return;const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));
     if(!r)return toast('길 위를 누르세요');if(RR[r.id]&&RR[r.id].type==='alley')return toast('골목길에는 횡단보도가 없어도 돼요');
     // 같은 줄(길 폭 전체)에 칠하기
@@ -147,3 +149,7 @@ let lvT;function levelUp(a,b){const opened=Object.values(B).filter(x=>(x.lv||0)>
   e.innerHTML=`<b>🎉 도청신도시가 ${LEVELS[b].to} 올랐어요!</b><div>사는 사람 ${POP.toLocaleString()}명</div><div class="nw">새로 열린 시설 : ${opened.join(' · ')}</div>`;e.style.display='block';
   if(hero)hero.userData.jump=1;clearTimeout(lvT);lvT=setTimeout(()=>e.style.display='none',6000);}
 document.getElementById('lvup').onclick=e=>e.currentTarget.style.display='none';
+
+// 허물기 대상 : 시설물은 통째로(건물 자리 칸 어디를 눌러도) · 회전교차로는 통째로 · 길은 한 칸씩
+function digTarget(px2,py){const o=bldHit(px2,py);if(o)return{o};const p=groundHit(px2,py);if(!p)return null;const[i,j]=cellOf(p.x,p.z),b=occ.get(key(i,j));
+  if(b)return{o:b};const R=ringAt(p.x,p.z);if(R)return{ring:R};if(roads.has(key(i,j)))return{cell:[i,j]};return null;}
