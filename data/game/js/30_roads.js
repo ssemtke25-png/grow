@@ -77,13 +77,14 @@ function rebuildRoads(){
     for(let s=6,q=0;s<pts.length-3&&nl<LMAX;s+=12,q++){const p=pts[s],a=pts[s-1],b=pts[s+1];let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;const sd=q%2?1:-1,nx=-tz*sd,nz=tx*sd;
       const x=p[0]+nx*(hw-.1),z=p[1]+nz*(hw-.1),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.tn)continue;const ang=Math.atan2(nz,-nx),y=roadY(...cc,x,z)-.1;
       LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x-nx*.5,y+.2,z-nz*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;}}
+  const nearB=(i,j)=>{for(let a=-5;a<=5;a+=2)for(let b=-5;b<=5;b+=2)if(occ.has(key(i+a,j+b)))return true;return false;};   // 바깥길은 마을 근처에만 가로등
   for(const id in RR){const R=RR[id];if(!R.path)continue;const w=R.w;
-    R.path.forEach(([i,j],n)=>{if(n%3!==1||nl>=LMAX)return;const h=R.dirs[n]==='h',side=Math.floor(n/3)%2;
+    R.path.forEach(([i,j],n)=>{if(n%3!==1||nl>=LMAX)return;if(R.gate&&!nearB(i,j))return;const h=R.dirs[n]==='h',side=Math.floor(n/3)%2;
       const x=h?cx(i):(side?(i+w)*CS-.1:i*CS+.1),z=h?(side?(j+w)*CS-.1:j*CS+.1):cz(j),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.id!==R.id||r.tn||r.cv)return;
       const ang=h?(side?Math.PI/2:-Math.PI/2):(side?Math.PI:0),y=roadY(...cc,x,z)-.1;LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);
       lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x+Math.cos(ang)*.5,y+.2,z-Math.sin(ang)*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;});}
   for(const m of[lPole,lArm,lBulb,lGlow]){m.count=nl;m.instanceMatrix.needsUpdate=true;}
-  buildSignals(deco);refreshAll();}
+  gateDeco(deco);buildSignals(deco);refreshAll();}
 // 자동 가로등 묶음 (한 번에 그리기)
 const LMAX=3000,UPL=new THREE.Vector3(0,1,0),lampBulbM=new THREE.MeshStandardMaterial({color:'#fff7d0',emissive:'#000000'});
 const lPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.08,3,6).translate(0,1.5,0),M('#5a6270'),LMAX),

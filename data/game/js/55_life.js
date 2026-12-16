@@ -3,8 +3,8 @@
 
 // ── 주민 소식지 : 마을에 생긴 일을 왼쪽 아래에 한 줄 · 누르면 지난 소식 ──
 const NEWS=[],newsEl=document.getElementById('news');
-function news(t,ic='📰'){const d=Math.floor(gameMin/1440),dt0=new Date(2027,0,1+d),h=Math.floor((gameMin/60)%24);
-  NEWS.unshift({t,ic,when:`${dt0.getMonth()+1}.${dt0.getDate()} ${h}시`});if(NEWS.length>40)NEWS.pop();
+function news(t,ic='📰'){const d=Math.floor(gameMin/1440),dt0=GD(d),h=Math.floor((gameMin/60)%24);
+  NEWS.unshift({t,ic,when:`${dt0.m}.${dt0.dd} ${h}시`});if(NEWS.length>40)NEWS.pop();
   if(LOADING)return;newsEl.innerHTML=`<b>${ic}</b> ${t}`;newsEl.style.display='block';}
 newsEl.onclick=()=>showInfo({news:1});
 const hashN=n=>{n=Math.imul(n^61,0x45d9f3b);n^=n>>>16;n=Math.imul(n,0x45d9f3b);return(n^(n>>>16))>>>0;};
@@ -44,7 +44,7 @@ let seasonDay=-1,snowing=false,snowAcc=0,snowSaid=-1,month=1;
 const FL=2500,flG=new THREE.BufferGeometry(),flA=new Float32Array(FL*3);for(let n=0;n<FL;n++){flA[n*3]=(Math.random()-.5)*180;flA[n*3+1]=Math.random()*70;flA[n*3+2]=(Math.random()-.5)*180;}
 flG.setAttribute('position',new THREE.BufferAttribute(flA,3));const flakes=new THREE.Points(flG,new THREE.PointsMaterial({color:'#ffffff',size:.35,transparent:true,opacity:.9,depthWrite:false}));flakes.visible=false;flakes.frustumCulled=false;scene.add(flakes);
 function seasonTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
-  if(d!==seasonDay){seasonDay=d;month=new Date(2027,0,1+d).getMonth()+1;land.material.color.set(SEASON[month]);}
+  if(d!==seasonDay){seasonDay=d;month=GD(d).m;land.material.color.set(SEASON[month]);}
   const winter=month===12||month<=2;snowing=winter&&hashN(d*13+5)%3===0&&h>=5&&h<20;
   if(snowing&&snowSaid!==d){snowSaid=d;news('하얀 눈이 내려요. 길 미끄러우니 조심!','❄');}
   const gm=dt*1000/DAY_MS*1440*speed;snowAcc=Math.max(0,Math.min(.6,snowAcc+(snowing?gm/240:-gm/(winter?900:120))));
@@ -57,12 +57,12 @@ let festSpot=null,festDay=-1,festSaid=-1;const festG=new THREE.Group();scene.add
 ['#e65a5a','#f2c400','#3a9ad9','#5bbf6a','#e67ab0','#7a6ad9'].forEach((c,q)=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.55,12,10),new THREE.MeshStandardMaterial({color:c,roughness:.4}));
   b.scale.y=1.2;b.position.set(Math.cos(q)*2.2,5+q%3,Math.sin(q)*2.2);festG.add(b);const s=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,4,4),M('#888888'));s.position.set(b.position.x,b.position.y-2.5,b.position.z);festG.add(s);});
 function festivalSpot(){const L=built.filter(o=>B[o.k].cat==='fun'&&o.door!=null&&['park','field','forest','pond','parkS'].includes(o.k)).sort((a,b)=>B[b.k].w*B[b.k].d-B[a.k].w*B[a.k].d);return L[0]||null;}
-function festTick(now){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,sat=new Date(2027,0,1+d).getDay()===6;
-  if(d!==festDay){festDay=d;festSpot=sat?festivalSpot():null;}
+function festTick(now){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,sat=GD(d).dow===6;
+  if(d!==festDay){festDay=d;festSpot=sat?festivalSpot():null;if(festSpot&&dayRain(d)){festSpot=null;if(!LOADING)news('비 때문에 주말 축제가 다음 주로 미뤄졌어요','☔');}}
   const on=!!festSpot&&built.includes(festSpot)&&h>=10&&h<18;festG.visible=on;
   if(on){festG.position.set(festSpot.g.position.x,festSpot.g.position.y,festSpot.g.position.z);festG.children.forEach((b,q)=>{if(q%2===0)b.position.y=5+(q/2)%3+Math.sin(now/600+q)*.3;});
     if(festSaid!==d){festSaid=d;news(`${B[festSpot.k].n}(${addrText(festSpot)})에서 주말 축제가 열렸어요!`,'🎉');}}}
 
 let popSaid=0;
-function lifeTick(dt,now){fireTick(now);seasonTick(dt);festTick(now);
+function lifeTick(dt,now){fireTick(now);seasonTick(dt);festTick(now);natureTick(dt,now);moverTick();lightTick();gagTick();
   const step=Math.floor(POP/500)*500;if(step>popSaid){if(popSaid&&!LOADING)news(`사는 사람이 ${step.toLocaleString()}명을 넘었어요!`,'👪');popSaid=step;}}

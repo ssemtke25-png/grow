@@ -88,7 +88,7 @@ function puff(x,y,z,n=14){for(let q=0;q<n;q++){const p=new THREE.Mesh(new THREE.
   p.position.set(x+(Math.random()-.5)*4,y+.5+Math.random()*2,z+(Math.random()-.5)*4);p.userData.v=new THREE.Vector3((Math.random()-.5)*3,1.5+Math.random()*2,(Math.random()-.5)*3);p.userData.t=0;scene.add(p);dust.push(p);}}
 function demolish(o){setHover(null);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);undo.push({t:'bld',k:o.k,i0:o.i0,j0:o.j0,rot:o.rot});bUndo.disabled=false;o.dead=0;dying.push(o);
   puff(o.g.position.x,o.g.position.y,o.g.position.z);toast(`${B[o.k].n} 허물었어요`);if(sel===o)closeInfo();}
-function digRoad(i,j){const k=key(i,j),r=roads.get(k);if(!r)return;roads.delete(k);undo.push({t:'cell',k,r});bUndo.disabled=false;rebuildRoads();puff(cx(i),groundAt(cx(i),cz(j)),cz(j),5);}
+function digRoad(i,j){const k=key(i,j),r=roads.get(k);if(!r)return;if(RR[r.id]&&RR[r.id].gate)return toast('마을과 바깥을 잇는 길이에요 · 허물 수 없어요');roads.delete(k);undo.push({t:'cell',k,r});bUndo.disabled=false;rebuildRoads();puff(cx(i),groundAt(cx(i),cz(j)),cz(j),5);}
 bUndo.onclick=()=>{const u=undo.pop();if(!u)return;
   if(u.t==='bld'){const r=check(u.k,u.i0,u.j0,u.rot);if(r.bad){toast('그 자리에 다른 게 있어 못 되돌려요');undo.push(u);return;}addBuilt(u.k,u.i0,u.j0,u.rot);toast(`${B[u.k].n} 되돌림`);}
   if(u.t==='cell'){if(occ.has(u.k)){toast('그 자리에 건물이 있어요');undo.push(u);return;}roads.set(u.k,u.r);rebuildRoads();}

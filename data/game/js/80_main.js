@@ -14,14 +14,15 @@ function dayLight(){const h=(gameMin/60)%24;const t=h<5||h>=20?0:h<7?(h-5)/2:h<1
   if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
   moonL.position.set(controls.target.x+Math.cos(ma)*300,controls.target.y+300,controls.target.z-150);moonL.target.position.copy(controls.target);
   const night=t<.35;if(night!==lastNight){lastNight=night;winM.emissive.set(night?'#d9b45a':'#000000');winM.emissiveIntensity=night?.7:0;
-    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');lGlow.visible=false;
+    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');lGlow.visible=false;winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;
     for(const o of built){const bl=o.m&&o.m.userData.bulb;if(bl)bl.material.emissive.set(night?'#ffe9a0':'#000000');}}
-  const d=Math.floor(gameMin/1440),date=new Date(2027,0,1+d),hh=Math.floor(h),mm=Math.floor(gameMin%60/10)*10;
-  clockEl.textContent=`📅 ${date.getFullYear()}.${date.getMonth()+1}.${date.getDate()} ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}
+  const d=Math.floor(gameMin/1440),G=GD(d),hh=Math.floor(h),mm=Math.floor(gameMin%60/10)*10,ck=`${d}|${hh}|${mm}`;if(ck!==clockK){clockK=ck;
+  clockEl.innerHTML=`📅 ${G.y}.${G.m}.${G.dd}(${'일월화수목금토'[G.dow]}) <small>${G.n}일째</small> ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}}
+let clockK='';
 
 // ── 20. 저장 ──
 let saveWarn=0;function save(){if(DEMO)return;try{localStorage.setItem('grow_v3',JSON.stringify({v:GAME_V,b:built.map(o=>[o.k,o.i0,o.j0,o.rot]),
-  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R)})),t:Math.round(gameMin),lv:TOWN_LV}));}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
+  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate?1:0})),t:Math.round(gameMin),lv:TOWN_LV}));}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
 function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;
   // s.v : 저장한 판 번호 (0.3.1 부터). 저장 방식이 바뀌는 판에서는 여기서 예전 판 자료를 새 방식으로 옮김. 0.3.1 이전 저장은 v 없음 → 지금 방식 그대로 읽힘
   for(const R of s.R){if(R.curve){R.curves=[R.curve];delete R.curve;}if(R.curves&&!R.curves.length)delete R.curves;RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
@@ -31,7 +32,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();}
 addEventListener('resize',resize);resize();
-load();refreshAll();rebuildChunks();   // 불러온 마을은 바로 구역 덩어리로
+load();ensureGate();refreshAll();rebuildChunks();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';

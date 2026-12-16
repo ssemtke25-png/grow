@@ -103,6 +103,9 @@ const CHK=24,chunks=new Map(),chunkRoot=new THREE.Group();scene.add(chunkRoot);l
 const chunkKey=o=>Math.floor(o.i0/CHK)+','+Math.floor(o.j0/CHK);
 function markChunk(o){const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;chunkT=0;}
 function unchunk(o){if(o.chunked){o.chunked=false;o.g.visible=true;}markChunk(o);}
+// 0.7 : 구역 덩어리 창문 재질 (창문마다 lit 값 0/1 로 밤 불빛 켜고 끔)
+const winMC=winM.clone();winMC.onBeforeCompile=sh=>{sh.vertexShader='attribute float lit;\nvarying float vLit;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vLit=lit;');
+  sh.fragmentShader='varying float vLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance*=vLit;');};
 function rebuildChunks(){for(const c of chunks.values()){if(!c.dirty)continue;c.dirty=false;
     if(c.g){chunkRoot.remove(c.g);c.g.traverse(m=>{if(m.userData.cg)m.geometry.dispose();});c.g=null;}
     for(const s of c.small){const i=smallObjs.indexOf(s);if(i>=0)smallObjs.splice(i,1);}c.small=[];
@@ -113,7 +116,7 @@ function rebuildChunks(){for(const c of chunks.values()){if(!c.dirty)continue;c.
         const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;
         if(plain){let geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);
           for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal'&&a!=='color')geo.deleteAttribute(a);
-          if(mt.userData.win){geo.deleteAttribute('color');win.push(geo);return;}
+          if(mt.userData.win){geo.deleteAttribute('color');geo.userData.o=o;win.push(geo);return;}
           if(!geo.attributes.color){const cc=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3);for(let q=0;q<n;q++){ca[q*3]=cc.r;ca[q*3+1]=cc.g;ca[q*3+2]=cc.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}
           vc.push(geo);}
         else{const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
@@ -121,10 +124,14 @@ function rebuildChunks(){for(const c of chunks.values()){if(!c.dirty)continue;c.
       o.g.visible=false;o.chunked=true;}
     for(const[L2,mat]of[[vc,VCM],[win,winM]]){if(!L2.length)continue;let n=0;for(const q of L2)n+=q.attributes.position.count;
       const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=mat===VCM?new Float32Array(n*3):null;let at=0;
-      for(const q of L2){P.set(q.attributes.position.array,at*3);if(q.attributes.normal)N.set(q.attributes.normal.array,at*3);if(Cc)Cc.set(q.attributes.color.array,at*3);at+=q.attributes.position.count;q.dispose();}
+      const segs=new Map();
+      for(const q of L2){const o=q.userData.o;if(o){const sg=segs.get(o);if(sg)sg.count+=q.attributes.position.count;else segs.set(o,{start:at,count:q.attributes.position.count});}
+        P.set(q.attributes.position.array,at*3);if(q.attributes.normal)N.set(q.attributes.normal.array,at*3);if(Cc)Cc.set(q.attributes.color.array,at*3);at+=q.attributes.position.count;q.dispose();}
       const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));out.computeBoundingSphere();
-      const mesh=new THREE.Mesh(out,mat);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
+      if(mat===winM){const la=new THREE.BufferAttribute(new Float32Array(n).fill(1),1);out.setAttribute('lit',la);   // 0.7 : 창문마다 불 켜고 끄기
+        for(const[o,sg]of segs){const bx=Math.max(1,Math.floor(sg.count/36)),rk=[...Array(bx).keys()].sort((a,b)=>hashStr(o.uid+'w'+a)-hashStr(o.uid+'w'+b)),rank=new Array(bx);rk.forEach((b,q)=>rank[b]=q);o.winSeg={attr:la,start:sg.start,boxes:bx,rank,on:-1};}}
+      const mesh=new THREE.Mesh(out,mat===winM?winMC:mat);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
     c.g=g;chunkRoot.add(g);}
-  lodT=1;}
+  lodT=1;if(typeof lightTick==='function')lightTick(true);}
 function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
   lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}

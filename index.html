@@ -14,7 +14,7 @@
   #top{position:fixed;left:0;right:0;top:0;padding:8px 14px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);border-bottom:1px solid #c9d3df;z-index:3;flex-wrap:nowrap;white-space:nowrap}
   #top h1{margin:0;font-size:19px;color:#1a2b4c}
   .stat{font-size:15px;color:#1a2b4c;white-space:nowrap}.stat b{font-size:17px}
-  #clock{font-size:15px;color:#1a2b4c;white-space:nowrap}
+  #clock{font-size:15px;color:#1a2b4c;white-space:nowrap}#clock small{color:#5a6b85;font-size:12px}@media (max-width:1300px){#clock small{display:none}}
   .sp{flex:1}
   #speed button{padding:5px 10px;font-size:14px}
   /* 아래 짓기 메뉴 */
@@ -122,7 +122,7 @@
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=0.6.1"></script>
+<script src="data/game/js/00_data.js?v=0.6.2"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){

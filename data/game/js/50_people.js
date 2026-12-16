@@ -49,7 +49,7 @@ function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined
 let RES=[],RES_ID=new Map(),WORKS=[],townDirty=true,planOf=-1,uidN=0,watch=null;
 const SHIRT=['#e65a5a','#f2a33a','#f2d03a','#5bbf6a','#3a9ad9','#7a6ad9','#e67ab0','#ffffff','#4a5568','#2fb3a8'],PANTS=['#2b3d66','#3b3b3b','#5a4632','#6b7a99','#1f1f1f'],HAIR=['#1f1a16','#3a2a20','#5a3a22'];
 // 한 집 식구 : 단독·한옥은 한 가족, 빌라·아파트는 여러 가구
-function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[];let left=b.pop,hh=0;
+function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[];let left=Math.max(1,Math.round(b.pop*occOf(h))),hh=0;h.occ=left/b.pop;   // 0.7 : 아파트·빌라는 만족도 따라 일부만 참
   while(left>0){const n=b.pop<=4?left:Math.min(left,[1,2,2,3,3,4,4,4][Math.floor(R()*8)]);left-=n;hh++;const sur=pickR(R,SUR),ages=[];
     if(n===1)ages.push(R()<.65?22+R()*14:65+R()*17);
     else if(n===2){const t=R();if(t<.45){const a=26+R()*14;ages.push(a,a-3+R()*6);}else if(t<.85){const a=62+R()*16;ages.push(a,a-3+R()*6);}else{const a=32+R()*10;ages.push(a,1+R()*Math.min(15,a-27));}}
@@ -58,7 +58,7 @@ function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[]
     ages.forEach((a0,q)=>{const age=Math.round(a0),id=`${h.k}@${h.i0},${h.j0}#${P.length}`;
       const kind=age<6?'baby':age<13?'elem':age<16?'middle':age<18?'high':age>=65?'old':(q===1&&smallKid&&R()<.35)?'care':'work';
       P.push({id,name:(q===0||age<20?sur:pickR(R,SUR))+pickR(R,GN1)+pickR(R,GN2),age,kind,home:h,hh,R:R(),
-        sp:kind==='old'?.75:age<16?.85:.95,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.25:age<13?.31:age<16?.37:.425});});}
+        sp:kind==='old'?.75:age<16?.85:.95,dog:age>=25&&age<78&&hashStr(id+'dog')%6===0?1+hashStr(id+'dn')%50:0,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.25:age<13?.31:age<16?.37:.425});});}
   return P;}
 function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   for(const o of built)doorOf(o);
@@ -66,8 +66,10 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   WORKS=dest.filter(o=>B[o.k].job);for(const o of built){o.staff=null;o.pupils=0;o.people=null;}
   for(const o of WORKS){o.roles=rolesFor(o.k);o.staff=[];}
   RES=[];RES_ID=new Map();
+  buildGates();const allHomes=homes.slice();for(const h of allHomes)h.noGate=false;   // 0.7 : 바깥길이 있으면 바깥과 이어진 집에만 사람이 삶
+  if(GATES.length)for(let n=homes.length-1;n>=0;n--){const h=homes[n];if(!GATES.some(G=>fieldFor(G.door)[h.door]>=0)){h.noGate=true;homes.splice(n,1);}}
   for(const h of homes){const near=f=>dest.filter(o=>f(o)&&reach(h,o)).sort((a,b)=>d2(h,a)-d2(h,b));
-    h.near={fun:near(o=>B[o.k].cat==='fun'),shop:near(o=>B[o.k].cat==='shop'),admin:near(o=>o.k==='admin'),daycare:near(o=>o.k==='daycare'||o.k==='kinder'),elem:near(o=>o.k==='elem'),middle:near(o=>o.k==='middle'),high:near(o=>o.k==='high')};
+    h.near={hosp:near(o=>o.k==='hospital'),mart:near(o=>o.k==='mart'||o.k==='market'),fun:near(o=>B[o.k].cat==='fun'),shop:near(o=>B[o.k].cat==='shop'),admin:near(o=>o.k==='admin'),daycare:near(o=>o.k==='daycare'||o.k==='kinder'),elem:near(o=>o.k==='elem'),middle:near(o=>o.k==='middle'),high:near(o=>o.k==='high')};
     h.people=makePeople(h);for(const r of h.people){RES.push(r);RES_ID.set(r.id,r);}}
   // 일자리 : 길로 갈 수 있는 가장 가까운 빈자리
   const order=RES.slice().sort((a,b)=>hashStr(a.id+'j')-hashStr(b.id+'j'));   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
@@ -91,20 +93,26 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     for(const[kd,t]of[['쉼터','🌳 공원'],['보건','🏥 보건소'],['치안','🚓 경찰서'],['소방','🚒 소방서'],['행정','🏛 행정복지센터'],['교통','🚏 버스정류장'],['문화','🎭 도서관·공연장'],['복지','🤝 사회복지관']])if(!g.includes(kd))add(t);
     const sh=r.home.near.shop[0];if(!sh||d2(r.home,sh)>(25*CS)**2)add('🏪 가까운 가게');
     r.wants=W;
-    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;r.car=r.kind==='work'&&hashStr(r.id+'car')%100<45;r.cc=CARC[hashStr(r.id+'cc')%CARC.length];}
+    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;r.car=(r.kind==='work'||r.kind==='care'||(r.kind==='old'&&r.age<75))&&hashStr(r.id+'car')%100<([40,50,58,66][TOWN_LV]||50);r.cc=CARC[hashStr(r.id+'cc')%CARC.length];}
   document.getElementById('sVac').textContent=WORKS.length||seek?`(빈자리 ${vac}${seek?` · 일 찾는 ${seek}명`:''})`:'';
   // 고른 것 다시 잇기
   if(sel&&sel.res){const nr=RES_ID.get(sel.res.id);if(nr)showInfo({res:nr});else closeInfo();}else if(sel)showInfo(sel);
   if(watch)watch=RES_ID.get(watch.id)||null;
-  buildBuses();}
+  buildBuses();
+  if(GATES.length){POP=RES.length;document.getElementById('sPop').textContent=POP.toLocaleString();if(!LOADING)updateLevel();}   // 실제로 사는 사람 수
+  newHomes(homes);homeSigns(allHomes);parkCars();placeCats();svcDay=-1;lightTick(true);}
 // 하루 일정 (그날 처음 한 번 짬) : 평일 출근·등교, 주말·쉬는 사람은 나들이·산책
-function planDay(d){planOf=d;const dow=new Date(2027,0,1+d).getDay(),we=dow===0||dow===6;
+function planDay(d){planOf=d;const dow=GD(d).dow,we=dow===0||dow===6,wet=dayRain(d);OUTSTAT.day=d;OUTSTAT.out={};
   for(const r of RES){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
     const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
-    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const p=polyFor(at,to);if(!p)return;const car=r.car&&(why==='출근'||why==='퇴근')&&p.len>14;   // 차로 출퇴근 (가까우면 걸어감)
-      const dur=Math.min(75,Math.max(3,p.len/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,p,to,why,car});end=t+dur;at=to;};
+    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const p=polyFor(at,to);if(!p)return;const car=r.car&&p.len>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||R()<(wet?.8:.45));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
+      const far=to.k==='gate'||at.k==='gate',dur=Math.min(far?200:75,Math.max(3,p.len/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,p,to,why,car});end=t+dur;at=to;};
     const fest=dow===6?festivalSpot():null;
-    const out=(t,why)=>{const to=fest&&R()<.5?fest:R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,fest&&to===fest?'축제 구경':why);go(0,h,'집으로',50+R()*70);};
+    const away=(t,why,stay)=>{if(!r.car)return false;const G=gateFor(h);if(!G)return false;const n0=T.length;go(t,G,why);if(T.length>n0){OUTSTAT.out[why]=(OUTSTAT.out[why]||0)+1;go(0,h,'집으로',stay);return true;}return false;};   // 0.7 : 마을에 없는 시설 → 다른 도시로
+    if(r.age>=55&&R()<.08&&!we){if(nr.hosp&&nr.hosp.length)go(9*60+R()*120,nr.hosp[0],'병원 가기');else away(9*60+R()*120,'병원 가러 다른 도시로',150);go(0,h,'집으로',60);}
+    if(we&&r.age>=28&&r.age<55&&R()<(wet?.12:.3)){away(10*60+R()*60,R()<.6?'놀이공원 가러 다른 도시로':'극장 가러 다른 도시로',240);}
+    if(r.age>=25&&R()<.12&&!(nr.mart&&nr.mart.length))away(14*60+R()*180,'큰 마트 장 보러 다른 도시로',90);
+    const out=(t,why)=>{if(wet&&R()<.6)return;const to=fest&&R()<.5?fest:R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,fest&&to===fest?'축제 구경':why);go(0,h,'집으로',50+R()*70);};
     if(!we&&r.kind==='work'&&r.work){go(7*60+R()*100,r.work,'출근');
       if(R()<.35){go(17*60+R()*90,R()<.5?one(nr.shop):one(nr.fun),'들르기');go(0,h,'퇴근',40+R()*50);}else go(17*60+R()*150,h,'퇴근');}
     else if(!we&&(r.kind==='elem'||r.kind==='middle'||r.kind==='high')&&r.school){go(7*60+30+R()*40,r.school,'등교');const o2=({elem:13*60+40,middle:15*60+20,high:16*60+40})[r.kind]+R()*80;
@@ -123,6 +131,7 @@ function nowText(r){const s=stateOf(r,gameMin%1440),h=(gameMin/60)%24;
   if(s.T)return `${placeName(r,s.T.to)} 쪽으로 가는 중 (${s.T.why})`;const p=s.place;
   if(p===r.home)return h<6||h>=22?'집에서 자는 중':'집에 있어요';if(p===r.work)return `${B[p.k].n}에서 일하는 중`;
   if(p===r.school)return r.kind==='baby'?'어린이집에서 노는 중':'학교에서 공부하는 중';
+  if(p.k==='gate')return `다른 도시(${GATE_NAME[p.sd]})에 가 있어요`;
   const c=B[p.k].cat;return c==='fun'?`${B[p.k].n}에서 쉬는 중`:c==='shop'?`${B[p.k].n}에 들른 중`:`${B[p.k].n}에 가 있어요`;}
 const moodFace=m=>m>=80?'😄':m>=65?'🙂':m>=50?'😐':'😟';
 const addrText=o=>{const ad=addressOf(o);return ad?`${ad.name} ${ad.no}`:'주소 없음';};
@@ -133,6 +142,9 @@ const wLeg=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,.55,.22).translate(0
   wBody=new THREE.InstancedMesh(new THREE.CylinderGeometry(.27,.33,.7,8).translate(0,.35,0),wMat(),MAXW),
   wHead=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,12,9),new THREE.MeshStandardMaterial({color:'#f6d2b4',roughness:.8}),MAXW),
   wHair=new THREE.InstancedMesh(new THREE.SphereGeometry(.385,12,6,0,Math.PI*2,0,Math.PI*.5),wMat(),MAXW);
+const wUmb=new THREE.InstancedMesh(new THREE.ConeGeometry(.75,.35,8).translate(0,.17,0),wMat(),MAXW),wStick=new THREE.InstancedMesh(new THREE.CylinderGeometry(.03,.03,.9,4),M('#555555'),MAXW);
+const UMB=['#e65a5a','#f2c400','#3a9ad9','#5bbf6a','#e67ab0','#7a6ad9','#f28c28','#2fb3a8'];
+wUmb.setColorAt(0,new THREE.Color('#ffffff'));for(const m of[wUmb,wStick]){m.count=0;m.frustumCulled=false;scene.add(m);}
 for(const m of[wLeg,wBody,wHead,wHair]){for(let n=0;n<m.instanceMatrix.count;n++)m.setColorAt(n,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}   // 색 칸을 먼저 만들어야 색이 입혀짐
 const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:'#f2c400',depthTest:false}));mark.rotation.x=Math.PI;mark.scale.setScalar(.55);mark.renderOrder=10;mark.visible=false;scene.add(mark);
 const drawn=[],_m=new THREE.Matrix4(),_r=new THREE.Matrix4(),_p=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
@@ -143,12 +155,9 @@ function carStop(q){const cur=SIGCELL.get(key(...cellOf(q.x,q.z)));for(let n=0;n
   const ax=Math.abs(q.dx)>Math.abs(q.dz)?'h':'v',st=sigOf(ax,gameMin%1440);if(st!=='r'&&st!=='y')return false;const k=S.n+ax+(q.dx+q.dz>0?1:0),c=QUE.get(k)||0;if(n>c)return false;QUE.set(k,c+1);return true;}return false;}
 function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let dG=lastMd<0?0:md-lastMd;if(dG<0||dG>20)dG=0;lastMd=md;QUE.clear();signalTick();
   if(townDirty)buildTown();if(planOf!==day)planDay(day);driveBuses();
-  const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;mark.visible=false;
+  const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;drawnCars.length=0;mark.visible=false;const wet=WEATHER.rain;
   for(const r of RES){const s=stateOf(r,md);if(!s.T)continue;
-    if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2)){const T=s.T,v=vpoly(T.p);T.dl=T.dl||0;let dd=Math.min(v.len,Math.max(0,s.f*T.dur-T.dl)*v.len/(T.dur*.8));let q=polyAt(v,dd,CARLANE);
-      if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
-      _q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,surfY(q.x,q.z),q.z),_q,_s.setScalar(.72));
-      cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(r.cc));nc++;}continue;}   // 차로 가는 중
+    if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2))nc=carDraw(s.T,s.f,r.cc,{r},nc,dG);continue;}   // 차로 가는 중
     on++;if(r!==sr&&(nd>=MAXW-1||!r.vis))continue;
     const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
@@ -156,11 +165,23 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let
     _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
     part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
     wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
+    if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[Math.floor(r.R*UMB.length)]));}   // 비 오면 알록달록 우산
+    if(r.dog&&dist>1&&dist<p.len-1){const o2=off+.55,x2=bx0-dz*o2-dx*.7,z2=bz0+dx*o2-dz*.7;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(dx,dz),dist);}
     drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
+  if(svcDay!==day)planSvc(day);for(const T of SVC){if(md<T.t||md>=T.t+T.dur||nc>=CMAX)continue;nc=carDraw(T,(md-T.t)/T.dur,T.col,{svc:T},nc,dG);}   // 일하는 차 · 지나가는 차
+  dogsDone();wUmb.count=wStick.count=wet?nd:0;wUmb.instanceMatrix.needsUpdate=wStick.instanceMatrix.needsUpdate=true;if(wUmb.instanceColor)wUmb.instanceColor.needsUpdate=true;
   wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;cBody.count=cTop.count=nc;cBody.instanceMatrix.needsUpdate=cTop.instanceMatrix.needsUpdate=true;if(cBody.instanceColor)cBody.instanceColor.needsUpdate=true;
   if(nc!==carN){carN=nc;const e=document.getElementById('sCar');if(e)e.textContent=nc?`🚗 ${nc}대`:'';}
   for(const m of[wLeg,wBody,wHead,wHair]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
   if(on!==walkN){walkN=on;document.getElementById('sWalk').textContent=on.toLocaleString();}}
+// 0.7 : 차 한 대 그리기 (주민 차 · 일하는 차 공통) · 문 앞 점 빼고 · 신호 앞에서 섬 · 늦어진 만큼 따라잡기
+const drawnCars=[];
+function carDraw(T,f,col,ref,nc,dG){const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8)),q=polyAt(v,dd,CARLANE);
+  if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
+  const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.72));
+  cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(col));drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;}
+function pickCar(px2,py){let best=null,bd=30;for(const w of drawnCars){v3.set(w.x,w.y+.6,w.z).project(camera);if(v3.z>1)continue;
+  const d=Math.hypot((v3.x+1)/2*innerWidth-px2,(1-v3.y)/2*innerHeight-py);if(d<bd){bd=d;best=w;}}return best;}
 function pickWalker(px2,py){let best=null,bd=26;for(const w of drawn){v3.set(w.x,w.y+1.2*w.r.sc,w.z).project(camera);if(v3.z>1)continue;
   const d=Math.hypot((v3.x+1)/2*innerWidth-px2,(1-v3.y)/2*innerHeight-py);if(d<bd){bd=d;best=w.r;}}return best;}
 function lookAtPos(x,y,z){follow=false;bFollow.classList.remove('on');const off=camera.position.clone().sub(controls.target);if(off.length()>60)off.setLength(60);
@@ -181,7 +202,7 @@ function driveBuses(){const h=(gameMin/60)%24,run=h>=6&&h<23;
     b.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)b.m.rotation.y=Math.atan2(q.dx,q.dz);}}
 
 // 자동차 (0.5) : 일하는 사람 절반쯤은 차로 출퇴근 · 한 번에 그리기
-const CMAX=300,CARC=['#f2f2f2','#2b2b2b','#9aa0a8','#d6202b','#2f6fd0','#1f3d6b','#c9c2b3','#4a5a3a'];let carN=-1;
+const CMAX=500,CARC=['#f2f2f2','#2b2b2b','#9aa0a8','#d6202b','#2f6fd0','#1f3d6b','#c9c2b3','#4a5a3a'];let carN=-1;
 const cBody=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.55,2.2).translate(0,.45,0),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.5}),CMAX),
   cTop=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.45,1.15).translate(0,.95,-.15),new THREE.MeshStandardMaterial({color:'#bcd6ea',roughness:.3}),CMAX);
 for(let n=0;n<CMAX;n++)cBody.setColorAt(n,new THREE.Color('#ffffff'));for(const m of[cBody,cTop]){m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}

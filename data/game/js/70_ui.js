@@ -33,11 +33,18 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
     let h=row('사는 사람',`${N.toLocaleString()}명`)+row('기분',`😄🙂 ${good} · 😐 ${mid} · 😟 ${bad}`)+'<div class="sub">주민이 바라는 것 (바라는 사람 수)</div>';
     h+=L.length?L.map(([t,c])=>`<div class="row"><span>${t}</span><b>${c}명 (${Math.round(c/N*100)}%)</b></div><div class="wbar"><i style="width:${Math.round(c/N*100)}%"></i></div>`).join(''):'<div>바라는 게 없어요. 모두 만족해요!</div>';
     h+='<div class="why">공공·여가 시설은 노란 원(서비스 범위) 안의 집만 누려요</div>';iB.innerHTML=h;return;}
+  if(s.car){const c=s.car,T=c.T,left=Math.max(1,Math.round(T.t+T.dur+(T.dl||0)-gameMin%1440));   // 0.7 : 차를 누르면 누가 탔는지 · 어디 가는지 · 한마디
+    if(c.svc){const[ic,t]=SVCTXT[c.svc.kind]||['🚗',''];iT.textContent=`${ic} ${c.svc.kind}`;iB.innerHTML=row('가는 곳',c.svc.to.k==='gate'?GATE_NAME[c.svc.to.sd]:`${B[c.svc.to.k].n} · ${addrText(c.svc.to)}`)+row('남은 시간',`약 ${left}분`)+`<div class="why">· ${t}${WEATHER.rain?'<br>· 비가 와서 천천히 가요':''}</div>`;showRing(0,0,0);return;}
+    const r=c.r,fam=r.home.people.filter(p=>p!==r&&p.hh===r.hh),with_=T.to.k==='gate'&&!/병원/.test(T.why)?fam.slice(0,3):[];
+    iT.textContent=`🚗 ${r.name} 씨 차`;let h=row('탄 사람',[r.name+' (운전)',...with_.map(p=>p.name+(p.age<16?' (아이)':''))].join(', '))+row('가는 곳',T.to.k==='gate'?`다른 도시 · ${GATE_NAME[T.to.sd]}`:T.to===r.home?'집':`${B[T.to.k].n} · ${addrText(T.to)}`)+row('왜',T.why)+row('남은 시간',`약 ${left}분`);
+    const k=T.to.k==='gate'?'out':WEATHER.rain?'rain':WEATHER.snow?'snow':(T.dl||0)>3?'signal':'car';h+=`<div class="why">💬 「${/병원/.test(T.why)?GAGS.out[1]:/놀이공원|극장/.test(T.why)?GAGS.out[0]:/마트/.test(T.why)?GAGS.out[2]:gag(k,r.id)}」</div>`;
+    iB.innerHTML=h;iA.innerHTML='<button id="rP">🧑 운전하는 사람</button>';document.getElementById('rP').onclick=()=>showInfo({res:r});showRing(0,0,0);return;}
   if(s.res){const r=s.res,st=stateOf(r,gameMin%1440);iT.textContent=`${r.age<16?'🧒':r.age>=65?'🧓':'🧑'} ${r.name}`;
     let h=row('나이',`${r.age}살`)+row('하는 일',jobText(r));
     if(r.work)h+=row('일터',addrText(r.work));if(r.school)h+=row(r.kind==='baby'?'어린이집':'학교',`${B[r.school.k].n} · ${addrText(r.school)}`);
     h+=row('사는 곳',`${addrText(r.home)} ${B[r.home.k].n}`)+`<div class="row"><span>지금</span><b id="rNow">${nowText(r)}</b></div>`+row('기분',`${moodFace(r.mood)} ${r.mood}점`)+row('바라는 것',r.wants&&r.wants.length?r.wants.slice(0,2).join(', '):'지금은 다 좋아요');
-    h+=`<div class="why">${r.why.map(x=>'· '+x).join('<br>')}</div>`;iB.innerHTML=h;
+    if(r.dog)h+=row('강아지',`🐕 ${DOGN[r.dog%DOGN.length]}`);
+    h+=`<div class="why">${r.why.map(x=>'· '+x).join('<br>')}<br>💬 「${gag(WEATHER.rain?'rain':WEATHER.snow?'snow':r.kind==='work'?'work':r.kind==='old'?'old':r.age<16?'kid':'walk',r.id)}」</div>`;iB.innerHTML=h;
     iA.innerHTML=(st.T?`<button id="rW" class="${watch===r?'on':''}">👀 따라 보기</button>`:'')+'<button id="rH">🏠 사는 집</button>'+(r.work||r.school?`<button id="rJ">${r.work?'💼 일터':'🏫 학교'}</button>`:'');
     const bw=document.getElementById('rW');if(bw)bw.onclick=()=>{watch=watch===r?null:r;if(watch){follow=false;bFollow.classList.remove('on');}showInfo({res:r});};
     document.getElementById('rH').onclick=()=>{const o=r.home;showInfo(o);lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);};
@@ -129,6 +136,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
     const v=!r.cw;for(const r2 of roads.values())if(r2.id===r.id&&r2.idx===r.idx)r2.cw=v;
     rebuildRoads();return;}
   const wk=pickWalker(e.clientX,e.clientY);if(wk){showInfo({res:wk});return;}
+  const ck=pickCar(e.clientX,e.clientY);if(ck){showInfo({car:ck});return;}
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}
   const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));if(r){showInfo({roadId:r.id});return;}}
   closeInfo();});
