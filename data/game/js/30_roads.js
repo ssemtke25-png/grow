@@ -230,7 +230,7 @@ function buildSignals(deco){SIG=[];SIGCELL.clear();sigPhase='';const typ=r=>RR[r
   for(const S of SIG){const X0=S.i0*CS+.25,X1=(S.i1+1)*CS-.25,Z0=S.j0*CS+.25,Z1=(S.j1+1)*CS-.25;S.poles=[];
     [[X0,Z0,'v'],[X1,Z0,'h'],[X1,Z1,'v'],[X0,Z1,'h']].forEach(([x,z,ax])=>{if(np>=SMAX||!S.sig)return;const y=groundAt(x,z);Mx.compose(V.set(x,Math.max(y,roadY(...cellOf(x,z),x,z)-.1),z),Q,Sv);sPole.setMatrixAt(np,Mx);sHead.setMatrixAt(np,Mx);S.poles.push([np,ax]);np++;});
     for(const[i,j,sd]of S.app){const y=roadY(i,j,cx(i),cz(j))+.075,h=sd==='W'||sd==='E',X=i*CS,Z=j*CS;   // 줄무늬 : 교차로 쪽 칸 가장자리
-      for(let s=0;s<5;s++){const t=.15+s*.38;if(h){const xa=sd==='W'?X+CS-.75:X+.15;zq(xa,Z+t,xa+.6,Z+t+.2,y);}else{const za=sd==='N'?Z+CS-.75:Z+.15;zq(X+t,za,X+t+.2,za+.6,y);}}}}
+      for(let s=0;s<5;s++){const t=.15+s*.38;if(h){const xa=sd==='W'?X+CS-.3:X-.4;zq(xa,Z+t,xa+.7,Z+t+.2,y);}else{const za=sd==='N'?Z+CS-.3:Z-.4;zq(X+t,za,X+t+.2,za+.7,y);}}}}
   sPole.count=sHead.count=np;sPole.instanceMatrix.needsUpdate=sHead.instanceMatrix.needsUpdate=true;
   if(zn){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(ZP,3));g.setAttribute('color',new THREE.Float32BufferAttribute(ZC,3));g.setIndex(ZI);g.computeVertexNormals();deco.add(new THREE.Mesh(g,roadMatA));}
   signalTick(true);}

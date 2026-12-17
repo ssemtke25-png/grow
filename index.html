@@ -15,7 +15,6 @@
   #top h1{margin:0;font-size:19px;color:#1a2b4c}
   .stat{font-size:15px;color:#1a2b4c;white-space:nowrap}.stat b{font-size:17px}
   #bar button i{font-style:normal;margin-right:4px}@media (max-width:1450px){#bar button{display:flex;flex-direction:column;align-items:center;font-size:12px;padding:4px 9px;line-height:1.25}#bar button i{margin:0;font-size:17px}}@media (max-width:1100px){#bar{left:8px!important;transform:none!important}#bar button{padding:4px 6px;font-size:11px}}
-  #top,#info,#toast,#news,#bar,#strip,#tools,#mode,#foot,#lvup,.lab{will-change:transform}#c{will-change:transform}   /* 0.9.1 : 겉 화면을 따로 그려 엣지에서 화면 조각이 남는 것 줄이기 */
   #info.wide{width:400px}#info.wide .bd{max-height:62vh;overflow-y:auto}#info h4{margin:10px 0 4px;font-size:14px;color:#1a2b4c;border-bottom:1px solid #c9d3df;padding-bottom:2px}.gsum{font-size:15px;padding:4px 0}.opts{display:flex;flex-wrap:wrap;gap:4px}.opts button{min-width:44px}#sLv small.go{color:#c0392b;font-weight:bold}
   #clock{font-size:15px;color:#1a2b4c;white-space:nowrap}#clock small{color:#5a6b85;font-size:12px}@media (max-width:1300px){#clock small{display:none}}
   .sp{flex:1}
@@ -68,7 +67,7 @@
   #foot .fr{flex:0 0 auto;white-space:nowrap;text-align:right;color:#333}
   @media (max-width:900px){#foot .fl{display:none}#foot .fr{flex:1;white-space:normal}}
   .lab{position:fixed;z-index:2;pointer-events:none;background:#1a2b4c;color:#fff;font-size:14px;padding:3px 8px;white-space:nowrap;transform:translate(-50%,-140%)}
-  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#1a2b4c;color:#fff;padding:8px 16px;font-size:16px;z-index:6;display:none}
+  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#1a2b4c;color:#fff;padding:8px 16px;font-size:16px;z-index:6;display:block;visibility:hidden;opacity:0;pointer-events:none}#toast.on{visibility:visible;opacity:1}
   #mode{position:fixed;left:50%;bottom:126px;transform:translateX(-50%);z-index:4;display:none;gap:8px;align-items:center;background:rgba(255,255,255,.96);border:1px solid #1a2b4c;padding:7px 10px;white-space:nowrap}
   #mode span{font-size:14.5px;color:#1a2b4c;margin-right:4px}
   #pick{position:fixed;inset:0;z-index:8;background:rgba(232,240,248,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
@@ -126,7 +125,7 @@
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=0.9.1"></script>
+<script src="data/game/js/00_data.js?v=0.9.2"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){

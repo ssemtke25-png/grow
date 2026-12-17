@@ -129,7 +129,7 @@ function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.
   toast(`${CH[k].name}와(과) 함께 꾸며요!`);try{localStorage.setItem('grow_hero',k);}catch(e){}follow=true;bFollow.classList.add('on');}
 document.getElementById('bWant').onclick=()=>{if(sel&&sel.wants){closeInfo();return;}stopAll();showInfo({wants:1});};
 document.getElementById('bWho').onclick=()=>document.getElementById('pick').style.display='flex';
-let tT;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(tT);tT=setTimeout(()=>e.style.display='none',2000);}
+let tT;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2000);}   // 0.9.2 : 켜고 끌 때 상자를 없애지 않음 (엣지에서 흰 조각이 남던 것)
 
 // ── 6-2. 새 시설 모양 (0.4 · 임시 · 앞쪽 = +z) ──
 function carAt(g,x,z,ry,c){const k=new THREE.Group();box(k,.9,.45,1.7,c,0,.35,0);box(k,.8,.35,.9,'#cfe3f2',0,.75,-.1);

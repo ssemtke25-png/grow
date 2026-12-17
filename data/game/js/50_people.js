@@ -70,9 +70,12 @@ function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined
   if(!cs){POLY.set(k,null);return null;}
   const C=centerLine(cs);let pts;
   if(C.length<2){pts=[a.doorPt,[C[0].x,C[0].z],b.doorPt];}
-  else{const s0=sideOf(C,0,a.doorPt),s1=sideOf(C,C.length-2,b.doorPt),side=C.slice(0,-1).map(()=>s0);   // 사람 : 출발한 문 쪽 인도로 걷다가
-    if(s1!==s0)for(let q=Math.max(0,C.length-2-(C.length>2?0:0));q<side.length;q++)if(q>=side.length-1&&C.length>2)side[q]=s1;   // 도착 문이 건너편이면 마지막 꺾이는 곳(교차로)에서 건넘
-    pts=[a.doorPt,...offsetLine(C,WALK,side),b.doorPt];}
+  else{const s0=sideOf(C,0,a.doorPt),s1=sideOf(C,C.length-2,b.doorPt);   // 사람 : 출발한 문 쪽 인도로 걷다가
+    if(s1===s0)pts=[a.doorPt,...offsetLine(C,WALK,s0),b.doorPt];
+    else{   // 0.9.2 : 도착 문이 건너편이면 마지막 교차로를 막 지난 곳(횡단보도)에서 길을 똑바로 가로질러 건넘 · 교차로가 없으면 도착 직전에 똑바로 건넘
+      const q=C.length-2,A=C[q],Bn=C[q+1],L=Math.hypot(Bn.x-A.x,Bn.z-A.z)||1,dx=(Bn.x-A.x)/L,dz=(Bn.z-A.z)/L;
+      const e=q>0?Math.min(C[q-1].hw-.1,L*.5):Math.max(L*.5,L-1.5),X={x:A.x+dx*e,z:A.z+dz*e,hw:A.hw,id:A.id};
+      pts=[a.doorPt,...offsetLine([...C.slice(0,q+1),X],WALK,s0),...offsetLine([X,Bn],WALK,s1),b.doorPt];}}
   p=mkPoly(pts);p.C=C;POLY.set(k,p);return p;}
 
 let RES=[],RES_ID=new Map(),WORKS=[],townDirty=true,planOf=-1,uidN=0,watch=null;
