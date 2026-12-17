@@ -66,7 +66,8 @@ function roundClick(p){const[i,j]=cellOf(p.x,p.z),b=bendAt(i,j);if(!b)return toa
 let freeK=null,freePts=null;
 function startFree(k){stopAll();freeK=k;roadType=B[k].base;setMode('free',`${B[k].n} · 마우스를 누른 채 그림 그리듯 끌기`);}
 function freeMove(p){if(!freePts)return;const l=freePts[freePts.length-1];if(Math.hypot(p.x-l[0],p.z-l[1])<.6)return;freePts.push([p.x,p.z]);freePreview();}
-function freePreview(){const pts=freePts.slice();const e=snapP({x:pts[pts.length-1][0],z:pts[pts.length-1][1]},true);if(pts.length>2&&Math.hypot(e[0]-pts[pts.length-1][0],e[1]-pts[pts.length-1][1])<5)pts[pts.length-1]=e;
+function freePreview(){const pts=freePts.slice();{const s0=snapP({x:pts[0][0],z:pts[0][1]},true);if(pts.length>2&&Math.hypot(s0[0]-pts[0][0],s0[1]-pts[0][1])<7)pts[0]=s0;}   // 0.9.1 : 시작도 가까운 길에 붙임
+  const e=snapP({x:pts[pts.length-1][0],z:pts[pts.length-1][1]},true);if(pts.length>2&&Math.hypot(e[0]-pts[pts.length-1][0],e[1]-pts[pts.length-1][1])<7)pts[pts.length-1]=e;
   const st=freeStroke(pts,B[roadType].road);if(!st){stroke=null;return;}st.bad=checkStroke(st);if(!st.bad&&st.pts.length<6)st.bad='조금 더 길게 그려 주세요';stroke=st;paintCells([...st.cells.values()].map(c=>[c.i,c.j]),!!st.bad);
   mName.textContent=`${B[freeK].n} 약 ${st.pts.length*5}m · ${st.bad||'손을 떼면 놓아요'}`;}
 function freeUp(){if(!freePts)return;controls.enabled=true;if(stroke&&!stroke.bad){const{id,added}=addStroke(roadType,stroke,{noJoin:true});if(added){undo.push({t:'road',id});bUndo.disabled=false;rebuildRoads();toast(`${B[freeK].n} 놓았어요 · 길을 누르면 이름 짓기`);}}
@@ -102,7 +103,7 @@ bUndo.onclick=()=>{const u=undo.pop();if(!u)return;
 // ── 곡선길 · 회전교차로 그리기 : ① 시작 ② 휘는 곳 ③ 끝 (회전교차로는 가운데 한 번) ──
 let cvPts=[],cvK=null;
 function startCurve(k){stopAll();cvK=k;roadType=B[k].base;cvPts=[];setMode('curve',B[k].ring?`${B[k].n} · 가운데를 누르세요`:`${B[k].n} · ① 시작점을 누르세요`);}
-const snapP=(p,stick)=>{let[i,j]=cellOf(p.x,p.z);if(stick)[i,j]=snapRoad(i,j);return[cx(i),cz(j)];};   // 시작·끝은 가까운 길(2칸 안)에 붙임
+const snapP=(p,stick)=>{let[i,j]=cellOf(p.x,p.z);if(stick)[i,j]=snapRoad(i,j,3);return[cx(i),cz(j)];};   // 시작·끝은 가까운 길(2칸 안)에 붙임
 function curveStroke(cur){const w=B[roadType].road;if(B[cvK].ring)return curveCells({ring:[cur[0],cur[1],w*CS+3]},w);
   if(!cvPts.length)return null;const a=cvPts[0];if(cvPts.length===2)cur=snapP({x:cur[0],z:cur[1]},true);return curveCells(cvPts.length===1?{a,c:[(a[0]+cur[0])/2,(a[1]+cur[1])/2],b:cur}:{a,c:cvPts[1],b:cur},w);}
 function curveHover(p){const cur=snapP(p);drawGrid(...cellOf(cur[0],cur[1]));const st=curveStroke(cur);

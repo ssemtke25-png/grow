@@ -116,7 +116,7 @@ canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost){rotGhost(e.delt
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};
   if(mode==='free'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const s=snapP(p,true);freePts=[s];controls.enabled=false;}}
-  if(mode==='road'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const c0=cellOf(p.x,p.z);dragA=snapRoad(c0[0],c0[1],1);controls.enabled=false;roadPreview(dragA);}}});
+  if(mode==='road'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const c0=cellOf(p.x,p.z);dragA=snapRoad(c0[0],c0[1],2);controls.enabled=false;roadPreview(dragA);}}});
 canvas.addEventListener('pointermove',e=>{
   if(mode==='road'&&dragA){const p=groundHit(e.clientX,e.clientY);if(p){const c=cellOf(p.x,p.z);if(!stroke||c[0]!==stroke.end0||c[1]!==stroke.end1){roadPreview(c);stroke.end0=c[0];stroke.end1=c[1];}}return;}
   if(mode==='road'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),w=B[roadType].road,cs=[];for(let a=0;a<w;a++)for(let b=0;b<w;b++)cs.push([i+a,j+b]);paintCells(cs,false);drawGrid(i,j);}}
