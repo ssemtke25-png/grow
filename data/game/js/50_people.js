@@ -50,7 +50,7 @@ const PATHC=new Map();
 function pathCells(a,b){const k=a+'>'+b;let p=PATHC.get(k);if(p!==undefined)return p;const f=fieldFor(b);if(f[a]<0){PATHC.set(k,null);return null;}
   const cs=[a];let c=a;while(f[c]>0){let nx=-1;for(const n of NB[c])if(f[n]===f[c]-1){nx=n;break;}if(nx<0)break;c=nx;cs.push(c);}PATHC.set(k,cs);return cs;}
 function centerOf(n){const[i,j]=RC[n],r=roads.get(key(i,j));const R=r&&RR[r.id];let x=cx(i),z=cz(j);if(!R)return{x,z,hw:CS/2,id:-1};const hw=R.w*CS/2;
-  if(!r.cv){const P=R.path&&R.path[r.idx];if(P){if(r.dir==='v')x=(P[0]+R.w/2)*CS;else z=(P[1]+R.w/2)*CS;}}return{x,z,hw,id:r.id,cv:r.cv};}
+  if(!r.cv){const P=R.path&&R.path[r.idx];if(P){if(r.dir==='v')x=(P[0]+R.w/2)*CS;else z=(P[1]+R.w/2)*CS;}}return{x,z,hw,id:r.id,cv:r.cv,dir:r.dir};}
 // 0.9.3 : 굽은 길 = 칸 가운데가 아니라 실제로 그려진 곡선 줄을 따라감 (차선·인도가 그림과 딱 맞음)
 const CVP=new Map();
 function cvChains(id){if(CVP.has(id))return CVP.get(id);const R=RR[id],segs=R?CV(R).map(c=>{const p=curvePts(c);p.ring=!!c.ring;return p;}):[];const out=[];
@@ -65,7 +65,12 @@ function cvRun(id,p0,p1,hw){let best=null;for(const L of cvChains(id)){const A=p
   pts.push([Bq.x,Bq.z]);return pts.map(([x,z])=>({x,z,hw,id,cv:true,ex:true}));}
 function centerLine(cs){const C0=[];for(const n of cs){const c=centerOf(n),l=C0[C0.length-1];if(l&&Math.hypot(c.x-l.x,c.z-l.z)<.6){l.hw=Math.max(l.hw,c.hw);continue;}C0.push(c);}
   let C=[];for(let q=0;q<C0.length;){if(!C0[q].cv||C0[q].id<0){C.push(C0[q]);q++;continue;}let r=q;while(r+1<C0.length&&C0[r+1].cv&&C0[r+1].id===C0[q].id)r++;
-    const run=cvRun(C0[q].id,C0[q],C0[r],C0[q].hw);if(run)C.push(...run);else C.push(...C0.slice(q,r+1));q=r+1;}
+    const run=cvRun(C0[q].id,C0[q],C0[r],C0[q].hw);
+    if(run){const sl=(c)=>c&&!c.cv&&c.dir?(c.dir==='v'?[0,1]:[1,0]):null,meet=(pt,d,i0)=>{   // 0.9.4 : 곧은 길 ↔ 굽은 길 이음점 = 곧은 길 가운데줄이 곡선과 만나는 곳 (비스듬히 가로지르던 것)
+        let best=null;for(const Lc of cvChains(C0[q].id)){const A=projL(Lc,run[i0].x,run[i0].z);if(!A||A.d>.5)continue;const u0=Math.floor(A.u);for(let s=Math.max(0,u0-12);s<=Math.min(Lc.length-1,u0+12);s++){const v=Lc[s],dd=Math.abs((v[0]-pt.x)*d[1]-(v[1]-pt.z)*d[0]);if(!best||dd<best.dd)best={dd,v};}}
+        if(best&&best.dd<.6){run[i0].x=best.v[0];run[i0].z=best.v[1];}};
+      const dp=sl(C0[q-1]),dn=sl(C0[r+1]);if(dp)meet(C0[q-1],dp,0);if(dn)meet(C0[r+1],dn,run.length-1);C.push(...run);}
+    else C.push(...C0.slice(q,r+1));q=r+1;}
   C=C.filter((c,q)=>!q||Math.hypot(c.x-C[q-1].x,c.z-C[q-1].z)>.05);
   for(let it=0;it<2;it++)for(let q=1;q<C.length-1;q++)if(C[q].cv&&!C[q].ex){C[q].x=(C[q-1].x+2*C[q].x+C[q+1].x)/4;C[q].z=(C[q-1].z+2*C[q].z+C[q+1].z)/4;}   // 굽은 길은 매끈하게
   const out=[C[0]];for(let q=1;q<C.length-1;q++){const a=out[out.length-1],b=C[q],c=C[q+1],cr=(b.x-a.x)*(c.z-b.z)-(b.z-a.z)*(c.x-b.x);if(Math.abs(cr)>.08||b.hw!==a.hw)out.push(b);}   // 곧은 곳의 점은 뺌
@@ -80,6 +85,16 @@ function offsetLine(C,offOf,side){if(C.length<2){const c=C[0];return[[c.x,c.z],[
 const hwOf=(a,b)=>b?Math.min(a.hw,b.hw):a.hw,LANE=(a,b)=>Math.max(.25,(hwOf(a,b)-SIDEW)*.5),WALK=(a,b)=>Math.max(.3,hwOf(a,b)-SIDEW/2);   // 0.9.3 : 넓은 길 → 좁은 길로 들어가는 토막은 좁은 길 폭으로
 const sideOf=(C,q,pt)=>{const a=C[q],b=C[q+1]||C[q];const dx=b.x-a.x,dz=b.z-a.z;return(-dz*(pt[0]-a.x)+dx*(pt[1]-a.z))>=0?1:-1;};
 const mkPoly=pts=>{const cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));return{pts,cum,len:cum[cum.length-1]};};
+// 0.9.4 : 길 건너편 문으로 갈 때 횡단보도 고르기 — 도착 길의 길 중간 횡단보도 중 도착 문에서 가장 가까운 곳.
+//   교차로 횡단보도가 더 가까우면 null (교차로에서 건넘) · 너무 많이 돌아가면 null
+function viaCrosswalk(a,b,cs,s0){const rb=roads.get(key(...RC[b.door]));if(!rb)return null;const L=MIDR.get(rb.id);if(!L)return null;const fb=fieldFor(b.door);
+  let jd=-1;for(let n=cs.length-1;n>=0;n--){const[i,j]=RC[cs[n]],r=roads.get(key(i,j));let J=false;for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+x,j+y));if(q&&r&&q.id!==r.id&&!q.tn){J=true;break;}}if(J){jd=cs.length-1-n;break;}}
+  let sp=-1,sd=1e9;for(const k of L){const n=RI.get(k);if(n===undefined||fb[n]<0)continue;if(fb[n]<sd){sd=fb[n];sp=n;}}
+  if(sp<0||(jd>=0&&jd<sd))return null;const fa=fieldFor(sp)[a.door];if(fa<0||fa+sd>cs.length+30)return null;
+  const c1=pathCells(a.door,sp),c2=pathCells(sp,b.door);if(!c1||!c2)return null;const C1=centerLine(c1),C2=centerLine(c2);if(!C1.length||!C2.length)return null;
+  const side1=C1.length>1?sideOf(C1,0,a.doorPt):s0,side2=C2.length>1?sideOf(C2,C2.length-2,b.doorPt):-s0;
+  const L1=C1.length>1?offsetLine(C1,WALK,side1):[],L2=C2.length>1?offsetLine(C2,WALK,side2):[];if(!L1.length&&!L2.length)return null;
+  return[a.doorPt,...L1,...L2,b.doorPt];}
 function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined)return p;let cs;
   if(B[b.k].pop&&!B[a.k].pop){const q=pathCells(b.door,a.door);cs=q&&q.slice().reverse();}else cs=pathCells(a.door,b.door);   // 집으로 = 거꾸로
   if(!cs){POLY.set(k,null);return null;}
@@ -87,6 +102,7 @@ function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined
   if(C.length<2){pts=[a.doorPt,[C[0].x,C[0].z],b.doorPt];}
   else{const s0=sideOf(C,0,a.doorPt),s1=sideOf(C,C.length-2,b.doorPt);   // 사람 : 출발한 문 쪽 인도로 걷다가
     if(s1===s0)pts=[a.doorPt,...offsetLine(C,WALK,s0),b.doorPt];
+    else if(pts=viaCrosswalk(a,b,cs,s0)){}   // 0.9.4 : 가까운 길 중간 횡단보도로 건넘 (조금 돌아가더라도)
     else{   // 0.9.2 : 도착 문이 건너편이면 마지막 교차로를 막 지난 곳(횡단보도)에서 길을 똑바로 가로질러 건넘 · 교차로가 없으면 도착 직전에 똑바로 건넘
       const q=C.length-2,A=C[q],Bn=C[q+1],L=Math.hypot(Bn.x-A.x,Bn.z-A.z)||1,dx=(Bn.x-A.x)/L,dz=(Bn.z-A.z)/L;
       const e=q>0?Math.min(C[q-1].hw-.1,L*.5):Math.max(L*.5,L-1.5),X={x:A.x+dx*e,z:A.z+dz*e,hw:A.hw,id:A.id};
