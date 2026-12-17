@@ -18,7 +18,7 @@ function rolesFor(k){const n=B[k].job,L=ROLES[k];if(!L)return Array(n).fill('직
 // 길 칸 번호 · 이웃 · 거리판(목적지에서 몇 칸) · 길 찾기
 let RI=new Map(),RC=[],NB=[];const FIELD=new Map(),PATH=new Map(),POLY=new Map();
 function indexRoads(){RI=new Map();RC=[];for(const k of roads.keys()){RI.set(k,RC.length);RC.push(k.split(',').map(Number));}
-  NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));FIELD.clear();PATH.clear();POLY.clear();townDirty=true;}
+  NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));FIELD.clear();PATH.clear();POLY.clear();PATHC.clear();CVP.clear();townDirty=true;}   // 0.9.3 : 길이 바뀌면 칸 번호도 바뀌므로 칸 길 기억도 지움 (예전 칸 번호로 건물을 뚫고 가던 것)
 function fieldFor(c){let f=FIELD.get(c);if(f)return f;f=new Int32Array(RC.length).fill(-1);const q=new Int32Array(RC.length);let h=0,t=0;f[c]=0;q[t++]=c;
   while(h<t){const a=q[h++];for(const b of NB[a])if(f[b]<0){f[b]=f[a]+1;q[t++]=b;}}FIELD.set(c,f);return f;}
 const roadDist=(a,b)=>{if(a.door==null||b.door==null)return 1e9;const d=fieldFor(b.door)[a.door];return d<0?1e9:d*CS*1.1+2;};   // 0.7.1 : 길 따라 대략 거리 (빠름 · 실제 길은 지나갈 때 계산)
@@ -51,8 +51,23 @@ function pathCells(a,b){const k=a+'>'+b;let p=PATHC.get(k);if(p!==undefined)retu
   const cs=[a];let c=a;while(f[c]>0){let nx=-1;for(const n of NB[c])if(f[n]===f[c]-1){nx=n;break;}if(nx<0)break;c=nx;cs.push(c);}PATHC.set(k,cs);return cs;}
 function centerOf(n){const[i,j]=RC[n],r=roads.get(key(i,j));const R=r&&RR[r.id];let x=cx(i),z=cz(j);if(!R)return{x,z,hw:CS/2,id:-1};const hw=R.w*CS/2;
   if(!r.cv){const P=R.path&&R.path[r.idx];if(P){if(r.dir==='v')x=(P[0]+R.w/2)*CS;else z=(P[1]+R.w/2)*CS;}}return{x,z,hw,id:r.id,cv:r.cv};}
-function centerLine(cs){const C=[];for(const n of cs){const c=centerOf(n),l=C[C.length-1];if(l&&Math.hypot(c.x-l.x,c.z-l.z)<.6){l.hw=Math.max(l.hw,c.hw);continue;}C.push(c);}
-  for(let it=0;it<2;it++)for(let q=1;q<C.length-1;q++)if(C[q].cv){C[q].x=(C[q-1].x+2*C[q].x+C[q+1].x)/4;C[q].z=(C[q-1].z+2*C[q].z+C[q+1].z)/4;}   // 굽은 길은 매끈하게
+// 0.9.3 : 굽은 길 = 칸 가운데가 아니라 실제로 그려진 곡선 줄을 따라감 (차선·인도가 그림과 딱 맞음)
+const CVP=new Map();
+function cvChains(id){if(CVP.has(id))return CVP.get(id);const R=RR[id],segs=R?CV(R).map(c=>{const p=curvePts(c);p.ring=!!c.ring;return p;}):[];const out=[];
+  for(const s of segs){if(s.ring){out.push(s);continue;}let ch=out.find(c=>!c.ring&&Math.hypot(c[c.length-1][0]-s[0][0],c[c.length-1][1]-s[0][1])<.4);if(ch){ch.push(...s.slice(1));continue;}
+    ch=out.find(c=>!c.ring&&Math.hypot(c[0][0]-s[s.length-1][0],c[0][1]-s[s.length-1][1])<.4);if(ch){ch.unshift(...s.slice(0,-1));continue;}out.push(s.slice());}
+  CVP.set(id,out);return out;}
+function projL(L,x,z){let best=null;for(let s=0;s<L.length-1;s++){const a=L[s],b=L[s+1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2)),px=a[0]+dx*t,pz=a[1]+dz*t,d=Math.hypot(px-x,pz-z);if(!best||d<best.d)best={d,u:s+t,x:px,z:pz};}return best;}
+function cvRun(id,p0,p1,hw){let best=null;for(const L of cvChains(id)){const A=projL(L,p0.x,p0.z),Bq=projL(L,p1.x,p1.z);if(!A||!Bq)continue;const sc=Math.max(A.d,Bq.d);if(!best||sc<best.sc)best={sc,L,A,B:Bq};}
+  if(!best||best.sc>hw+CS)return null;const{L,A,B:Bq}=best,n=L.length-1,pts=[[A.x,A.z]];
+  if(!L.ring){if(Bq.u>=A.u){for(let s=Math.floor(A.u)+1;s<Bq.u;s++)pts.push(L[s]);}else{for(let s=Math.ceil(A.u)-1;s>Bq.u;s--)pts.push(L[s]);}}
+  else{const fw=((Bq.u-A.u)%n+n)%n;if(fw<=n/2){for(let s=Math.floor(A.u)+1;s-A.u<fw;s++)pts.push(L[s%n]);}else{for(let s=Math.ceil(A.u)-1;A.u-s<n-fw;s--)pts.push(L[((s%n)+n)%n]);}}
+  pts.push([Bq.x,Bq.z]);return pts.map(([x,z])=>({x,z,hw,id,cv:true,ex:true}));}
+function centerLine(cs){const C0=[];for(const n of cs){const c=centerOf(n),l=C0[C0.length-1];if(l&&Math.hypot(c.x-l.x,c.z-l.z)<.6){l.hw=Math.max(l.hw,c.hw);continue;}C0.push(c);}
+  let C=[];for(let q=0;q<C0.length;){if(!C0[q].cv||C0[q].id<0){C.push(C0[q]);q++;continue;}let r=q;while(r+1<C0.length&&C0[r+1].cv&&C0[r+1].id===C0[q].id)r++;
+    const run=cvRun(C0[q].id,C0[q],C0[r],C0[q].hw);if(run)C.push(...run);else C.push(...C0.slice(q,r+1));q=r+1;}
+  C=C.filter((c,q)=>!q||Math.hypot(c.x-C[q-1].x,c.z-C[q-1].z)>.05);
+  for(let it=0;it<2;it++)for(let q=1;q<C.length-1;q++)if(C[q].cv&&!C[q].ex){C[q].x=(C[q-1].x+2*C[q].x+C[q+1].x)/4;C[q].z=(C[q-1].z+2*C[q].z+C[q+1].z)/4;}   // 굽은 길은 매끈하게
   const out=[C[0]];for(let q=1;q<C.length-1;q++){const a=out[out.length-1],b=C[q],c=C[q+1],cr=(b.x-a.x)*(c.z-b.z)-(b.z-a.z)*(c.x-b.x);if(Math.abs(cr)>.08||b.hw!==a.hw)out.push(b);}   // 곧은 곳의 점은 뺌
   if(C.length>1)out.push(C[C.length-1]);return out;}
 // 가운데 선을 옆으로 밀어 새 선 만들기 (offs[q] = q번째 구간을 얼마나 · side = +1 오른쪽 / -1 왼쪽)
@@ -62,7 +77,7 @@ function offsetLine(C,offOf,side){if(C.length<2){const c=C[0];return[[c.x,c.z],[
     if(Math.abs(cr)<.15){out.push([(a[0]+b[0])/2,(a[1]+b[1])/2]);continue;}
     const t=((b[0]-a[0])*d1[1]-(b[1]-a[1])*d1[0])/cr,m=[a[0]+d0[0]*t,a[1]+d0[1]*t];if(Math.hypot(m[0]-C[q].x,m[1]-C[q].z)>Math.abs(d0[2])*2.5+2){out.push(a,b);}else out.push(m);}
   out.push(P(D.length-1,1));return out;}
-const LANE=(a)=>Math.max(.25,(a.hw-SIDEW)*.5),WALK=(a)=>Math.max(.3,a.hw-SIDEW/2);
+const hwOf=(a,b)=>b?Math.min(a.hw,b.hw):a.hw,LANE=(a,b)=>Math.max(.25,(hwOf(a,b)-SIDEW)*.5),WALK=(a,b)=>Math.max(.3,hwOf(a,b)-SIDEW/2);   // 0.9.3 : 넓은 길 → 좁은 길로 들어가는 토막은 좁은 길 폭으로
 const sideOf=(C,q,pt)=>{const a=C[q],b=C[q+1]||C[q];const dx=b.x-a.x,dz=b.z-a.z;return(-dz*(pt[0]-a.x)+dx*(pt[1]-a.z))>=0?1:-1;};
 const mkPoly=pts=>{const cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));return{pts,cum,len:cum[cum.length-1]};};
 function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined)return p;let cs;
