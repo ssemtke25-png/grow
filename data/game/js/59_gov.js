@@ -213,3 +213,16 @@ Object.assign(MAKE,{
 // 방송국 : 소식지 이름 · 저녁 7시 내일 날씨
 let fcDay=-1;function tvTick(){const hasTV=built.some(o=>o.k==='tv'&&o.t>=1&&o.road);newsEl.classList.toggle('tv',hasTV);const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
   if(hasTV&&h>=19&&fcDay!==d&&!LOADING){fcDay=d;const w=WX(d+1),G2=GD(d+1),m=G2.m,snow=(m===12||m<=2)&&hashN((d+1)*13+5)%3===0;news(`[새싹방송 일기예보] 내일(${G2.m}.${G2.dd})은 ${snow?'눈이 와요 ❄':w.storm?'천둥 번개와 함께 비가 와요 ⚡':w.rain?`비가 와요 ☔ (${w.h0}시~${Math.min(24,w.h1)}시)`:'맑아요 ☀'}`,'📺');}}
+
+// ════════════════════════════════════════════════════════════════
+//  0.9 어린이 보호구역 : 초등학교·유치원·어린이집 둘레 길은 바닥이 빨갛고 차가 천천히 감
+// ════════════════════════════════════════════════════════════════
+const ZONE=new Set();let zoneMesh=null;const zoneMat=new THREE.MeshStandardMaterial({color:'#c4473d',roughness:.9,transparent:true,opacity:.7,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+function buildZones(){ZONE.clear();if(zoneMesh){scene.remove(zoneMesh);zoneMesh.geometry.dispose();zoneMesh=null;}
+  const S=built.filter(o=>['elem','kinder','daycare'].includes(o.k)&&o.road&&o.door!=null);if(!S.length)return;
+  for(const o of S){const[i0,j0]=RC[o.door];for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){if(a*a+b*b>40)continue;const k=key(i0+a,j0+b),r=roads.get(k);if(r&&!r.tn&&!r.br)ZONE.add(k);}}
+  const P=[],I=[];let n=0;for(const k of ZONE){const[i,j]=k.split(',').map(Number),rd=(a,b)=>roads.has(key(i+a,j+b)),X0=i*CS+(rd(-1,0)?0:SIDEW),X1=(i+1)*CS-(rd(1,0)?0:SIDEW),Z0=j*CS+(rd(0,-1)?0:SIDEW),Z1=(j+1)*CS-(rd(0,1)?0:SIDEW);   // 0.9 : 이웃 칸과 이어 붙여 줄무늬 없이
+    for(const[x,z]of[[X0,Z0],[X1,Z0],[X1,Z1],[X0,Z1]])P.push(x,Math.max(groundAt(x,z),ground0(x,z)-.4)+.165,z);I.push(n,n+2,n+1,n,n+3,n+2);n+=4;}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();zoneMesh=new THREE.Mesh(g,zoneMat);zoneMesh.receiveShadow=true;scene.add(zoneMesh);}
+const inZone=(x,z)=>ZONE.has(key(...cellOf(x,z)));
+GAGS.car.push('학교 앞이라 천천히 가요');

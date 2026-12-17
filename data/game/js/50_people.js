@@ -28,7 +28,7 @@ function clearLine(a,b){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(l/.4
 // 0.7 : 오른쪽으로 같은 길 칸이 몇 개 더 있나 (넓은 길 → 오른쪽 끝 차로·인도로)
 function laneM(x,z,nx,nz){const c=roads.get(key(...cellOf(x,z)));if(!c||c.cv)return 0;let m=0;while(m<3){const q=roads.get(key(...cellOf(x+nx*CS*(m+1),z+nz*CS*(m+1))));if(q&&q.id===c.id&&!q.cv)m++;else break;}return m;}
 // 0.7 : 차는 건물 문 앞 점을 빼고 길 위 점만 따라감
-function vpoly(p){if(p.v)return p.v;let pts=p.pts.slice(1,-1);if(pts.length<2)pts=[p.pts[0],p.pts[p.pts.length-1]];const cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));return p.v={pts,cum,len:cum[cum.length-1]};}
+function vpoly(p){if(p.v)return p.v;if(!p.C||p.C.length<2){const q=p.pts;return p.v=mkPoly(q.length>2?q.slice(1,-1):q);}return p.v=mkPoly(offsetLine(p.C,LANE,1));}   // 0.9 : 차는 오른쪽 차로 가운데 (문 앞 점 없음)
 const SIDEOFF=.76,CARLANE=.42;
 function pathBetween(a,b){const k=a+'>'+b;let p=PATH.get(k);if(p!==undefined)return p;const f=fieldFor(b);if(f[a]<0){PATH.set(k,null);return null;}
   const cs=[a];let c=a;while(f[c]>0){for(const n of NB[c])if(f[n]===f[c]-1){c=n;break;}cs.push(c);}
@@ -41,11 +41,39 @@ function doorOf(o){o.door=null;if(!o.road||B[o.k].deco)return;
   for(const[i,j]of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const n=RI.get(key(i,j));if(n===undefined||roads.get(key(i,j)).tn)continue;
     const x=cx(i),z=cz(j),dx=o.g.position.x-x,dz=o.g.position.z-z,l=Math.hypot(dx,dz)||1;o.door=n;o.doorPt=[x+dx/l*CS*.55,z+dz/l*CS*.55];return;}}
 const reach=(h,o)=>h.door!=null&&o.door!=null&&fieldFor(o.door)[h.door]>=0;
+// ════════════════════════════════════════════════════════════════
+//  0.9 길 다니는 규칙 : 길 가운데 선을 먼저 구하고 → 차는 오른쪽 차로 가운데 · 사람은 인도 가운데로 (서로 다른 길)
+//   · 가운데 선 : 길 칸을 따라가되 길 폭의 한가운데로 맞춤 (대로는 가운데 화단 선)
+//   · 꺾이는 곳 : 두 줄이 만나는 점에서 꺾음 → 우회전은 작게 · 좌회전은 크게 · 사람은 모퉁이 인도를 돌고 옆길은 횡단보도 자리에서 건넘
+// ════════════════════════════════════════════════════════════════
+const PATHC=new Map();
+function pathCells(a,b){const k=a+'>'+b;let p=PATHC.get(k);if(p!==undefined)return p;const f=fieldFor(b);if(f[a]<0){PATHC.set(k,null);return null;}
+  const cs=[a];let c=a;while(f[c]>0){let nx=-1;for(const n of NB[c])if(f[n]===f[c]-1){nx=n;break;}if(nx<0)break;c=nx;cs.push(c);}PATHC.set(k,cs);return cs;}
+function centerOf(n){const[i,j]=RC[n],r=roads.get(key(i,j));const R=r&&RR[r.id];let x=cx(i),z=cz(j);if(!R)return{x,z,hw:CS/2,id:-1};const hw=R.w*CS/2;
+  if(!r.cv){const P=R.path&&R.path[r.idx];if(P){if(r.dir==='v')x=(P[0]+R.w/2)*CS;else z=(P[1]+R.w/2)*CS;}}return{x,z,hw,id:r.id,cv:r.cv};}
+function centerLine(cs){const C=[];for(const n of cs){const c=centerOf(n),l=C[C.length-1];if(l&&Math.hypot(c.x-l.x,c.z-l.z)<.6){l.hw=Math.max(l.hw,c.hw);continue;}C.push(c);}
+  for(let it=0;it<2;it++)for(let q=1;q<C.length-1;q++)if(C[q].cv){C[q].x=(C[q-1].x+2*C[q].x+C[q+1].x)/4;C[q].z=(C[q-1].z+2*C[q].z+C[q+1].z)/4;}   // 굽은 길은 매끈하게
+  const out=[C[0]];for(let q=1;q<C.length-1;q++){const a=out[out.length-1],b=C[q],c=C[q+1],cr=(b.x-a.x)*(c.z-b.z)-(b.z-a.z)*(c.x-b.x);if(Math.abs(cr)>.08||b.hw!==a.hw)out.push(b);}   // 곧은 곳의 점은 뺌
+  if(C.length>1)out.push(C[C.length-1]);return out;}
+// 가운데 선을 옆으로 밀어 새 선 만들기 (offs[q] = q번째 구간을 얼마나 · side = +1 오른쪽 / -1 왼쪽)
+function offsetLine(C,offOf,side){if(C.length<2){const c=C[0];return[[c.x,c.z],[c.x+.01,c.z]];}const D=[];for(let q=0;q<C.length-1;q++){const dx=C[q+1].x-C[q].x,dz=C[q+1].z-C[q].z,l=Math.hypot(dx,dz)||1;D.push([dx/l,dz/l,offOf(C[q],C[q+1])*(Array.isArray(side)?side[q]:side)]);}
+  const P=(q,u)=>{const c=u?C[q+1]:C[q],d=D[q];return[c.x-d[1]*d[2],c.z+d[0]*d[2]];},out=[P(0,0)];
+  for(let q=1;q<D.length;q++){const a=P(q-1,1),b=P(q,0),d0=D[q-1],d1=D[q],cr=d0[0]*d1[1]-d0[1]*d1[0];
+    if(Math.abs(cr)<.15){out.push([(a[0]+b[0])/2,(a[1]+b[1])/2]);continue;}
+    const t=((b[0]-a[0])*d1[1]-(b[1]-a[1])*d1[0])/cr,m=[a[0]+d0[0]*t,a[1]+d0[1]*t];if(Math.hypot(m[0]-C[q].x,m[1]-C[q].z)>Math.abs(d0[2])*2.5+2){out.push(a,b);}else out.push(m);}
+  out.push(P(D.length-1,1));return out;}
+const LANE=(a)=>Math.max(.25,(a.hw-SIDEW)*.5),WALK=(a)=>Math.max(.3,a.hw-SIDEW/2);
+const sideOf=(C,q,pt)=>{const a=C[q],b=C[q+1]||C[q];const dx=b.x-a.x,dz=b.z-a.z;return(-dz*(pt[0]-a.x)+dx*(pt[1]-a.z))>=0?1:-1;};
+const mkPoly=pts=>{const cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));return{pts,cum,len:cum[cum.length-1]};};
 function polyFor(a,b){const k=a.uid+'>'+b.uid;let p=POLY.get(k);if(p!==undefined)return p;let cs;
-  if(B[b.k].pop&&!B[a.k].pop){const q=pathBetween(b.door,a.door);cs=q&&q.slice().reverse();}else cs=pathBetween(a.door,b.door);   // 집으로 = 거꾸로
+  if(B[b.k].pop&&!B[a.k].pop){const q=pathCells(b.door,a.door);cs=q&&q.slice().reverse();}else cs=pathCells(a.door,b.door);   // 집으로 = 거꾸로
   if(!cs){POLY.set(k,null);return null;}
-  const pts=[a.doorPt,...cs,b.doorPt],cum=[0];for(let n=1;n<pts.length;n++)cum.push(cum[n-1]+Math.hypot(pts[n][0]-pts[n-1][0],pts[n][1]-pts[n-1][1]));
-  p={pts,cum,len:cum[cum.length-1]};POLY.set(k,p);return p;}
+  const C=centerLine(cs);let pts;
+  if(C.length<2){pts=[a.doorPt,[C[0].x,C[0].z],b.doorPt];}
+  else{const s0=sideOf(C,0,a.doorPt),s1=sideOf(C,C.length-2,b.doorPt),side=C.slice(0,-1).map(()=>s0);   // 사람 : 출발한 문 쪽 인도로 걷다가
+    if(s1!==s0)for(let q=Math.max(0,C.length-2-(C.length>2?0:0));q<side.length;q++)if(q>=side.length-1&&C.length>2)side[q]=s1;   // 도착 문이 건너편이면 마지막 꺾이는 곳(교차로)에서 건넘
+    pts=[a.doorPt,...offsetLine(C,WALK,side),b.doorPt];}
+  p=mkPoly(pts);p.C=C;POLY.set(k,p);return p;}
 
 let RES=[],RES_ID=new Map(),WORKS=[],townDirty=true,planOf=-1,uidN=0,watch=null;
 const SHIRT=['#e65a5a','#f2a33a','#f2d03a','#5bbf6a','#3a9ad9','#7a6ad9','#e67ab0','#ffffff','#4a5568','#2fb3a8'],PANTS=['#2b3d66','#3b3b3b','#5a4632','#6b7a99','#1f1f1f'],HAIR=['#1f1a16','#3a2a20','#5a3a22'];
@@ -63,6 +91,7 @@ function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[]
   return P;}
 function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   for(const o of built)doorOf(o);
+  if(typeof buildZones==='function')buildZones();   // 0.9 : 문 위치가 정해진 뒤 어린이 보호구역
   const homes=built.filter(o=>B[o.k].pop&&o.door!=null),dest=built.filter(o=>!B[o.k].pop&&!B[o.k].deco&&o.door!=null);
   WORKS=dest.filter(o=>B[o.k].job);for(const o of built){o.staff=null;o.pupils=0;o.people=null;}
   for(const o of WORKS){o.roles=rolesFor(o.k);o.staff=[];}
@@ -168,12 +197,13 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
     on++;if(r!==sr){if(nd>=MAXW-1)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
     if(!pathReady(s.T)||!s.T.p)continue;const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
-    const bx0=a[0]+(b[0]-a[0])*u,bz0=a[1]+(b[1]-a[1])*u,off=(SIDEOFF+laneM(bx0,bz0,-dz,dx)*CS)*Math.min(1,dist/1.5,(p.len-dist)/1.5),x=bx0-dz*off,z=bz0+dx*off,y=surfY(x,z),sw=Math.sin(dist*5)*.6;
+    const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
+      y=surfY(x,z),sw=Math.sin(dist*5)*.6;
     _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
     part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
     wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
     if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[Math.floor(r.R*UMB.length)]));}   // 비 오면 알록달록 우산
-    if(r.dog&&dist>1&&dist<p.len-1){const o2=off+.55,x2=bx0-dz*o2-dx*.7,z2=bz0+dx*o2-dz*.7;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(dx,dz),dist);}
+    if(r.dog&&dist>1&&dist<p.len-1){const x2=x-dx*.75+dz*.3,z2=z-dz*.75-dx*.3;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(dx,dz),dist);}
     drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
   // 0.8 : 수영장 안 주민 = 둥둥 떠서 헤엄치기 (몸을 눕히고 발차기)
   const tS=now/1000;for(const r of SW){if(nd>=MAXW-1)break;const o=r.home&&stateOf(r,md).place;const W=o&&o.m.userData.water;if(!W)continue;const hh=(hashStr(r.id+'sw')>>>0)/4294967296,hz=(hashStr(r.id+'sz')>>>0)/4294967296;
@@ -193,8 +223,8 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
 // 0.7 : 차 한 대 그리기 (주민 차 · 일하는 차 공통) · 문 앞 점 빼고 · 신호 앞에서 섬 · 늦어진 만큼 따라잡기
 const drawnCars=[];
 let PBUD=0;const pathReady=T=>{if(T._p!==undefined||!('a' in T||'from' in T))return true;if(performance.now()>PBUD)return false;T.p;return true;};   // 0.7.3 : 한 프레임에 길 계산은 4ms 까지만 · 나머지는 다음 프레임에
-function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=polyAt(v,dd,CARLANE);   // 0.8.1 : 다 온 차는 바로 들어감 (길 위에 멈춰 서 있던 것)
-  if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
+function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=polyAt(v,dd,0);   // 0.8.1 : 다 온 차는 바로 들어감 (길 위에 멈춰 서 있던 것)
+  if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;else if(dG>0&&inZone(q.x,q.z))T.dl+=dG*.45;   // 어린이 보호구역 : 천천히   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
   const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.72));
   cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(col));drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;}
 function pickCar(px2,py){let best=null,bd=30;for(const w of drawnCars){v3.set(w.x,w.y+.6,w.z).project(camera);if(v3.z>1)continue;
@@ -215,7 +245,7 @@ function buildBuses(){for(const b of BUSES)busGroup.remove(b.m);BUSES=[];const s
   const e=document.getElementById('sBus');if(e)e.textContent=BUSES.length?`🚌 버스 ${BUSES.length}대`:'';}
 function driveBuses(){const h=(gameMin/60)%24,run=h>=6&&h<23;
   for(const b of BUSES){b.m.visible=run;if(!run)continue;const t=((gameMin+b.off)%b.T+b.T)%b.T;let sg=b.segs[b.segs.length-1];for(const s of b.segs)if(t<s.t0+s.dur+BUS_STOP){sg=s;break;}
-    const p=vpoly(sg.p),dist=Math.max(0,Math.min(1,(t-sg.t0)/sg.dur))*p.len,q=polyAt(p,dist,.5);   // 0.7 : 길 위 점만 · 오른쪽 차로
+    const p=vpoly(sg.p),dist=Math.max(0,Math.min(1,(t-sg.t0)/sg.dur))*p.len,q=polyAt(p,dist,0);   // 0.9 : 오른쪽 차로 길
     b.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)b.m.rotation.y=Math.atan2(q.dx,q.dz);}}
 
 // 자동차 (0.5) : 일하는 사람 절반쯤은 차로 출퇴근 · 한 번에 그리기

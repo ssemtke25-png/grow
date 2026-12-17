@@ -23,11 +23,17 @@ function signCanvas(k){const cv=document.createElement('canvas');cv.width=cv.hei
   if(k==='jijeom'){g.fillStyle='#f2c400';g.fillRect(10,10,108,108);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(13,13,102,102);g.fillStyle='#111';g.font='bold 19px sans-serif';g.fillText('다마',64,56);g.fillText('1234 5678',64,84);}
   return cv;}
 const SIGN={juso:signCanvas('juso'),myeong:signCanvas('myeong'),jijeom:signCanvas('jijeom')};
-function roadSignTex(name,sub){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
-  g.fillStyle='#1f4ea3';g.beginPath();g.moveTo(4,64);g.lineTo(44,8);g.lineTo(468,8);g.lineTo(508,64);g.lineTo(468,120);g.lineTo(44,120);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();
-  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let fs=62;g.font=`bold ${fs}px sans-serif`;const mx=sub?250:400,cx0=sub?180:256;while(g.measureText(name).width>mx&&fs>24){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,cx0,68);
-  if(sub){g.fillRect(318,26,4,76);let f2=46;g.font=`bold ${f2}px sans-serif`;while(g.measureText(sub).width>128&&f2>24){f2-=2;g.font=`bold ${f2}px sans-serif`;}g.fillText(sub,398,68);}   // 0.7.4 : 구분선과 번호가 안 겹치게
-  return new THREE.CanvasTexture(cv);}
+// 0.9 도로명판 (주소정보시설규칙 별표 2) : 한 방향용 = 가는 쪽 한쪽 끝이 뾰족 · 시작 번호와 끝 번호 / 양방향용 = 양쪽 끝이 뾰족 · 왼쪽 직전 번호 · 오른쪽 직후 번호
+//   kind 'R' (오른쪽 한 방향) · 'L' (왼쪽 한 방향) · 'B' (양방향) · a,b = 번호
+const RSC={};function roadSignTex(name,kind,a,b){const k=[name,kind,a,b].join('|');if(RSC[k])return RSC[k];const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
+  const L=kind==='L'||kind==='B',R=kind==='R'||kind==='B',sh=(o)=>{g.beginPath();g.moveTo(L?4+o:26+o,64);if(L){g.quadraticCurveTo(14+o,22+o,48+o,8+o);}else{g.lineTo(26+o,22+o);g.quadraticCurveTo(26+o,8+o,40+o,8+o);}
+    g.lineTo(R?464-o:472-o,8+o);if(R)g.quadraticCurveTo(498-o,22+o,508-o,64);else{g.quadraticCurveTo(486-o,8+o,486-o,22+o);g.lineTo(486-o,64);}
+    if(R)g.quadraticCurveTo(498-o,106-o,464-o,120-o);else{g.lineTo(486-o,106-o);g.quadraticCurveTo(486-o,120-o,472-o,120-o);}g.lineTo(L?48+o:40+o,120-o);if(L)g.quadraticCurveTo(14+o,106-o,4+o,64);else{g.quadraticCurveTo(26+o,120-o,26+o,106-o);g.lineTo(26+o,64);}g.closePath();};
+  g.fillStyle='#1f4ea3';sh(0);g.fill();g.strokeStyle='#fff';g.lineWidth=4;sh(9);g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  if(kind==='B'){let fs=58;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>270&&fs>22){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,256,66);g.font='bold 34px sans-serif';g.fillText(String(a),70,66);g.fillText(String(b),442,66);}
+  else{let fs=56;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>280&&fs>22){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,R?205:307,66);
+    g.font='bold 30px sans-serif';g.fillText(R?`${a}→${b}`:`${b}←${a}`,R?410:102,68);}
+  return RSC[k]=new THREE.CanvasTexture(cv);}
 
 // ── 5. 꼬마 캐릭터 (임시 모양) ──
 function makeKid(k){

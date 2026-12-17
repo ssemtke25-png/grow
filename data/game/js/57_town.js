@@ -55,7 +55,7 @@ function newHomes(homes){const fresh=[];for(const h of homes){const id=h.k+'@'+h
   for(const h of fresh.slice(0,6)){const G=gateFor(h);if(!G)continue;const p=polyFor(G,h);if(!p)continue;const m=makeMover();scene.add(m);MOVERS.push({h,p:vpoly(p),t0:gameMin,dur:Math.max(6,Math.min(180,p.len/3)),m});}}
 function moverTick(){for(let n=MOVERS.length-1;n>=0;n--){const M0=MOVERS[n],f=(gameMin-M0.t0)/M0.dur;
     if(f>=1||!built.includes(M0.h)){scene.remove(M0.m);MOVERS.splice(n,1);if(f>=1&&built.includes(M0.h))news(`${addrText(M0.h)} ${B[M0.h.k].n}에 새 가족이 이사 왔어요!`,'🚚',{o:M0.h});continue;}
-    const q=polyAt(M0.p,Math.max(0,f)*M0.p.len,CARLANE);M0.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)M0.m.rotation.y=Math.atan2(q.dx,q.dz);}}
+    const q=polyAt(M0.p,Math.max(0,f)*M0.p.len,0);M0.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)M0.m.rotation.y=Math.atan2(q.dx,q.dz);}}
 // 아파트·빌라는 만족도 따라 일부만 참 (꽉 차면 창문 불이 다 켜짐)
 const MULTI={villa:1,aptL:1,aptH:1,officetel:1};
 function occOf(h){if(!MULTI[h.k])return 1;return Math.max(.45,Math.min(1,.45+(((h.hap||50)-45)/40)*.55));}

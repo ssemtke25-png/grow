@@ -53,13 +53,16 @@ const FRONT_INFO={},plateTexC={};
 function frontInfo(k){if(FRONT_INFO[k])return FRONT_INFO[k];const m=getModel(k);m.updateMatrixWorld(true);let best=null;const bb=new THREE.Box3();
   m.traverse(o=>{if(!o.isMesh)return;bb.setFromObject(o);if(bb.max.y>1.6&&bb.min.y<1.0&&bb.max.x-bb.min.x>1.2&&(!best||bb.max.z>best.z))best={z:bb.max.z,x:bb.max.x};});
   return FRONT_INFO[k]=best?{z:best.z+.04,x:Math.max(.35,best.x-.5),wall:1}:{z:B[k].d*CS/2-.35,x:B[k].w*CS/2-.6,wall:0};}
-function plateTex(name,no){const k=name+'|'+no;if(plateTexC[k])return plateTexC[k];const cv=document.createElement('canvas');cv.width=256;cv.height=128;const g=cv.getContext('2d');
-  g.fillStyle='#1f4ea3';g.fillRect(0,0,256,128);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(9,9,238,110);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
-  let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);
-  g.font='bold 58px sans-serif';g.fillText(String(no),128,86);return plateTexC[k]=new THREE.CanvasTexture(cv);}
+// 0.9 건물번호판 (주소정보시설규칙 별표 12) : 일반용 = 위가 뾰족한 오각형 · 관공서용·국가유산용 = 네모
+function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[k])return plateTexC[k];const cv=document.createElement('canvas');cv.width=256;cv.height=pent?200:128;const g=cv.getContext('2d');
+  g.fillStyle='#1f4ea3';g.strokeStyle='#fff';g.lineWidth=5;g.textAlign='center';g.textBaseline='middle';
+  if(pent){g.beginPath();g.moveTo(4,62);g.lineTo(128,4);g.lineTo(252,62);g.lineTo(252,196);g.lineTo(4,196);g.closePath();g.fill();g.beginPath();g.moveTo(16,68);g.lineTo(128,16);g.lineTo(240,68);g.lineTo(240,184);g.lineTo(16,184);g.closePath();g.stroke();
+    g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,88);g.font='bold 62px sans-serif';g.fillText(String(no),128,146);}
+  else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);g.font='bold 58px sans-serif';g.fillText(String(no),128,86);}
+  return plateTexC[k]=new THREE.CanvasTexture(cv);}
 function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
   if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
-  const f=frontInfo(o.k),g=new THREE.Group(),pm=new THREE.Mesh(new THREE.PlaneGeometry(.9,.45),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no),roughness:.5}));
+  const f=frontInfo(o.k),g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(.9,pent?.7:.45),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
   if(f.wall)pm.position.set(f.x,1.15,f.z);else{cyl(g,.04,.04,1.3,'#8a96a6',f.x,.65,f.z,5);pm.position.set(f.x,1.3,f.z+.05);}
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
 function refreshAll(){if(LOADING)return;   // 불러오는 동안은 건물마다 다시 세지 않고 끝나고 한 번만
@@ -75,7 +78,7 @@ function refreshAll(){if(LOADING)return;   // 불러오는 동안은 건물마�
   for(const o of built)setPlate(o);
   noiseHit();hs=0;hw=0;for(const o of built){const b=B[o.k];if(b.pop&&o.road&&o.hap!=null){applyTier(o);hs+=o.hap*b.pop;hw+=b.pop;}}   // 0.7 : 공장 소음 · 좋아지는 집
   HAP=hw?Math.round(hs/hw):null;
-  updateLevel();
+  buildZones();updateLevel();
   document.getElementById('sPop').textContent=POP.toLocaleString();document.getElementById('sJob').textContent=JOB.toLocaleString();
   document.getElementById('sHap').textContent=HAP==null?'-':HAP+'점';
   townDirty=true;if(sel&&!sel.res)showInfo(sel);save();}

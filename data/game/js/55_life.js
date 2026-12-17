@@ -9,13 +9,13 @@ function news(t,ic='📰',tg=null){const d=Math.floor(gameMin/1440),dt0=GD(d),h=
 newsEl.onclick=()=>{if(NEWS[0]&&NEWS[0].tg)goNews(NEWS[0]);else showInfo({news:1});};
 // 0.8 : 소식을 누르면 그곳·그 주민에게 감 (주민이면 따라 보기)
 function goNews(n){const g=n.tg;if(!g)return;if(g.res){const r=RES_ID.get(g.res);if(!r)return toast('그 주민을 찾을 수 없어요');const st=stateOf(r,gameMin%1440);
-    if(st.T&&st.T.p){const q=polyAt(st.T.p,st.f*st.T.p.len,.6);lookAtPos(q.x,surfY(q.x,q.z),q.z);watch=r;}else{const o=st.place||r.home;lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);}showInfo({res:r});return;}
+    if(st.T&&st.T.p){const q=polyAt(st.T.p,st.f*st.T.p.len,0);lookAtPos(q.x,surfY(q.x,q.z),q.z);watch=r;}else{const o=st.place||r.home;lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);}showInfo({res:r});return;}
   if(g.o){if(!built.includes(g.o))return toast('이제 없는 곳이에요');lookAtPos(g.o.g.position.x,g.o.g.position.y,g.o.g.position.z);showInfo(g.o);return;}
   if(g.x!=null)lookAtPos(g.x,groundAt(g.x,g.z),g.z);}
 const hashN=n=>{n=Math.imul(n^61,0x45d9f3b);n^=n>>>16;n=Math.imul(n,0x45d9f3b);return(n^(n>>>16))>>>0;};
 // 길 위 위치 (주민·버스·소방차 같이 씀)
 function polyAt(p,dist,lane){let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=Math.max(0,Math.min(1,(dist-p.cum[n-1])/sl)),dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
-  const bx=a[0]+(b[0]-a[0])*u,bz=a[1]+(b[1]-a[1])*u,sg=Math.sign(lane)||1,m=laneM(bx,bz,-dz*sg,dx*sg);   // 0.7 : 넓은 길이면 오른쪽 끝 차로로
+  const bx=a[0]+(b[0]-a[0])*u,bz=a[1]+(b[1]-a[1])*u;if(!lane)return{x:bx,z:bz,dx,dz};const sg=Math.sign(lane)||1,m=laneM(bx,bz,-dz*sg,dx*sg);   // 0.7 : 넓은 길이면 오른쪽 끝 차로로
   const off=(lane+sg*m*CS)*Math.min(1,dist/2,(p.len-dist)/2);return{x:a[0]+(b[0]-a[0])*u-dz*off,z:a[1]+(b[1]-a[1])*u+dx*off,dx,dz};}
 
 // ── 불과 소방차 : 어떤 날은 낮에 불이 한 번 남 → 길로 갈 수 있는 가장 가까운 소방서에서 소방차 출동 ──
@@ -27,7 +27,7 @@ function startFire(o){const bb=new THREE.Box3().setFromObject(o.m),top=Math.max(
   for(let q=0;q<5;q++){const c=new THREE.Mesh(new THREE.ConeGeometry(.55,1.6,6),q%2?fireM1:fireM2);c.position.set((q%3-1)*.9,top+.5,(q%2-.5)*.9);fg.add(c);}
   fg.position.set(o.g.position.x,o.g.position.y,o.g.position.z);scene.add(fg);const F={o,fg,t0:gameMin};
   const st=built.filter(s=>s.k==='fire'&&s.door!=null&&o.door!=null&&reach(o,s)).sort((a,b)=>d2(a,o)-d2(b,o))[0];
-  if(st){const p=polyFor(st,o);if(p){F.st=st;F.p=p;F.dur=Math.max(2,p.len/3.5);F.truck=makeTruck();scene.add(F.truck);}}
+  if(st){const p=polyFor(st,o),p2=polyFor(o,st);if(p){F.st=st;F.p=vpoly(p);F.p2=p2?vpoly(p2):F.p;F.dur=Math.max(2,p.len/3.5);F.truck=makeTruck();scene.add(F.truck);}}
   fires.push(F);news(`${addrText(o)} ${B[o.k].n}에 불이 났어요! `+(F.truck?`${B[F.st.k].n} 소방차 출동`:'가까운 소방서가 없어요'),'🔥',{o});}
 function endFire(F,i){scene.remove(F.fg);if(F.truck)scene.remove(F.truck);fires.splice(i,1);}
 function fireTick(now){const d=Math.floor(gameMin/1440);
@@ -37,9 +37,9 @@ function fireTick(now){const d=Math.floor(gameMin/1440);
     F.fg.children.forEach((c,q)=>{c.scale.y=.8+.35*Math.sin(now/90+q*2);c.rotation.y=now/400+q;});
     if(Math.random()<.04)puff(F.fg.position.x,F.fg.position.y+3,F.fg.position.z,1);
     const el=gameMin-F.t0;
-    if(F.truck){const go=F.dur,stay=15;if(el<go){const q=polyAt(F.p,el/go*F.p.len,.8);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(q.dx,q.dz);}
+    if(F.truck){const go=F.dur,stay=15;if(el<go){const q=polyAt(F.p,el/go*F.p.len,0);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(q.dx,q.dz);}
       else if(el<go+stay){F.fg.visible=el<go+stay*.6;if(!F.said){F.said=1;}}
-      else if(el<go*2+stay){F.fg.visible=false;if(!F.out){F.out=1;news(`${B[F.o.k].n} 불을 껐어요. 소방관 고마워요!`,'🚒',{o:F.o});}const q=polyAt(F.p,(1-(el-go-stay)/go)*F.p.len,-.8);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(-q.dx,-q.dz);}
+      else if(el<go*2+stay){F.fg.visible=false;if(!F.out){F.out=1;news(`${B[F.o.k].n} 불을 껐어요. 소방관 고마워요!`,'🚒',{o:F.o});}const q=polyAt(F.p2,((el-go-stay)/go)*F.p2.len,0);F.truck.position.set(q.x,surfY(q.x,q.z),q.z);F.truck.rotation.y=Math.atan2(q.dx,q.dz);}
       else endFire(F,i);}
     else if(el>180){news(`${B[F.o.k].n} 불이 오래 타다 꺼졌어요. 가까이 소방서가 있으면 금방 꺼요`,'🧯',{o:F.o});endFire(F,i);}}}
 
