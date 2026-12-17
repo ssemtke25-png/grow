@@ -106,7 +106,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   if(GATES.length){POP=RES.length;document.getElementById('sPop').textContent=POP.toLocaleString();if(!LOADING)updateLevel();}   // 실제로 사는 사람 수
   newHomes(homes);homeSigns(allHomes);parkCars();placeCats();svcDay=-1;lightTick(true);}
 // 하루 일정 (그날 처음 한 번 짬) : 평일 출근·등교, 주말·쉬는 사람은 나들이·산책
-function planDay(d){planOf=d;const dow=GD(d).dow,we=dow===0||dow===6,wet=dayRain(d);OUTSTAT.day=d;OUTSTAT.out={};
+function planDay(d){planOf=d;preDay=-1;const dow=GD(d).dow,we=dow===0||dow===6,wet=dayRain(d);OUTSTAT.day=d;OUTSTAT.out={};
   for(const r of RES){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
     const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
     const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const L=roadDist(at,to);if(L>=1e9)return;const car=r.car&&L>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||R()<(wet?.8:.45));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
@@ -130,7 +130,7 @@ function planDay(d){planOf=d;const dow=GD(d).dow,we=dow===0||dow===6,wet=dayRain
 function stateOf(r,m){let place=r.home;for(const T of r.trips||[]){if(m<T.t)break;if(m<T.t+T.dur)return{T,f:(m-T.t)/T.dur};place=T.to;}return{place};}
 const placeName=(r,o)=>o===r.home?'집':B[o.k].n;
 function jobText(r){const s=r.school;switch(r.kind){
-  case 'work':return r.work?`${r.role} · ${B[r.work.k].n}`:'일자리 찾는 중';case 'care':return '집안일 · 아이 돌보기';case 'old':return '은퇴';
+  case 'work':return r.work?`${r.role} · ${B[r.work.k].n}`:'일자리 찾는 중';case 'care':return '가정 돌봄';case 'old':return '은퇴';
   case 'baby':return s?'어린이집 다님':r.age<1?'아기':'집에서 놀아요';case 'elem':return s?'초등학생':'초등학생 (다닐 학교 없음)';case 'middle':return s?'중학생':'중학생 (다닐 학교 없음)';case 'high':return s?'고등학생':'고등학생 (다닐 학교 없음)';}}
 function nowText(r){const s=stateOf(r,gameMin%1440),h=(gameMin/60)%24;
   if(s.T)return `${placeName(r,s.T.to)} 쪽으로 가는 중 (${s.T.why})`;const p=s.place;
@@ -156,8 +156,8 @@ const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMa
 const drawn=[],_m=new THREE.Matrix4(),_r=new THREE.Matrix4(),_p=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
 function part(mesh,n,lx,ly,lz,rx){_p.makeRotationX(rx||0);_p.setPosition(lx,ly,lz);_m.multiplyMatrices(_r,_p);mesh.setMatrixAt(n,_m);}
 let walkN=-1;
-const QUE=new Map();let lastMd=-1;
-function carStop(q){const cur=SIGCELL.get(key(...cellOf(q.x,q.z)));for(let n=0;n<3;n++){const L=1.3+n*2.4,S=SIGCELL.get(key(...cellOf(q.x+q.dx*L,q.z+q.dz*L)));if(!S)continue;if(cur===S)return false;
+const QUE=new Map();let lastMd=-1,PRE=[],preI=0,preDay=-1;
+function carStop(q){const cur=SIGCELL.get(key(...cellOf(q.x,q.z)));for(let n=0;n<7;n++){const L=1.3+n*2.5,S=SIGCELL.get(key(...cellOf(q.x+q.dx*L,q.z+q.dz*L)));if(!S)continue;if(cur===S)return false;
   const ax=Math.abs(q.dx)>Math.abs(q.dz)?'h':'v',st=sigOf(ax,gameMin%1440);if(st!=='r'&&st!=='y')return false;const k=S.n+ax+(q.dx+q.dz>0?1:0),c=QUE.get(k)||0;if(n>c)return false;QUE.set(k,c+1);return true;}return false;}
 function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBUD=performance.now()+4;let dG=lastMd<0?0:md-lastMd;if(dG<0||dG>20)dG=0;lastMd=md;QUE.clear();signalTick();
   if(townDirty)buildTown();if(planOf!==day)planDay(day);driveBuses();
@@ -183,6 +183,8 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
     wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
     if(wet){part(wUmb,nd,0,-50,0);part(wStick,nd,0,-50,0);}drawn.push({r,x:_v.x,y:_v.y,z:_v.z});nd++;}
   if(svcDay!==day)planSvc(day);for(const T of SVC){if(md<T.t||md>=T.t+T.dur||nc>=CMAX)continue;nc=carDraw(T,(md-T.t)/T.dur,T.col,{svc:T},nc,dG);}   // 일하는 차 · 지나가는 차
+  {const lim=performance.now()+3;if(preDay!==day){preDay=day;PRE=[];for(const r of RES)for(const T of r.trips||[])if(T.car&&T.a)PRE.push(T);for(const T of SVC)PRE.push(T);PRE.sort((a,b)=>a.t-b.t);preI=0;}   // 0.8.1 : 곧 출발할 차의 길을 남는 시간에 미리 계산 (차가 갑자기 나타나거나 사라지던 것)
+    while(preI<PRE.length&&performance.now()<lim){const T=PRE[preI];if(T.t>md+90)break;if(T._p===undefined)T.p;preI++;}}
   dogsDone();wUmb.count=wStick.count=wet?nd:0;wUmb.instanceMatrix.needsUpdate=wStick.instanceMatrix.needsUpdate=true;if(wUmb.instanceColor)wUmb.instanceColor.needsUpdate=true;
   wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;cBody.count=cTop.count=nc;cBody.instanceMatrix.needsUpdate=cTop.instanceMatrix.needsUpdate=true;if(cBody.instanceColor)cBody.instanceColor.needsUpdate=true;
   if(nc!==carN){carN=nc;const e=document.getElementById('sCar');if(e)e.textContent=nc?`🚗 ${nc}대`:'';}
@@ -191,7 +193,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
 // 0.7 : 차 한 대 그리기 (주민 차 · 일하는 차 공통) · 문 앞 점 빼고 · 신호 앞에서 섬 · 늦어진 만큼 따라잡기
 const drawnCars=[];
 let PBUD=0;const pathReady=T=>{if(T._p!==undefined||!('a' in T||'from' in T))return true;if(performance.now()>PBUD)return false;T.p;return true;};   // 0.7.3 : 한 프레임에 길 계산은 4ms 까지만 · 나머지는 다음 프레임에
-function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8)),q=polyAt(v,dd,CARLANE);
+function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=polyAt(v,dd,CARLANE);   // 0.8.1 : 다 온 차는 바로 들어감 (길 위에 멈춰 서 있던 것)
   if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
   const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.72));
   cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(col));drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;}

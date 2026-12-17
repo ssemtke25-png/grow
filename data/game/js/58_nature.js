@@ -49,7 +49,8 @@ const CATC=['#f2a33a','#2b2b2b','#f4f1ea','#9aa0a8','#c98a4b'];let KITTY=[];
 function placeCats(){KITTY=[];const L=built.filter(o=>o.door!=null&&o.doorPt&&(['market','rest','conv','mart','cafe'].includes(o.k)||(B[o.k].pop&&hashStr(o.uid+'cat')%9===0)));
   for(const o of L.slice(0,CATMAX)){const h=hashStr(o.uid+'c');KITTY.push({o,c:CATC[h%CATC.length],h});}}
 function catsTick(now){const md=gameMin%1440;let n=0;
-  for(const C of KITTY){if(!built.includes(C.o))continue;const hr=Math.floor(md/90),f=Math.min(1,(md%90)/12),sp=k=>{const a=((hashStr(C.h+'|'+k)>>>0)%628)/100,d=.6+((hashStr(C.h+'r'+k)>>>0)%100)/100;return[C.o.doorPt[0]+Math.cos(a)*d,C.o.doorPt[1]+Math.sin(a)*d];};
+  for(const C of KITTY){if(!built.includes(C.o))continue;const hr=Math.floor(md/90),f=Math.min(1,(md%90)/12),sp=k=>{const u=((hashStr(C.h+'|'+k)>>>0)%100)/100,v=((hashStr(C.h+'r'+k)>>>0)%100)/100,P0=C.o.doorPt,gx=C.o.g.position.x-P0[0],gz=C.o.g.position.z-P0[1],gl=Math.hypot(gx,gz)||1,nx=gx/gl,nz=gz/gl;   // 0.8.1 : 문 앞에서 건물 쪽(마당·처마 밑)에만 · 차도로 안 나감
+    return[P0[0]+nx*(.35+v*.6)-nz*(u-.5)*1.6,P0[1]+nz*(.35+v*.6)+nx*(u-.5)*1.6];};
     const A=sp(hr-1),Bp=sp(hr),x=A[0]+(Bp[0]-A[0])*f,z=A[1]+(Bp[1]-A[1])*f,ang=f<1?Math.atan2(Bp[0]-A[0],Bp[1]-A[1]):((C.h%628)/100);
     _dq.setFromAxisAngle(UP,ang);_dm.compose(_dv.set(x,surfY(x,z)+(f<1?Math.abs(Math.sin(now/90))*.04:0),z),_dq,_ds);for(const m of[kBody,kHead,kEar,kEar2,kTail])m.setMatrixAt(n,_dm);
     _dc.set(C.c);for(const m of[kBody,kHead,kEar,kEar2,kTail])m.setColorAt(n,_dc);n++;}

@@ -21,10 +21,14 @@ function tryGateFrom(start,sd,type){const w=B[type].road;
     const st=strokeCells(start,end,w);if(checkStroke(st))continue;if([...st.cells.keys()].some(k=>roads.has(k)&&!(k===key(...start))))continue;
     const{id,added}=addStroke(type,st,{noJoin:true});if(added){RR[id].gate=1;return id;}}
   return null;}
-function ensureGate(){if(gateEnds().length)return false;let made=0;
+function fixGateGap(){let bad=0;for(const R of Object.values(RR)){if(!R.gate)continue;let touch=false;   // 0.8.1 : 다른 길과 안 닿은 바깥길은 다시 깔기
+    for(const[k,r]of roads){if(r.id!==R.id)continue;const[i,j]=k.split(',').map(Number);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id&&!RR[q.id].gate){touch=true;break;}}if(touch)break;}
+    if(!touch){removeRoad(R.id);bad++;}}return bad;}
+function ensureGate(){const fixed=fixGateGap();if(fixed)rebuildRoads();else if(gateEnds().length)return false;let made=0;
   const cand=Object.values(RR).filter(R=>R.path&&R.path.length>1&&!CV(R).some(c=>c.ring)).sort((a,b)=>({blvd:3,street:2,alley:1}[b.type]-{blvd:3,street:2,alley:1}[a.type])||b.path.length-a.path.length);
   for(const R of cand.slice(0,6)){for(const end of[0,1]){const P=R.path,n=end?P.length-1:0,c=P[n],o=P[end?n-1:1],d=[c[0]-o[0],c[1]-o[1]];
-      const sd=d[0]<0?'W':d[0]>0?'E':d[1]<0?'N':'S',start=[c[0]+d[0]*R.w,c[1]+d[1]*R.w];if(gateEnds().some(g=>g.sd===sd))continue;
+      const sd=d[0]<0?'W':d[0]>0?'E':d[1]<0?'N':'S',nw=B.street.road,off=Math.floor((R.w-nw)/2);   // 0.8.1 : 큰길 끝에 딱 붙여 · 가운데 맞춰 시작 (서·북쪽 틈 고침)
+      const start=d[0]?[d[0]<0?c[0]-nw:c[0]+R.w,c[1]+off]:[c[0]+off,d[1]<0?c[1]-nw:c[1]+R.w];if(gateEnds().some(g=>g.sd===sd))continue;
       if(tryGateFrom(start,sd,'street'))made++;}if(made>=2)break;}
   if(!made&&!Object.keys(RR).length){   // 새 마을 : 도청 남쪽으로 서쪽 끝 ↔ 동쪽 끝 바깥길
     const[,j0]=cellOf(dX,dZ+60);const w=B.street.road;
@@ -113,8 +117,8 @@ const GAGS={
   car:['출근길 신호가 저만 보면 빨간불이에요','라디오에서 제 신청곡이 나왔어요!','내비가 자꾸 「경로를 다시 찾습니다」 해요. 길이 또 생겼나 봐요','회전교차로에서 세 바퀴 돌았어요. 내릴 데를 놓쳤거든요','세차하자마자 새똥 맞았어요…'],
   rain:['우산 챙겼는데 해 떴어요','세차하자마자 비 와요…','장화 신고 웅덩이만 골라 밟는 중이에요'],
   snow:['눈사람 만들었는데 제설차가 데려갔어요','미끄러질까 봐 펭귄처럼 걸어요'],
-  walk:['주소가 생겨서 택배가 드디어 우리 집으로 와요!','길 이름이 예뻐서 매일 걷고 싶어요','강아지가 저보다 동네 길을 더 잘 알아요','어? 도지사님이 뛰어다니세요! 운동하시나 봐요'],
-  work:['출근길이 너무 가까워서 커피 다 못 마시고 도착했어요','점심 메뉴 고르는 게 하루 중 제일 어려워요','공장장님이 오늘도 퇴근 시간에 「딱 5분만」 하셨어요'],
+  walk:['주소가 생겨서 택배가 드디어 우리 집으로 와요!','길 이름이 예뻐서 매일 걷고 싶어요','강아지가 저보다 동네 길을 더 잘 알아요','어? 마을지킴이가 뛰어다녀요! 운동하나 봐요'],
+  work:['출근길이 너무 가까워서 커피 다 못 마시고 도착했어요','점심 메뉴 고르는 게 하루 중 제일 어려워요','우리 공장에서 만든 물건이 전국으로 가요!'],
   kid:['숙제는 다 했어요. 아마도요','쉬는 시간이 수업 시간보다 짧은 것 같아요','급식에 돈가스 나왔어요!!'],
   old:['우리 때는 여기가 다 논이었어','손주가 이 마을 지도를 게임으로 만든대'],
   out:['놀이공원 가고 싶은데 우리 마을엔 없어서 멀리 가요','병원이 가까이 있으면 다른 도시까지 안 갈 텐데…','큰 마트가 생기면 좋겠어요. 장 보러 멀리 가요'],

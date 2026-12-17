@@ -3,8 +3,8 @@
 
 // ── 4. 모양 도구 ──
 const Mc={};const M=(c,o)=>{if(!o){if(!Mc[c])Mc[c]=new THREE.MeshStandardMaterial({color:c,roughness:.85});return Mc[c];}return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o));};
-function box(g,w,h,d,c,x,y,z){const n=g.userData.bn=(g.userData.bn||0)+1,e=Math.min(n,30)*.0016;   // 0.7 : 같은 높이 겹친 면 깜빡임 막기 (뒤에 붙인 상자가 아주 조금 큼)
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w+e,h+e,d+e),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;}
+function box(g,w,h,d,c,x,y,z){const n=g.userData.bn=(g.userData.bn||0)+1,e=Math.min(n,30)*.0004;   // 0.8.1 : 크기는 그대로 · 높이만 아주 살짝 (간판·창문이 벽에 묻히던 것 고침)
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h+e,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;}
 function roof(g,w,d,h,x,y,z,c='#3d434c'){const gg=new THREE.ConeGeometry(1,1,4,1);gg.rotateY(Math.PI/4);const m=new THREE.Mesh(gg,M(c));m.scale.set(w*.72,h,d*.72);m.position.set(x,y+h/2,z);m.castShadow=true;g.add(m);return m;}
 function sph(g,r,c,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),M(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;}
 function cyl(g,r1,r2,h,c,x,y,z,s=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,s),M(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;}

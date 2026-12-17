@@ -58,7 +58,7 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
   if(b.pop){const n=o.people?o.people.length:0;h+=row('사는 사람',o.road?(o.noGate?'0명 (바깥길과 안 이어짐)':`${n}명${n<b.pop?` / ${b.pop}명`:''}`):'0명 (길이 없어 비어 있음)')+row('만족도',o.road?`${o.hap}점`:'-')+(o.road&&o.got&&o.got.length?row('누리는 서비스',o.got.join('·')):'');
     if(o.road){const miss=[];const all={};for(const k in SVC_KIND)if(B[k]&&!all[SVC_KIND[k]])all[SVC_KIND[k]]=B[k].n;for(const kd in all)if(!(o.got||[]).includes(kd))miss.push(`${all[kd]}`);   // 0.7.4 : 무엇이 불만인지
       const bad=[];if(o.noise)bad.push('공장 소리가 시끄러워요');if(miss.length)bad.push(`가까이 없어요 : ${miss.slice(0,4).join(', ')}`);if(MULTI[o.k]&&o.occ<.9)bad.push('빈 집이 있어 쓸쓸해요');
-      if(bad.length)h+=`<div class="why">😟 ${bad.join('<br>😟 ')}</div>`;}}
+      if(bad.length)h+=`<div class="why"><b>아쉬운 점</b><br>· ${bad.join('<br>· ')}</div>`;}}
   if(b.job)h+=row('일자리',o.road?`${b.job}개`+(o.staff?` (채움 ${o.staff.length} · 빈자리 ${b.job-o.staff.length})`:''):'0개 (길이 없어 문 닫음)');
   if(b.svc)h+=row('서비스 범위',`반경 ${b.svc*20}m`)+row('종류',SVC_KIND[o.k]);
   if(o.pupils)h+=row(o.k==='daycare'?'다니는 아이':'다니는 학생',`${o.pupils}명`);

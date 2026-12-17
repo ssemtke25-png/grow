@@ -1,10 +1,10 @@
-// 내 땅 키우기 · 도정 현황판 · 승격 과제와 도지사 승인 · 좋아지는 집 · 불꽃놀이 · 공단·큰 빌딩 · 문화재 랜드마크(독도 포함) · 캐릭터 꾸미기 (0.7)
+// 내 땅 키우기 · 신도시 현황판 · 승격 과제와 마을지킴이 승인 · 좋아지는 집 · 불꽃놀이 · 공단·큰 빌딩 · 국가유산 랜드마크(독도 포함) · 캐릭터 꾸미기 (0.7)
 // 순서대로 불러옴 (index.html → 00_data → 10 … 80). 앞 파일의 이름(변수·함수)을 그대로 씀
 
 // ════════════════════════════════════════════════════════════════
-//  1. 새 시설 : 공단·업무 (공장·창고·빌딩) · 문화재 (한 마을에 하나씩)
+//  1. 새 시설 : 공단·업무 (공장·창고·빌딩) · 국가유산 (한 마을에 하나씩)
 // ════════════════════════════════════════════════════════════════
-CATS.splice(3,0,['work','🏭 공단·업무']);CATS.push(['land','🏯 문화재']);
+CATS.splice(3,0,['work','🏭 공단·업무']);CATS.push(['land','🏯 국가유산']);
 bar.innerHTML='';for(const[c,lab]of CATS){const bt=document.createElement('button');const[ic,...tx]=lab.split(' ');bt.innerHTML=`<i>${ic}</i><span>${tx.join(' ')}</span>`;bt.title=lab;bt.dataset.c=c;bt.onclick=()=>openStrip(c);bar.appendChild(bt);}   // 아래 메뉴 다시 만들기
 Object.assign(B,{
   factoryS:{cat:'work',n:'작은 공장',ic:'🏭',w:2,d:2,job:20,lv:1,noise:1,info:'일자리 20 · 옆집은 조금 시끄러워요'},
@@ -21,8 +21,8 @@ Object.assign(B,{
   muryang:{cat:'land',n:'부석사 무량수전',ic:'⛩',w:4,d:3,lv:2,unique:1,svc:12,land:1,info:'영주 · 고려 때 지은 목조 건물 · 국보'},
   dokdo:{cat:'land',n:'독도',ic:'🏝',w:9,d:9,lv:3,unique:1,svc:16,land:1,info:'울릉군 · 천연기념물 · 넓은 터에 바다째 들어와요'}});
 Object.assign(SVC_KIND,{cheom:'문화',seokga:'문화',dabo:'문화',saejae:'문화',muryang:'문화',dokdo:'문화'});
-Object.assign(ROLES,{factoryS:[['공장장'],['공장 직원',4],['품질 검사원',1]],warehouse:[['창고장'],['물류 직원',3],['지게차 기사',1]],office:[['대표'],['회사원',4],['디자이너',1]],
-  factoryL:[['공장장'],['공장 직원',5],['기술자',2],['품질 검사원',1]],hq:[['사장'],['회사원',5],['연구원',2],['개발자',2]],factoryX:[['공장장'],['공장 직원',6],['연구원',2],['기술자',2]],tower:[['관리소장'],['안내원',2],['카페 직원',1],['회사원',3]]});
+Object.assign(ROLES,{factoryS:[['공장장'],['공장 직원',4],['품질 검사 직원',1]],warehouse:[['창고장'],['물류 직원',3],['지게차 기사',1]],office:[['대표'],['회사원',4],['디자이너',1]],
+  factoryL:[['공장장'],['공장 직원',5],['기술자',2],['품질 검사 직원',1]],hq:[['대표'],['회사원',5],['연구원',2],['개발자',2]],factoryX:[['공장장'],['공장 직원',6],['연구원',2],['기술자',2]],tower:[['관리소장'],['안내 직원',2],['카페 직원',1],['회사원',3]]});
 
 // ── 모양 (블록 스타일 · 우리 것) ──
 const saw=(g,w,d,h,y,c)=>{const n=Math.max(2,Math.round(w/1.6));for(let q=0;q<n;q++){const m=new THREE.Mesh(new THREE.BoxGeometry(w/n*.98,h,d),M(c));m.position.set(-w/2+w/n*(q+.5),y+h*.35,0);m.rotation.z=.45;m.castShadow=true;g.add(m);}};
@@ -37,7 +37,7 @@ Object.assign(MAKE,{
     box(g,9.4,.08,2.6,'#8a8f96',0,.05,3.3);txtPlane(g,'새싹전자',4.4,1,'#1f4ea3','#ffffff',0,3.2,1.82);for(let q=0;q<6;q++)box(g,.08,.02,1.6,'#ffffff',-3.5+q*1.4,.1,3.3);return g;},
   tower(){const g=new THREE.Group();box(g,4.6,4,4.6,'#d3dbe4',0,2,0);cyl(g,1.7,2.1,46,'#e9edf2',0,27,0,16);for(let q=0;q<9;q++)cyl(g,2.15-q*.04,2.15-q*.04,.25,'#7fa6c9',0,8+q*4.4,0,16);
     cyl(g,3.2,3.2,3.2,'#2f3e55',0,50,0,16);cyl(g,3.25,3.25,1.4,'#7fa6c9',0,50,0,16);cyl(g,.15,.15,8,'#8a96a6',0,55.5,0,6);const b=sph(g,.45,'#fff7d0',0,59.6,0);b.material=lampBulbM;g.userData.bulb=b;return g;},
-  // 문화재 (단순하게 · 한눈에 알아보게)
+  // 국가유산 (단순하게 · 한눈에 알아보게)
   cheom(){const g=new THREE.Group(),c='#d8c8a2';box(g,3.4,.4,3.4,'#bfb08c',0,.2,0);const R=[1.25,1.32,1.36,1.34,1.28,1.2,1.1,1,.92,.86,.82,.8];R.forEach((r,q)=>cyl(g,r,r,.5,q%2?'#cdbd96':c,0,.65+q*.5,0,16));
     box(g,.55,.55,.08,'#3b2f22',0,3.0,.98);box(g,2,.25,2,c,0,6.75,0);box(g,1.7,.25,1.7,'#cdbd96',0,7.0,0);return g;},
   seokga(){const g=new THREE.Group(),c='#cfc8bb';box(g,3.4,.6,3.4,c,0,.3,0);box(g,2.8,.8,2.8,'#c4bdb0',0,1,0);let y=1.4;[[1.3,1.1],[1,.55],[.9,.5]].forEach(([s,h])=>{box(g,s*1.4,h,s*1.4,c,0,y+h/2,0);y+=h;box(g,s*2.3,.22,s*2.3,'#bdb6a9',0,y+.11,0);y+=.22;});
@@ -60,7 +60,7 @@ Object.assign(MAKE,{
     box(g,1.3,.25,4.6,'#8a6a4a',2.4,.45,6.2);box(g,2.6,.25,1.4,'#8a6a4a',2.4,.45,4.4);   // 다리 · 선착장 (앞쪽 길과 이어짐)
     txtPlane(g,'독도',1.8,.6,'#ffffff','#1f4ea3',1.6,2.95,1.01);return g;}});
 
-// 한 마을에 하나만 · 문화재 둘레 만족도 (문화)
+// 한 마을에 하나만 · 국가유산 둘레 만족도 (문화)
 const _check0=check;check=function(k,i0,j0,rot,skip){const r=_check0(k,i0,j0,rot,skip);if(!r.bad&&B[k].unique&&built.some(o=>o.k===k&&o!==skip&&!o.dead))r.bad='한 마을에 하나만 지을 수 있어요';return r;};
 
 // 공장 소음 : 가까운 집은 만족도가 내려감 (공단은 집과 떨어뜨려 짓기)
@@ -87,7 +87,7 @@ function applyTier(o){if(!B[o.k].pop)return;const t=o.hap>=82?2:o.hap>=66?1:0;if
   if(o.chunked)markChunk(o);}
 
 // ════════════════════════════════════════════════════════════════
-//  3. 승격 과제 : 인구만이 아니라 과제를 다 하고 · 도청에서 도지사가 「승격 승인」을 눌러야 오름
+//  3. 승격 과제 : 인구만이 아니라 과제를 다 하고 · 도청에서 마을지킴이가 「승격 승인」을 눌러야 오름
 // ════════════════════════════════════════════════════════════════
 const has=(k,n=1)=>built.filter(o=>(Array.isArray(k)?k.includes(o.k):o.k===k)&&o.road&&o.t>=1).length>=n;
 function roadStat(){const L=Object.values(RR).filter(R=>R.path&&R.path.length);const named=L.filter(R=>R.name).length;let tot=0,ad=0;
@@ -104,7 +104,7 @@ let LV_READY=false;
 updateLevel=function(){const nx=TOWN_LV+1,L=LEVELS[TOWN_LV],e=document.getElementById('sLv');let h=`${L.ic} <b>${L.n}</b>`;LV_READY=false;
   if(LEVELS[nx]){const T=tasksFor(nx),done=T.filter(x=>x.ok).length;LV_READY=done===T.length;h+=LV_READY?` <small class="go">📣 ${LEVELS[nx].n} 승격 준비 완료!</small>`:` <small>${LEVELS[nx].n} 과제 ${done}/${T.length}</small>`;}
   if(e){e.innerHTML=h;e.style.cursor='pointer';e.onclick=()=>showInfo({gov:1});}};
-function approve(){if(!LV_READY)return;const old=TOWN_LV;TOWN_LV++;levelUp(old,TOWN_LV);fireworks();updateLevel();if(openCat){const c=openCat;openCat=null;openStrip(c);}save();showInfo({gov:1});}
+function approve(){if(!LV_READY)return;const old=TOWN_LV;TOWN_LV++;levelUp(old,TOWN_LV);news(`마을지킴이가 ${LEVELS[TOWN_LV].n} 승격을 승인했어요!`,'📣');fireworks();updateLevel();if(openCat){const c=openCat;openCat=null;openStrip(c);}save();showInfo({gov:1});}
 
 // 불꽃놀이 (밤) · 꽃가루 (낮) : 도청 위에서
 const FW=[];const fwG=new THREE.BufferGeometry(),FWN=1600,fwA=new Float32Array(FWN*3),fwC=new Float32Array(FWN*3);fwG.setAttribute('position',new THREE.BufferAttribute(fwA,3));fwG.setAttribute('color',new THREE.BufferAttribute(fwC,3));
@@ -117,7 +117,7 @@ function fwTick(dt){if(fwT<=0)return;fwT-=dt;if(fwT<=0){fwP.visible=false;return
   fwG.attributes.position.needsUpdate=fwG.attributes.color.needsUpdate=true;}
 
 // ════════════════════════════════════════════════════════════════
-//  4. 도정 현황판 : 도청을 누르면 한 장으로 (주인공은 도지사)
+//  4. 신도시 현황판 : 도청을 누르면 한 장으로 (주인공은 마을지킴이)
 // ════════════════════════════════════════════════════════════════
 function govHTML(){const rs=roadStat(),nx=TOWN_LV+1,T=LEVELS[nx]?tasksFor(nx):[];let vac=0;for(const w of WORKS)vac+=B[w.k].job-w.staff.length;
   const seek=RES.filter(r=>r.kind==='work'&&!r.work).length,homes=built.filter(o=>B[o.k].pop),empty=homes.filter(o=>!o.people||!o.people.length).length,multi=homes.filter(o=>MULTI[o.k]&&o.people);
@@ -128,26 +128,26 @@ function govHTML(){const rs=roadStat(),nx=TOWN_LV+1,T=LEVELS[nx]?tasksFor(nx):[]
   h+=`<h4>살림</h4>`+row('일자리',`${JOB.toLocaleString()} (빈자리 ${vac})`)+row('일 찾는 사람',`${seek}명`)+row('빈집',`${empty}채`)+row('아파트·빌라 입주율',`${occ}%`)+row('오늘 차',`${carN>0?carN:0}대 다니는 중`);
   h+=`<h4>도로명주소</h4>`+row('길',`${rs.roads}개 (이름 붙은 길 ${rs.named}개)`)+row('주소 붙은 건물',`${rs.ad} / ${rs.tot} (${rs.pct}%)`);
   h+=`<h4>주민 바람 순위</h4>`+(top.length?top.map(([w,n],q)=>row(`${q+1}. ${w}`,`${n}명`)).join(''):'<div class="row"><span>바라는 게 별로 없어요 😊</span></div>');
-  h+=`<h4>시설</h4>`+row('교육',`어린이집·유치원 ${cnt(['daycare','kinder'])} · 초 ${cnt(['elem'])} · 중 ${cnt(['middle'])} · 고 ${cnt(['high'])}`)+row('의료·안전',`보건소 ${cnt(['clinic'])} · 병원 ${cnt(['hospital'])} · 경찰 ${cnt(['police'])} · 소방 ${cnt(['fire'])}`)+row('공단·업무',`${cnt(['factoryS','factoryL','factoryX','warehouse','office','hq','tower'])}곳`)+row('문화재',built.filter(o=>B[o.k].land).map(o=>B[o.k].n).join(', ')||'아직 없어요');
+  h+=`<h4>시설</h4>`+row('교육',`어린이집·유치원 ${cnt(['daycare','kinder'])} · 초 ${cnt(['elem'])} · 중 ${cnt(['middle'])} · 고 ${cnt(['high'])}`)+row('의료·안전',`보건소 ${cnt(['clinic'])} · 병원 ${cnt(['hospital'])} · 경찰 ${cnt(['police'])} · 소방 ${cnt(['fire'])}`)+row('공단·업무',`${cnt(['factoryS','factoryL','factoryX','warehouse','office','hq','tower'])}곳`)+row('국가유산',built.filter(o=>B[o.k].land).map(o=>B[o.k].n).join(', ')||'아직 없어요');
   h+=`<h4>오늘 다른 도시로 나간 주민</h4>`+(outN?out.map(([w,n])=>row(w.replace(' 다른 도시로',''),`${n}명`)).join(''):'<div class="row"><span>없어요 · 마을 안에서 다 해결해요</span></div>');
   return h;}
-function govShow(){iT.textContent='🏛 도정 현황판';iB.innerHTML=govHTML();info.classList.add('wide');
-  const rs=roadStat();iA.innerHTML=(LV_READY?`<button id="gOk" class="on">📣 ${LEVELS[TOWN_LV+1].n} 승격 승인</button>`:'')+(rs.unnamed.length?`<button id="gRd">🏷 이름 없는 길 보기 (${rs.unnamed.length})</button>`:'')+`<button id="gEm">🏚 빈집 보기</button><button id="gSad">😟 불만 많은 동네</button>`;
+function govShow(){iT.textContent='🏛 신도시 현황판';iB.innerHTML=govHTML();info.classList.add('wide');
+  const rs=roadStat();iA.innerHTML=(LV_READY?`<button id="gOk" class="on">📣 ${LEVELS[TOWN_LV+1].n} 승격 승인</button>`:'')+(rs.unnamed.length?`<button id="gRd">🏷 이름 없는 길 보기 (${rs.unnamed.length})</button>`:'')+`<button id="gEm">🏚 빈집 보기</button><button id="gSad">😟 만족도 낮은 곳</button>`;
   const ok=document.getElementById('gOk');if(ok)ok.onclick=approve;
   const rd=document.getElementById('gRd');if(rd)rd.onclick=()=>{const R=rs.unnamed[(govI++)%rs.unnamed.length],p=R.path[Math.floor(R.path.length/2)];info.classList.remove('wide');showInfo({roadId:R.id});lookAtPos(cx(p[0]),groundAt(cx(p[0]),cz(p[1])),cz(p[1]));};
   document.getElementById('gEm').onclick=()=>{const L=built.filter(o=>B[o.k].pop&&(!o.people||!o.people.length));if(!L.length)return toast('빈집이 없어요!');const o=L[(govI++)%L.length];info.classList.remove('wide');showInfo(o);lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);};
   document.getElementById('gSad').onclick=()=>{const L=built.filter(o=>B[o.k].pop&&o.hap!=null).sort((a,b)=>a.hap-b.hap);if(!L.length)return;const o=L[(govI++)%Math.min(5,L.length)];info.classList.remove('wide');showInfo(o);lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);};}
 let govI=0;
 function govHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray.setFromCamera(ndc,camera);return ray.intersectObjects([dc,pad],true).length>0;}
-function govInit(){labD.style.pointerEvents='auto';labD.style.cursor='pointer';labD.title='도정 현황판';labD.onclick=()=>{stopAll();showInfo({gov:1});};}
+function govInit(){labD.style.pointerEvents='auto';labD.style.cursor='pointer';labD.title='신도시 현황판';labD.onclick=()=>{stopAll();showInfo({gov:1});};}
 
 // ════════════════════════════════════════════════════════════════
-//  5. 관광 : 문화재가 있으면 관광버스가 바깥길로 들어와 구경하고 감 · 독도엔 괭이갈매기
+//  5. 관광 : 국가유산가 있으면 관광버스가 바깥길로 들어와 구경하고 감 · 독도엔 괭이갈매기
 // ════════════════════════════════════════════════════════════════
 function planTour(d){if(!GATES.length)return;const L=built.filter(o=>B[o.k].land&&o.door!=null);if(!L.length)return;const R=rng(hashStr('tour'+d));
   for(const o of L)for(let n=0;n<3;n++){const G=GATES[Math.floor(R()*GATES.length)],L=roadDist(G,o);if(L>=1e9)continue;const dur=Math.max(6,Math.min(200,L/3)),t=9*60+R()*6*60;if(t+dur*2+60>1439)continue;
     const mk=(t0,a,b)=>({t:t0,dur,kind:'관광버스',col:'#7a6ad9',from:a,to:b,get p(){return this._p||(this._p=polyFor(this.from,this.to));}});SVC.push(mk(t,G,o),mk(t+dur+60,o,G));}}
-SVCTXT['관광버스']=['🚌','문화재를 보러 온 관광객이 탔어요'];
+SVCTXT['관광버스']=['🚌','국가유산를 보러 온 관광객이 탔어요'];
 const _planSvc0=planSvc;planSvc=function(d){_planSvc0(d);planTour(d);};
 const GULL=12,gB=inst(new THREE.SphereGeometry(.22,8,6).scale(1,.8,1.6),'#ffffff',GULL),gW=inst(new THREE.BoxGeometry(1.4,.04,.35),'#e9ecef',GULL);
 function gullTick(now){const D=built.find(o=>o.k==='dokdo'&&o.t>=1);if(!D){gB.count=gW.count=0;return;}const t=now/1000,Mx=new THREE.Matrix4(),W=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(1,1,1);
@@ -199,7 +199,7 @@ function dokdoH(x,z){const o=built.find(q=>q.k==='dokdo'&&q.t>=1);if(!o)return u
 Object.assign(B,{pool:{cat:'fun',n:'야외 수영장',ic:'🏊',w:4,d:3,lv:1,svc:12,job:6,info:'여름(6~8월) 낮에 주민들이 수영하러 와요'},
   tv:{cat:'pub',n:'방송국',ic:'📺',w:3,d:3,lv:2,job:40,info:'소식지가 「새싹방송 뉴스」로 · 저녁마다 내일 날씨 예보'},
   hmart:{cat:'shop',n:'대형마트',ic:'🛒',w:4,d:3,lv:2,job:60,info:'큰 마트 장 보러 다른 도시로 안 나가도 돼요'}});
-Object.assign(SVC_KIND,{pool:'쉼터'});Object.assign(ROLES,{pool:[['관리인'],['안전요원',2],['매표원',1]],tv:[['방송국장'],['기자',2],['아나운서',1],['피디',2],['촬영 감독',1]],hmart:[['점장'],['계산원',3],['진열 직원',2],['배송 기사',1]]});
+Object.assign(SVC_KIND,{pool:'쉼터'});Object.assign(ROLES,{pool:[['관리인'],['안전요원',2],['매표 직원',1]],tv:[['방송국장'],['기자',2],['아나운서',1],['피디',2],['촬영 감독',1]],hmart:[['점장'],['계산 직원',3],['진열 직원',2],['배송 기사',1]]});
 Object.assign(MAKE,{
   pool(){const g=new THREE.Group();box(g,7.6,.4,5.6,'#d9d4c7',0,.2,0);box(g,5.8,.12,3.6,'#2b9fd8',0,.42,0);for(const z of[-.6,.6])box(g,5.6,.06,.06,'#f2c400',0,.5,z);
     for(const[x,z]of[[2.9,-2.4],[3.5,-2.4],[2.9,-1.8],[3.5,-1.8]])box(g,.08,2.2,.08,'#dddddd',x,1.3,z);box(g,.8,.1,.8,'#e65a5a',3.2,2.4,-2.1);const sl=box(g,.5,.1,2.6,'#3a9ad9',3.2,1.5,-.85);sl.rotation.x=-.62;
