@@ -3,8 +3,7 @@
 
 // ── 4. 모양 도구 ──
 const Mc={};const M=(c,o)=>{if(!o){if(!Mc[c])Mc[c]=new THREE.MeshStandardMaterial({color:c,roughness:.85});return Mc[c];}return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.85},o));};
-function box(g,w,h,d,c,x,y,z){const n=g.userData.bn=(g.userData.bn||0)+1,e=Math.min(n,30)*.0004;   // 0.8.1 : 크기는 그대로 · 높이만 아주 살짝 (간판·창문이 벽에 묻히던 것 고침)
-  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h+e,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;}
+function box(g,w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;}
 function roof(g,w,d,h,x,y,z,c='#3d434c'){const gg=new THREE.ConeGeometry(1,1,4,1);gg.rotateY(Math.PI/4);const m=new THREE.Mesh(gg,M(c));m.scale.set(w*.72,h,d*.72);m.position.set(x,y+h/2,z);m.castShadow=true;g.add(m);return m;}
 function sph(g,r,c,x,y,z,sx=1,sy=1,sz=1){const m=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),M(c));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;g.add(m);return m;}
 function cyl(g,r1,r2,h,c,x,y,z,s=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,s),M(c));m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;}
@@ -13,7 +12,7 @@ const TXC={};   // 같은 글씨판 그림은 한 번만 만들어 같이 씀
 function txtPlane(g,t,w,h,bg,fg,x,y,z,ry=0){const tk=[t,w,h,bg,fg].join('|');if(TXC[tk]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}const cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);const c=cv.getContext('2d');
   c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);c.fillStyle=fg;c.font=`bold ${Math.round(cv.height*.55)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,cv.height/2+2);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}
-const winM=new THREE.MeshStandardMaterial({color:'#7fa6c9',roughness:.3,emissive:'#000000'});winM.userData.win=1;   // 밤에 창문 불
+const winM=new THREE.MeshStandardMaterial({color:'#7fa6c9',roughness:.3,emissive:'#000000'});   // 밤에 창문 불
 function wins(g,w,h,d,y0,floors,fh){for(let f=0;f<floors;f++){const m=new THREE.Mesh(new THREE.BoxGeometry(w*.86,fh*.42,d+.04),winM);m.position.set(0,y0+f*fh+fh*.5,0);g.add(m);}}
 
 // 표지판 그림
@@ -23,17 +22,11 @@ function signCanvas(k){const cv=document.createElement('canvas');cv.width=cv.hei
   if(k==='jijeom'){g.fillStyle='#f2c400';g.fillRect(10,10,108,108);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(13,13,102,102);g.fillStyle='#111';g.font='bold 19px sans-serif';g.fillText('다마',64,56);g.fillText('1234 5678',64,84);}
   return cv;}
 const SIGN={juso:signCanvas('juso'),myeong:signCanvas('myeong'),jijeom:signCanvas('jijeom')};
-// 0.9 도로명판 (주소정보시설규칙 별표 2) : 한 방향용 = 가는 쪽 한쪽 끝이 뾰족 · 시작 번호와 끝 번호 / 양방향용 = 양쪽 끝이 뾰족 · 왼쪽 직전 번호 · 오른쪽 직후 번호
-//   kind 'R' (오른쪽 한 방향) · 'L' (왼쪽 한 방향) · 'B' (양방향) · a,b = 번호
-const RSC={};function roadSignTex(name,kind,a,b){const k=[name,kind,a,b].join('|');if(RSC[k])return RSC[k];const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
-  const L=kind==='L'||kind==='B',R=kind==='R'||kind==='B',sh=(o)=>{g.beginPath();g.moveTo(L?4+o:26+o,64);if(L){g.quadraticCurveTo(14+o,22+o,48+o,8+o);}else{g.lineTo(26+o,22+o);g.quadraticCurveTo(26+o,8+o,40+o,8+o);}
-    g.lineTo(R?464-o:472-o,8+o);if(R)g.quadraticCurveTo(498-o,22+o,508-o,64);else{g.quadraticCurveTo(486-o,8+o,486-o,22+o);g.lineTo(486-o,64);}
-    if(R)g.quadraticCurveTo(498-o,106-o,464-o,120-o);else{g.lineTo(486-o,106-o);g.quadraticCurveTo(486-o,120-o,472-o,120-o);}g.lineTo(L?48+o:40+o,120-o);if(L)g.quadraticCurveTo(14+o,106-o,4+o,64);else{g.quadraticCurveTo(26+o,120-o,26+o,106-o);g.lineTo(26+o,64);}g.closePath();};
-  g.fillStyle='#1f4ea3';sh(0);g.fill();g.strokeStyle='#fff';g.lineWidth=4;sh(9);g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
-  if(kind==='B'){let fs=58;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>270&&fs>22){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,256,66);g.font='bold 34px sans-serif';g.fillText(String(a),70,66);g.fillText(String(b),442,66);}
-  else{let fs=56;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>280&&fs>22){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,R?205:307,66);
-    g.font='bold 30px sans-serif';g.fillText(R?`${a}→${b}`:`${b}←${a}`,R?410:102,68);}
-  return RSC[k]=new THREE.CanvasTexture(cv);}
+function roadSignTex(name,sub){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
+  g.fillStyle='#1f4ea3';g.beginPath();g.moveTo(4,64);g.lineTo(44,8);g.lineTo(468,8);g.lineTo(508,64);g.lineTo(468,120);g.lineTo(44,120);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=5;g.stroke();
+  g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';let fs=62;g.font=`bold ${fs}px sans-serif`;const mx=sub?300:400,cx0=sub?205:256;while(g.measureText(name).width>mx&&fs>24){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,cx0,68);
+  if(sub){g.font='bold 40px sans-serif';g.fillText(sub,420,70);g.fillRect(372,30,3,68);}
+  return new THREE.CanvasTexture(cv);}
 
 // ── 5. 꼬마 캐릭터 (임시 모양) ──
 function makeKid(k){
@@ -121,7 +114,6 @@ const sCam=new THREE.PerspectiveCamera(30,1,.1,100);sCam.position.set(2.2,3.6,9.
 const cards=document.getElementById('cards');
 for(const k in CH){const m=getModel(k);m.rotation.y=-.35;sScene.add(m);shot.render(sScene,sCam);const url=shot.domElement.toDataURL();sScene.remove(m);
   const c=document.createElement('div');c.className='card';c.innerHTML=`<img src="${url}" alt=""><b>${CH[k].name}</b><span>${CH[k].desc}</span>`;c.onclick=()=>choose(k);cards.appendChild(c);}
-try{shot.dispose();shot.forceContextLoss();}catch(e){}   // 0.7.1 : 캐릭터 사진 다 찍으면 두 번째 그래픽 창 닫기 (화면 깨짐 줄이기)
 let hero=null,follow=true;const bFollow=document.getElementById('bFollow');
 function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.y:Math.PI;if(hero)scene.remove(hero);
   hero=getModel(k);scene.add(hero);if(p)hero.position.copy(p);else hero.position.set(dX+12,0,dZ+64);
@@ -129,7 +121,7 @@ function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.
   toast(`${CH[k].name}와(과) 함께 꾸며요!`);try{localStorage.setItem('grow_hero',k);}catch(e){}follow=true;bFollow.classList.add('on');}
 document.getElementById('bWant').onclick=()=>{if(sel&&sel.wants){closeInfo();return;}stopAll();showInfo({wants:1});};
 document.getElementById('bWho').onclick=()=>document.getElementById('pick').style.display='flex';
-let tT;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),2000);}   // 0.9.2 : 켜고 끌 때 상자를 없애지 않음 (엣지에서 흰 조각이 남던 것)
+let tT;function toast(t){const e=document.getElementById('toast');e.textContent=t;e.style.display='block';clearTimeout(tT);tT=setTimeout(()=>e.style.display='none',2000);}
 
 // ── 6-2. 새 시설 모양 (0.4 · 임시 · 앞쪽 = +z) ──
 function carAt(g,x,z,ry,c){const k=new THREE.Group();box(k,.9,.45,1.7,c,0,.35,0);box(k,.8,.35,.9,'#cfe3f2',0,.75,-.1);

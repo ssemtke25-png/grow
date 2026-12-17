@@ -43,7 +43,7 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixe
 const scene=new THREE.Scene();const SKY_D=new THREE.Color('#cfe3f2'),SKY_N=new THREE.Color('#1c2742');scene.background=SKY_D.clone();scene.fog=new THREE.Fog('#cfe3f2',700,2600);
 const camera=new THREE.PerspectiveCamera(45,1,.5,6000);const SKY_NIGHT=new THREE.Color('#24345c');
 const hemi=new THREE.HemisphereLight('#ffffff','#7a8a60',.5),amb=new THREE.AmbientLight('#ffffff',.12);scene.add(hemi,amb);
-const sun=new THREE.DirectionalLight('#fff6e0',.75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;   // 0.7 : 그림자 얼룩(깨진 타일) 막기
+const sun=new THREE.DirectionalLight('#fff6e0',.75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:700});scene.add(sun,sun.target);
 const moonL=new THREE.DirectionalLight('#a9bbff',0);scene.add(moonL,moonL.target);   // 달빛 (그림자 없음)
 const moonTex=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d'),gr=g.createRadialGradient(64,64,18,64,64,64);
