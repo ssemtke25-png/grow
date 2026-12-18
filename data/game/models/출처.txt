@@ -10,3 +10,9 @@ MIT 라이선스는 고쳐 써도 되고, 저작권 문구(LICENSE.md)만 함께
 kr_kit.json (1.0.6) : Kenney City Kit (Suburban) 2.0 · Car Kit (https://kenney.nl) · CC0 (자유 이용, 출처 표시 의무 없음)
   단독주택 6가지(building-type-a·e·f·h·o·p)와 자동차 7가지(sedan·suv·hatchback-sports·van·taxi·delivery·truck)를 골라
   우리 색(지붕·벽·차체)으로 다시 칠할 수 있게 한 파일에 줄여 담음 (바퀴는 게임에서 다시 만듦). 만드는 도구 : 내 컴퓨터 kitbake/bake.py
+
+kr_kit.json (1.0.7 더함) · kr_people.jpg :
+  주민 캐릭터 : Kenney, Blocky Characters 2.0 (https://kenney.nl) · CC0 — 11명 옷을 한 장(kr_people.jpg)에 모음 (로봇·좀비·해적·닌자·시험 인형·휠체어는 뺌)
+  나무·소나무·덤불·바위·풀 : Kay Lousberg, KayKit Forest Nature Pack 1.0 (www.kaylousberg.com) · CC0
+  벤치·소화전 : Kay Lousberg, KayKit City Builder Bits 1.0 · CC0
+  만드는 도구 : scripts/kitbake/bake2.py (원본 zip 3개를 풀어 둔 폴더 필요)

@@ -221,6 +221,9 @@ for(const m of[wLeg,wBody,wHead,wHair]){for(let n=0;n<m.instanceMatrix.count;n++
 const mark=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,4),new THREE.MeshBasicMaterial({color:'#f2c400',depthTest:false}));mark.rotation.x=Math.PI;mark.scale.setScalar(.55);mark.renderOrder=10;mark.visible=false;scene.add(mark);
 const drawn=[],_m=new THREE.Matrix4(),_r=new THREE.Matrix4(),_p=new THREE.Matrix4(),_q=new THREE.Quaternion(),_s=new THREE.Vector3(),_v=new THREE.Vector3(),_c=new THREE.Color(),UP=new THREE.Vector3(0,1,0);
 function part(mesh,n,lx,ly,lz,rx){_p.makeRotationX(rx||0);_p.setPosition(lx,ly,lz);_m.multiplyMatrices(_r,_p);mesh.setMatrixAt(n,_m);}
+// 주민 한 명 그리기 (다리 흔들기 sw) · 1.0.7 : 67_kit.js 가 Kenney 캐릭터로 바꿔 끼움
+function wPose(nd,r,sw){part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
+  wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));}
 let walkN=-1;
 const QUE=new Map();let lastMd=-1,PRE=[],preI=0,preDay=-1;
 function carStop(q){const cur=SIGCELL.get(key(...cellOf(q.x,q.z)));for(let n=0;n<7;n++){const L=1.3+n*2.5,S=SIGCELL.get(key(...cellOf(q.x+q.dx*L,q.z+q.dz*L)));if(!S)continue;if(cur===S)return false;
@@ -237,8 +240,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
       y=surfY(x,z),sw=Math.sin(dist*5)*.6;
     _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
-    part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0,-sw);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
-    wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
+    wPose(nd,r,sw);
     if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[Math.floor(r.R*UMB.length)]));}   // 비 오면 알록달록 우산
     if(r.dog&&dist>1&&dist<p.len-1){const x2=x-dx*.75+dz*.3,z2=z-dz*.75-dx*.3;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(dx,dz),dist);}
     drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
@@ -246,8 +248,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
   const tS=now/1000;for(const r of SW){if(nd>=MAXW-1)break;const o=r.home&&stateOf(r,md).place;const W=o&&o.m.userData.water;if(!W)continue;const hh=(hashStr(r.id+'sw')>>>0)/4294967296,hz=(hashStr(r.id+'sz')>>>0)/4294967296;
     const lx=W[0][0]+.3+hh*(W[0][1]-W[0][0]-.6)+Math.sin(tS*.4+hh*9)*.5,lz=W[1][0]+.3+hz*(W[1][1]-W[1][0]-.6)+Math.cos(tS*.35+hz*9)*.3;_v.set(lx,W[2],lz);o.m.localToWorld(_v);
     if((_v.x-VC.x)**2+(_v.z-VC.z)**2>VR2)continue;_q.setFromEuler(new THREE.Euler(Math.PI/2,tS*.3+hh*6,0,'YXZ'));_r.compose(_v.setY(_v.y-.15),_q,_s.setScalar(r.sc));const kk=Math.sin(tS*9+hh*20)*.5;
-    part(wLeg,nd*2,-.12,.55,0,kk);part(wLeg,nd*2+1,.12,.55,0,-kk);part(wBody,nd,0,.55,0);part(wHead,nd,0,1.58,0);part(wHair,nd,0,1.62,-.03,-.25);
-    wLeg.setColorAt(nd*2,_c.set(r.c[1]));wLeg.setColorAt(nd*2+1,_c);wBody.setColorAt(nd,_c.set(r.c[0]));wHair.setColorAt(nd,_c.set(r.c[2]));wHead.setColorAt(nd,_c.set('#ffffff'));
+    wPose(nd,r,kk);
     if(wet){part(wUmb,nd,0,-50,0);part(wStick,nd,0,-50,0);}drawn.push({r,x:_v.x,y:_v.y,z:_v.z});nd++;}
   if(svcDay!==day)planSvc(day);for(const T of SVC){if(md<T.t||md>=T.t+T.dur||nc>=CMAX)continue;nc=carDraw(T,(md-T.t)/T.dur,T.col,{svc:T},nc,dG);}   // 일하는 차 · 지나가는 차
   {const lim=performance.now()+3;if(preDay!==day){preDay=day;PRE=[];for(const r of RES)for(const T of r.trips||[])if(T.car&&T.a)PRE.push(T);for(const T of SVC)PRE.push(T);PRE.sort((a,b)=>a.t-b.t);preI=0;}   // 0.8.1 : 곧 출발할 차의 길을 남는 시간에 미리 계산 (차가 갑자기 나타나거나 사라지던 것)
