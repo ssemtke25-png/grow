@@ -98,8 +98,8 @@ if(KIT_ON&&KIT.prop)for(const pk in KIT.prop){const G=kitGeo(kitDec(KIT.prop[pk]
 function natAt(g,grp,v,x,z,H,ry=0){const L=KN[grp];if(!L||!L.length)return null;const K=L[(v>>>0)%L.length],m=new THREE.Mesh(K.G,VCM);m.scale.setScalar(H/K.h);m.position.set(x,0,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;g.add(m);return m;}
 const natH=(x,z,s,t)=>hashStr(t+x.toFixed(2)+','+z.toFixed(2)+','+s)>>>0;
 if(KN.round&&KN.pine){
-  // 나무 그리는 곳(공원·숲·대로 가운데·회전교차로)은 모두 treeAt 을 씀 → 바꿔 끼움 · 같은 자리는 늘 같은 나무 (길 고칠 때 나무가 바뀌지 않게)
-  treeAt=function(g,x,z,s=1,c='#3f8f3f'){const pine=c==='#357d3a',v=natH(x,z,s,'t');natAt(g,pine?'pine':'round',v,x,z,(pine?3.1:2.6)*s,(v%628)/100);};
+  // 나무 그리는 곳(공원·숲·대로 가운데·회전교차로)은 모두 treeAt 을 씀 → 바꿔 끼움 · 같은 자리는 늘 같은 나무 (길 고칠 때 나무가 바뀌지 않게) · 길 가운데 나무는 길마다 한 종류
+  treeAt=function(g,x,z,s=1,c='#3f8f3f',seed){const pine=c==='#357d3a',v=seed!=null?hashStr('rt'+seed)>>>0:natH(x,z,s,'t');natAt(g,pine?'pine':'round',v,x,z,(pine?3.1:2.6)*s,(v%628)/100);};
   const fill=(g,grp,H,h)=>{for(const c of g.children.slice())g.remove(c);natAt(g,grp,h,0,0,H,(h%628)/100);};
   MAKE.tree=function(){const g=new THREE.Group();g.userData.kitN=['round',3];fill(g,'round',3,0);return g;};
   MAKE.pine=function(){const g=new THREE.Group();g.userData.kitN=['pine',3.6];fill(g,'pine',3.6,0);return g;};

@@ -54,13 +54,13 @@ function rebuildRoads(){islandCells();
     const mouth=(s,sd)=>{const p=pts[s],q=pts[Math.min(pts.length-1,s+1)],o=pts[Math.max(0,s-1)];let tx=q[0]-o[0],tz=q[1]-o[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
         for(const e of[.6,1.4]){const h=sd*(hw+e),c=roads.get(key(...cellOf(p[0]-tz*h,p[1]+tx*h)));if(c&&c.id!==R.id&&!c.tn&&!ISL.has(key(...cellOf(p[0]-tz*h,p[1]+tx*h))))return true;}return false;};   // 1.0.3 : 다른 길이 들어오는 입구
     ribbon(pts,hw,ROADCOL[R.type]||ROADCOL.street,.02,ok,true);band(pts,hw-SIDEW,hw,SIDECOL,.07,s=>ok(s)&&!mouth(s,1));if(!cvv.ring)band(pts,-hw,-hw+SIDEW,SIDECOL,.07,s=>ok(s)&&!mouth(s,-1));
-    if(R.type==='blvd'){ribbon(pts,.35,[.44,.64,.35],.3,ok,false);for(let s=6;s<pts.length;s+=12)if(ok(s)){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f');t.userData.med=1;t.position.set(pts[s][0],roadY(...cellOf(pts[s][0],pts[s][1]),pts[s][0],pts[s][1])+.3,pts[s][1]);deco.add(t);}}
+    if(R.type==='blvd'){ribbon(pts,.35,[.44,.64,.35],.3,ok,false);for(let s=6;s<pts.length;s+=12)if(ok(s)){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f',R.id);t.userData.med=1;t.position.set(pts[s][0],roadY(...cellOf(pts[s][0],pts[s][1]),pts[s][0],pts[s][1])+.3,pts[s][1]);deco.add(t);}}
     if(cvv.ring){const[x,z,r]=cvv.ring,isl=new THREE.Mesh(new THREE.CylinderGeometry(r-hw-.15,r-hw,.35,32),M('#6fa35a'));isl.position.set(x,groundAt(x,z)+.18,z);isl.receiveShadow=true;deco.add(isl);
-      const t=new THREE.Group();treeAt(t,0,0,1.3,'#3f8f3f');t.userData.med=1;t.position.set(x,groundAt(x,z)+.35,z);deco.add(t);}}
+      const t=new THREE.Group();treeAt(t,0,0,1.3,'#3f8f3f',R.id);t.userData.med=1;t.position.set(x,groundAt(x,z)+.35,z);deco.add(t);}}
   for(const id in RR){const R=RR[id];if(R.type!=='blvd'||!R.path)continue;
     R.path.forEach(([i,j],n)=>{const r0=roads.get(key(i,j));if(!r0||r0.tn||r0.cv)return;const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
       const y=Math.max(roadY(i,j,x,z),groundAt(x,z)+.14);const md=new THREE.Mesh(new THREE.BoxGeometry(h?CS:.7,.3,h?.7:CS),M('#6fa35a'));md.position.set(x,y+.15,z);deco.add(md);
-      if(n%3===0){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f');t.position.set(x,y+.3,z);deco.add(t);}});}
+      if(n%3===0){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f',R.id);t.position.set(x,y+.3,z);deco.add(t);}});}
   // 도로명판 : 길 시작·끝 칸 안 가장자리에 세움 (건물과 안 겹침) · 시작 「1→」 · 끝 「←끝번호」
   for(const id in RR){const R=RR[id],RG=CV(R).find(c=>c.ring);if(!R.name||!RG)continue;const pts=curvePts(RG),hw=R.w*CS/2,L=R.path.length-1;   // 곡선길 명판 : 시작·끝 가장자리
     for(const end of[0]){const s=end?pts.length-1:0,p=pts[s],q=pts[end?s-1:1];let tx=(q[0]-p[0])*(end?-1:1),tz=(q[1]-p[1])*(end?-1:1);const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
@@ -318,8 +318,8 @@ function freeStroke(raw,w){if(raw.length<2)return null;let p=raw.slice();for(let
 // 0.7 : 길 장식(화단·나무·다리 기둥·난간·터널 입구)을 한 덩어리로 합쳐 그리기 횟수를 줄임
 function bakeDeco(deco){deco.updateMatrixWorld(true);const L=[],drop=[];
   deco.traverse(m=>{if(!m.isMesh)return;const mt=m.material;if(Array.isArray(mt)||!mt.isMeshStandardMaterial||mt.map||mt.transparent||mt===roadMatA||mt===roadMatB)return;
-    let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);for(const a of Object.keys(g.attributes))if(a!=='position'&&a!=='normal')g.deleteAttribute(a);
-    const n=g.attributes.position.count,ca=new Float32Array(n*3),c=mt.color;for(let q=0;q<n;q++){ca[q*3]=c.r;ca[q*3+1]=c.g;ca[q*3+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(ca,3));L.push(g);drop.push(m);});
+    let g=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();g.applyMatrix4(m.matrixWorld);const vc=mt.vertexColors&&g.attributes.color;for(const a of Object.keys(g.attributes))if(a!=='position'&&a!=='normal'&&!(vc&&a==='color'))g.deleteAttribute(a);   // 1.0.7 : 색칠된 모형(KayKit 나무)은 제 색 그대로 (흰 나무로 나오던 것)
+    if(!vc){const n=g.attributes.position.count,ca=new Float32Array(n*3),c=mt.color;for(let q=0;q<n;q++){ca[q*3]=c.r;ca[q*3+1]=c.g;ca[q*3+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(ca,3));}L.push(g);drop.push(m);});
   if(!L.length)return;let n=0;for(const g of L)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let at=0;
   for(const g of L){P.set(g.attributes.position.array,at*3);N.set(g.attributes.normal.array,at*3);C.set(g.attributes.color.array,at*3);at+=g.attributes.position.count;g.dispose();}
   for(const m of drop)m.parent.remove(m);const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));out.setAttribute('color',new THREE.BufferAttribute(C,3));
