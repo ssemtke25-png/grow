@@ -154,3 +154,28 @@ function skDeEmojiAll(root){const w=document.createTreeWalker(root,NodeFilter.SH
 {const t=document.getElementById('tut');if(t)skObs(t,()=>skDeEmojiAll(t));const s=document.getElementById('start');if(s)skDeEmojiAll(s);}
 {const S=document.getElementById('start');if(S){for(const[v,ic]of[['small','home'],['empty','farm'],['demo','town']]){const i=S.querySelector(`button[data-v="${v}"] i`);if(i)i.innerHTML=skIcon(ic);}
   const st=document.createElement('style');st.textContent='#start button i svg.ic{width:46px;height:46px}#start p svg.ic{width:18px;height:18px}';document.head.appendChild(st);}}
+// ════════════════════════════════════════════════════════════════
+// 1.0.4 편한 화면 (멀미 줄이기)
+//   단청 줄무늬 → 얇은 단색 선 · 나무결 줄 없애고 은은한 나무색 · 위·아래 띠 얇게·살짝 비침
+//   깜빡임·튀어 오르기·떠 있기 없앰 (고른 단추는 색만) · 미니맵은 카메라가 움직일 때만 다시 그림
+// ════════════════════════════════════════════════════════════════
+{const W='linear-gradient(180deg,#b27a44,#9c6634)',st=document.createElement('style');st.textContent=`
+#top{background:${W}!important;opacity:.97;height:52px!important;border-bottom:2px solid #6b4220!important;box-shadow:none!important}
+#skBand{top:52px!important;height:2px!important;background:#b8322a!important;opacity:.85}
+#info h3{background:${W}!important;border-bottom:3px solid #b8322a!important;border-image:none!important}
+#bar{background:rgba(156,102,52,.92)!important;border-width:3px!important;box-shadow:0 3px 0 rgba(74,46,18,.6)!important;padding:6px 12px!important}
+#bar button{transition:none!important;box-shadow:0 2px 0 #6b4220!important}
+#bar button:hover{transform:none!important;background:#fff8e2!important}#bar button.on,#bar button.on:hover{background:#6fb34a!important}#top .stat b{text-align:left!important}
+#bar button.on{transform:none!important}
+#bar button.hint{animation:none!important;box-shadow:0 0 0 3px #f2c400!important}
+#tools button{background:${W}!important;box-shadow:0 2px 0 #4a2e12!important}
+#lvup{background:${W}!important}
+#top button,#info .act button,#info .bd button,#mode button{box-shadow:0 2px 0 rgba(107,66,32,.8)!important}
+#speed button.on{box-shadow:0 2px 0 #7d1d17!important}
+#strip,#info,#news,#tut,#skRci{box-shadow:0 2px 0 rgba(107,66,32,.6)!important}
+#info{top:68px!important}#toast,#mode,#tut{top:68px!important}
+#news{border-left-width:5px!important}
+#skMini{box-shadow:0 0 0 4px #6b4220!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;document.head.appendChild(st);}
+// 미니맵 : 카메라·주인공이 움직였거나 5초가 지났을 때만
+{let last='',lastT=0;skMiniDraw=(f=>function(){const k=[controls.target.x|0,controls.target.z|0,hero?hero.position.x|0:0,hero?hero.position.z|0:0,camera.position.x|0,camera.position.z|0].join(',');const now=performance.now();if(k===last&&now-lastT<5000)return;last=k;lastT=now;f();})(skMiniDraw);}
