@@ -22,7 +22,7 @@ button{font-family:inherit}
 #top .stat svg.ic{width:24px;height:24px}#clock svg.ic{width:24px;height:24px}#clock b{font-size:17px;color:#fff}#clock small{color:#f3dfae}
 #sLv b{font-size:24px!important}
 /* 숫자가 바뀌어도 띠가 흔들리지 않게 : 칸 너비 고정 */
-#top .stat b{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}#sPop,#sJob{min-width:3.3em}#sWalk{min-width:2.4em}#sHap{min-width:1.6em}
+#top .stat b{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}#sPop,#sJob{min-width:2.9em}#sWalk{min-width:2.4em}#sHap{min-width:1.6em}
 #sVac{display:inline-block;min-width:8.5em;white-space:nowrap}#sBus{min-width:6.2em}#sCar{min-width:5.6em}#sLv{min-width:5.4em}
 #clock{min-width:17.5em;justify-content:flex-start}@media (max-width:1350px){#clock{min-width:8.5em}}
 #top button{border:0;border-radius:20px;background:#fff1cf;color:#6b4220;box-shadow:0 3px 0 #6b4220;padding:6px 13px;display:flex;align-items:center;gap:6px;font-size:14px;--ia:#e9a23b;--ik:#4a2e12}
@@ -179,3 +179,22 @@ function skDeEmojiAll(root){const w=document.createTreeWalker(root,NodeFilter.SH
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}`;document.head.appendChild(st);}
 // 미니맵 : 카메라·주인공이 움직였거나 5초가 지났을 때만
 {let last='',lastT=0;skMiniDraw=(f=>function(){const k=[controls.target.x|0,controls.target.z|0,hero?hero.position.x|0:0,hero?hero.position.z|0:0,camera.position.x|0,camera.position.z|0].join(',');const now=performance.now();if(k===last&&now-lastT<5000)return;last=k;lastT=now;f();})(skMiniDraw);}
+// ════════════════════════════════════════════════════════════════
+// 1.0.5 : 자주 바뀌는 숫자(거리 사람·버스·차)는 위 띠에서 빼고 신도시 현황판에만
+//   위 띠는 연한 나무색(글자는 진한 갈색) · 아래 메뉴는 반투명 · 오른쪽 아래 단추도 연하게
+// ════════════════════════════════════════════════════════════════
+{const LW='linear-gradient(180deg,#f6e6c6,#ead2a6)',st=document.createElement('style');st.textContent=`
+#top .stat:has(#sWalk),#sBus,#sCar{display:none!important}
+#top{background:${LW}!important;color:#4a2e12!important;border-bottom:1px solid #c9a46a!important;--ia:#e9a23b;--ib:#6fb34a;--ik:#4a2e12;--iw:#fff6dd}
+#top .stat,#clock{color:#6b4a2a!important}#top .stat b,#clock b{color:#4a2e12!important;text-shadow:none!important}#top .stat small,#clock small{color:#8b6a45!important}
+#top button{background:#fffaf0!important;border:1px solid #d2b07a!important;box-shadow:none!important}#top button.on{background:#6fb34a!important;border-color:#5a9a3a!important}
+#speed button.on{background:#b8322a!important;border-color:#9a2a22!important;box-shadow:none!important}
+#skBand{height:2px!important;opacity:.6}
+#bar{background:rgba(255,246,221,.42)!important;border:2px solid rgba(139,90,43,.45)!important;box-shadow:none!important}
+#bar button{background:rgba(255,250,240,.9)!important;box-shadow:none!important;border:1px solid rgba(139,90,43,.35)!important}
+#bar button.on,#bar button.on:hover{background:#6fb34a!important}
+#tools button{background:${LW}!important;color:#4a2e12!important;border:2px solid #c9a46a!important;box-shadow:none!important;--ik:#4a2e12}
+#tools button.on,#bDig.on{color:#fff!important}`;document.head.appendChild(st);}
+// 신도시 현황판 맨 위에 「지금 거리에」 줄
+{const _g=govShow;govShow=function(){_g();try{const w=document.getElementById('sWalk'),bu=document.getElementById('sBus'),ca=document.getElementById('sCar');const num=e=>e?(e.textContent.match(/[\d,]+/)||['0'])[0]:'0';
+  iB.insertAdjacentHTML('afterbegin',`<h4>지금 거리에</h4>${row('걷는 사람',`${num(w)}명`)}${row('버스',`${num(bu)}대`)}${row('자동차',`${num(ca)}대`)}`);}catch(e){}};}
