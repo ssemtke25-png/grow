@@ -145,7 +145,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     if(r.kind==='baby'||r.kind==='elem'||r.kind==='middle'||r.kind==='high'){const s=r.home.near[r.kind==='baby'?'daycare':r.kind][0];if(s&&(r.kind!=='baby'||r.age>=1)){r.school=s;s.pupils++;}}}
   // 기분 : 집 만족도 ± 내 사정
   let vac=0,seek=0;for(const w of WORKS)vac+=B[w.k].job-w.staff.length;
-  const vf=Math.min(1,320/Math.max(1,RES.length));
+  const vf=Math.min(1,320/Math.max(1,RES.length));const wf=Math.min(1,WSHOW/Math.max(1,RES.length));   // 1.0.6 : 사람이 많으면 화면엔 일부만 걸어 다님 (숫자는 그대로)
   for(const r of RES){let m=r.home.hap||50;const why=[],g=r.home.got||[];
     if(r.kind==='work'){if(r.work){m+=5;why.push('일이 있어 든든해요');if(roadDist(r.home,r.work)>120){m-=6;why.push('일터가 좀 멀어요');}}else{seek++;m-=12;why.push('일자리를 찾고 있어요');}}
     if(r.kind==='elem'||r.kind==='middle'||r.kind==='high'){if(r.school)why.push('학교에 걸어서 다녀요');else{m-=8;why.push('다닐 학교가 없어요');}}
@@ -160,7 +160,7 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     for(const[kd,t]of[['쉼터','🌳 공원'],['보건','🏥 보건소'],['치안','🚓 경찰서'],['소방','🚒 소방서'],['행정','🏛 행정복지센터'],['교통','🚏 버스정류장'],['문화','🎭 도서관·공연장'],['복지','🤝 사회복지관']])if(!g.includes(kd))add(t);
     const sh=r.home.near.shop[0];if(!sh||d2(r.home,sh)>(25*CS)**2)add('🏪 가까운 가게');
     r.wants=W;
-    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;r.car=(r.kind==='work'||r.kind==='care'||(r.kind==='old'&&r.age<75))&&hashStr(r.id+'car')%100<([40,50,58,66][TOWN_LV]||50);r.cc=CARC[hashStr(r.id+'cc')%CARC.length];}
+    r.mood=Math.max(0,Math.min(100,Math.round(m+(r.R-.5)*8)));r.why=why.slice(0,3);r.vis=hashStr(r.id+'v')/4294967296<vf;r.wv=hashStr(r.id+'wv')/4294967296<wf;r.car=(r.kind==='work'||r.kind==='care'||(r.kind==='old'&&r.age<75))&&hashStr(r.id+'car')%100<([40,50,58,66][TOWN_LV]||50);r.cc=CARC[hashStr(r.id+'cc')%CARC.length];}
   document.getElementById('sVac').textContent=WORKS.length||seek?`(빈자리 ${vac}${seek?` · 일 찾는 ${seek}명`:''})`:'';
   // 고른 것 다시 잇기
   if(sel&&sel.res){const nr=RES_ID.get(sel.res.id);if(nr)showInfo({res:nr});else closeInfo();}else if(sel)showInfo(sel);
@@ -169,25 +169,28 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   if(GATES.length){POP=RES.length;document.getElementById('sPop').textContent=POP.toLocaleString();if(!LOADING)updateLevel();}   // 실제로 사는 사람 수
   newHomes(homes);homeSigns(allHomes);parkCars();placeCats();svcDay=-1;lightTick(true);}
 // 하루 일정 (그날 처음 한 번 짬) : 평일 출근·등교, 주말·쉬는 사람은 나들이·산책
+let WSHOW=6000;const OUTW=new Set(['산책','나들이','놀러','들르기','잠깐 들르기','수영하러']);
 function planDay(d){planOf=d;preDay=-1;const dow=GD(d).dow,we=dow===0||dow===6,wet=dayRain(d);OUTSTAT.day=d;OUTSTAT.out={};
   for(const r of RES){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
     const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
-    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const L=roadDist(at,to);if(L>=1e9)return;const car=r.car&&L>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||R()<(wet?.8:.45));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
-      const far=to.k==='gate'||at.k==='gate',dur=Math.min(far?200:75,Math.max(3,L/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,a:at,to,why,car,get p(){return this._p||(this._p=polyFor(this.a,this.to));}});end=t+dur;at=to;};
+    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const L=roadDist(at,to);if(L>=1e9)return;const car=r.car&&L>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||(L/r.sp>12?R()<(wet?.9:.6):R()<(wet?.5:.15)));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
+      const far=to.k==='gate'||at.k==='gate',wm=L/r.sp;let bus=false;
+      if(!car&&!far&&wm>25){if(OUTW.has(why))return;bus=true;}   // 1.0.6 : 걸어서 25분 넘게 먼 곳 : 나들이는 안 가고 · 출퇴근·등하교·축제는 버스 (화면엔 안 그림)
+      const dur=bus?Math.min(60,8+L/2.5):Math.min(far?200:75,Math.max(3,L/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,a:at,to,why,car,bus,get p(){return this._p||(this._p=polyFor(this.a,this.to));}});end=t+dur;at=to;};
     const fest=dow===6?festivalSpot():null;
     const away=(t,why,stay)=>{if(!r.car)return false;const G=gateFor(h);if(!G)return false;const n0=T.length;go(t,G,why);if(T.length>n0){OUTSTAT.out[why]=(OUTSTAT.out[why]||0)+1;go(0,h,'집으로',stay);return true;}return false;};   // 0.7 : 마을에 없는 시설 → 다른 도시로
     if(r.age>=55&&R()<.08&&!we){if(nr.hosp&&nr.hosp.length)go(9*60+R()*120,nr.hosp[0],'병원 가기');else away(9*60+R()*120,'병원 가러 다른 도시로',150);go(0,h,'집으로',60);}
-    if(we&&r.age>=28&&r.age<55&&R()<(wet?.12:.3)){away(10*60+R()*60,R()<.6?'놀이공원 가러 다른 도시로':'극장 가러 다른 도시로',240);}
+    if(we&&r.age>=28&&r.age<55&&R()<(wet?.05:.12)){away(9*60+R()*240,R()<.6?'놀이공원 가러 다른 도시로':'극장 가러 다른 도시로',240);}
     if(r.age>=25&&R()<.12&&!(nr.mart&&nr.mart.length))away(14*60+R()*180,'큰 마트 장 보러 다른 도시로',90);
     const summer=[6,7,8].includes(GD(d).m)&&!wet;if(summer&&nr.pool&&nr.pool.length&&r.age>=5&&r.age<70&&R()<(we?.45:.22)){go(11*60+R()*240,nr.pool[0],'수영하러');go(0,h,'집으로',70+R()*80);}   // 여름 수영장
-    const out=(t,why)=>{if(wet&&R()<.6)return;const to=fest&&R()<.5?fest:R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,fest&&to===fest?'축제 구경':why);go(0,h,'집으로',50+R()*70);};
+    const out=(t,why)=>{if(wet&&R()<.6)return;const to=fest&&R()<.3?fest:R()<.6?one(nr.fun)||one(nr.shop):one(nr.shop)||one(nr.fun);go(t,to,fest&&to===fest?'축제 구경':why);go(0,h,'집으로',50+R()*70);};
     if(!we&&r.kind==='work'&&r.work){go(7*60+R()*100,r.work,'출근');
       if(R()<.35){go(17*60+R()*90,R()<.5?one(nr.shop):one(nr.fun),'들르기');go(0,h,'퇴근',40+R()*50);}else go(17*60+R()*150,h,'퇴근');}
     else if(!we&&(r.kind==='elem'||r.kind==='middle'||r.kind==='high')&&r.school){go(7*60+30+R()*40,r.school,'등교');const o2=({elem:13*60+40,middle:15*60+20,high:16*60+40})[r.kind]+R()*80;
       if(R()<.4&&nr.fun.length){go(o2,one(nr.fun),'놀러');go(0,h,'집으로',50+R()*60);}else go(o2,h,'하교');}
     else if(!we&&r.kind==='baby'&&r.school){go(8*60+30+R()*50,r.school,'어린이집 가기');go(16*60+R()*80,h,'집으로');}
     else if(r.age>=3){if(r.kind==='work'&&!r.work&&!we&&nr.admin.length&&R()<.4){go(9*60+30+R()*60,nr.admin[0],'일자리 알아보기');go(0,h,'집으로',40+R()*40);}
-      if(R()<.7)out(10*60+R()*120,we?'나들이':'산책');if(R()<.5)out(15*60+R()*100,'산책');}
+      if(R()<(we?.5:.7))out(10*60+R()*120,we?'나들이':'산책');if(R()<(we?.35:.5))out(15*60+R()*100,'산책');}   // 1.0.6 : 주말 나들이 조금 줄임
     if(r.age>=20&&R()<.12){go(20*60+R()*80,one(nr.shop),'잠깐 들르기');go(0,h,'집으로',15+R()*25);}
     r.trips=T;}}
 function stateOf(r,m){let place=r.home;for(const T of r.trips||[]){if(m<T.t)break;if(m<T.t+T.dur)return{T,f:(m-T.t)/T.dur};place=T.to;}return{place};}
@@ -196,7 +199,7 @@ function jobText(r){const s=r.school;switch(r.kind){
   case 'work':return r.work?`${r.role} · ${B[r.work.k].n}`:'일자리 찾는 중';case 'care':return '가정 돌봄';case 'old':return '은퇴';
   case 'baby':return s?'어린이집 다님':r.age<1?'아기':'집에서 놀아요';case 'elem':return s?'초등학생':'초등학생 (다닐 학교 없음)';case 'middle':return s?'중학생':'중학생 (다닐 학교 없음)';case 'high':return s?'고등학생':'고등학생 (다닐 학교 없음)';}}
 function nowText(r){const s=stateOf(r,gameMin%1440),h=(gameMin/60)%24;
-  if(s.T)return `${placeName(r,s.T.to)} 쪽으로 가는 중 (${s.T.why})`;const p=s.place;
+  if(s.T)return `${s.T.bus?'버스 타고 ':''}${placeName(r,s.T.to)} 쪽으로 가는 중 (${s.T.why})`;const p=s.place;
   if(p===r.home)return h<6||h>=22?'집에서 자는 중':'집에 있어요';if(p===r.work)return `${B[p.k].n}에서 일하는 중`;
   if(p===r.school)return r.kind==='baby'?'어린이집에서 노는 중':'학교에서 공부하는 중';
   if(p.k==='pool')return '수영장에서 헤엄치는 중 🏊';
@@ -228,7 +231,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
   const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;drawnCars.length=0;mark.visible=false;const wet=WEATHER.rain;
   const SW=[];for(const r of RES){const s=stateOf(r,md);if(!s.T){if(s.place&&s.place.k==='pool')SW.push(r);continue;}
     if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2))nc=carDraw(s.T,s.f,r.cc,{r},nc,dG);continue;}   // 차로 가는 중
-    on++;if(r!==sr){if(nd>=MAXW-1)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
+    if(s.T.bus)continue;on++;if(r!==sr){if(!r.wv&&r!==watch)continue;if(nd>=MAXW-1)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
     if(!pathReady(s.T)||!s.T.p)continue;const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)

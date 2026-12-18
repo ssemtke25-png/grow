@@ -74,7 +74,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
       const dk=dokdoH(nx,nz);if(dk===null){if(!hero.userData.wt||now-hero.userData.wt>2500){toast('바다예요 · 선착장으로 동도에 올라가요');hero.userData.wt=now;}}
       else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-hero.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));hero.rotation.y+=da*Math.min(1,dt*12);walkT+=dt*15*mv;U0.run=Math.min(1,(U0.run||0)+dt*5);
-    }else{walkT*=.85;U0.run=Math.max(0,(U0.run||0)-dt*5);}
+    }else{walkT+=(Math.round(walkT/Math.PI)*Math.PI-walkT)*Math.min(1,dt*10);U0.run=Math.max(0,(U0.run||0)-dt*5);}   // 1.0.6 : 멈출 때 다리·몸 흔들림을 부드럽게 0으로 (전에는 걸음 값이 마구 바뀌어 화면이 떨렸음)
     const U=hero.userData;if(U.mixer)U.mixer.update(dt);
     else if(U.legs){const r=U.run||0,sw=Math.sin(walkT)*(.7+.25*r);U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;   // 0.7 : 아이처럼 팔을 뒤로 쭉 뻗고 몸을 숙여 달리기
       const back=1.15*r,fl=Math.sin(walkT*2)*.08*r;U.arms[0].rotation.x=-sw*.8*(1-r)+back+fl;U.arms[0].rotation.z=-.3*r;
@@ -85,7 +85,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
     let base=hr&&!hr.tn?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
-    if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=ny+3-controls.target.y;controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
+    if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
     hero.position.y=ny;}
   {const tx=Math.round(controls.target.x/.5)*.5,tz=Math.round(controls.target.z/.5)*.5,ty=Math.round(controls.target.y/.5)*.5;sun.position.set(tx-90,ty+220,tz+150);sun.target.position.set(tx,ty,tz);}   // 그림자 떨림 막기 (칸에 맞춰 움직임)
   {const dd=camera.position.distanceTo(controls.target),nn=Math.max(.3,Math.min(4,dd*.025));if(Math.abs(nn-camera.near)>.05*camera.near){camera.near=nn;camera.updateProjectionMatrix();}}   // 멀리 볼수록 앞쪽 자르기 늘려 깜빡임 막기

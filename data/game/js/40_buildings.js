@@ -88,8 +88,8 @@ const VCM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
 function mergeModel(m){m.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(m.matrixWorld).invert(),groups={vc:[],win:[]},drop=[];
   m.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o===m.userData.bulb)return;const mt=o.material;if(Array.isArray(mt)||!mt.isMeshStandardMaterial||mt.map||mt.transparent)return;
     const win=mt===winM,geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-    for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal')geo.deleteAttribute(a);
-    if(!win){const c=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3);for(let q=0;q<n;q++){ca[q*3]=c.r;ca[q*3+1]=c.g;ca[q*3+2]=c.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}
+    for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal'&&!(a==='color'&&!win))geo.deleteAttribute(a);
+    if(!win&&!geo.attributes.color){const c=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3);for(let q=0;q<n;q++){ca[q*3]=c.r;ca[q*3+1]=c.g;ca[q*3+2]=c.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}
     groups[win?'win':'vc'].push(geo);drop.push(o);});
   if(drop.length<3)return;for(const o of drop)o.parent.remove(o);
   for(const gk of['vc','win']){const L=groups[gk];if(!L.length)continue;let n=0;for(const g of L)n+=g.attributes.position.count;
