@@ -27,16 +27,16 @@ const CROPS={
 const TREE_GROW=7;   // 묘목이 다 자라는 날
 
 Object.assign(B,{
-  field:{cat:'farm',noPlate:1,n:'밭',ic:'🟫',w:2,d:2,job:2,lv:0,info:'씨앗을 심고 물을 주면 자라요 · 계절마다 심는 작물이 달라요'},
+  farmland:{cat:'farm',noPlate:1,n:'밭',ic:'🟫',w:2,d:2,job:2,lv:0,info:'씨앗을 심고 물을 주면 자라요 · 계절마다 심는 작물이 달라요'},
   greenhouse:{cat:'farm',noPlate:1,n:'비닐하우스',ic:'⛺',w:3,d:2,job:2,lv:0,info:'겨울에도 키울 수 있어요 · 딸기는 여기서만'},
   paddy:{cat:'farm',noPlate:1,n:'논',ic:'🌾',w:3,d:3,job:3,lv:0,info:'벼를 키워요 (5~6월 심기) · 물이 차 있어 물 주기는 안 해도 돼요'},
   orchard:{cat:'farm',noPlate:1,n:'과수원',ic:'🌳',w:3,d:3,job:3,lv:0,info:'묘목을 심으면 해마다 열매가 열려요 · 물 주기는 안 해도 돼요'},
   farmshop:{cat:'farm',n:'로컬푸드 직매장',ic:'🧺',w:2,d:2,job:6,lv:0,info:'거둔 농산물을 여기서 팔아요'}});
-Object.assign(ROLES,{field:[['농장주'],['농부',1]],greenhouse:[['농장주'],['농부',1]],paddy:[['농장주'],['농부',1]],orchard:[['농장주'],['농부',1],['과수원 관리인',1]],farmshop:[['점장'],['매장 직원',3],['계산 직원',2]]});
-const FARMK={field:1,greenhouse:1,paddy:1,orchard:1};
+Object.assign(ROLES,{farmland:[['농장주'],['농부',1]],greenhouse:[['농장주'],['농부',1]],paddy:[['농장주'],['농부',1]],orchard:[['농장주'],['농부',1],['과수원 관리인',1]],farmshop:[['점장'],['매장 직원',3],['계산 직원',2]]});
+const FARMK={farmland:1,greenhouse:1,paddy:1,orchard:1};
 
 Object.assign(MAKE,{
-  field(){const g=new THREE.Group();box(g,3.9,.12,3.9,'#8a6646',0,.06,0);for(const z of[-1.2,-.4,.4,1.2])box(g,3.4,.1,.42,'#9b7653',0,.16,z);
+  farmland(){const g=new THREE.Group();box(g,3.9,.12,3.9,'#8a6646',0,.06,0);for(const z of[-1.2,-.4,.4,1.2])box(g,3.4,.1,.42,'#9b7653',0,.16,z);
     for(const[x,z]of[[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9],[0,-1.9],[-1.9,0],[1.9,0]])box(g,.1,.5,.1,'#8b5a2b',x,.3,z);
     for(const[x,z,sx,sz]of[[0,-1.9,3.8,.05],[-1.9,0,.05,3.8],[1.9,0,.05,3.8]])box(g,sx,.06,sz,'#8b5a2b',x,.45,z);return g;},
   greenhouse(){const g=new THREE.Group();box(g,5.9,.12,3.9,'#8a6646',0,.06,0);for(const z of[-1.1,0,1.1])box(g,5.2,.1,.5,'#9b7653',0,.16,z);
@@ -71,16 +71,16 @@ function canPlant(o,c){const C=CROPS[c],m=fMon(fDay());
   if(C.gh)return '비닐하우스에서만 키워요';
   return C.m.includes(m)?'':`${C.m.join('·')}월에 심어요`;}
 const stageOf=o=>{const f=o.fm;if(!f||!f.c)return-1;const C=CROPS[f.c];if(C.tree)return f.age<TREE_GROW?(f.age<3?1:2):(f.ripe?4:3);if(f.ripe)return 4;const r=f.age/C.d;return r<=0?0:r<.34?1:r<.67?2:3;};
-const needsWater=o=>{const f=o.fm;return f&&f.c&&!f.ripe&&(o.k==='field'||o.k==='greenhouse');};
+const needsWater=o=>{const f=o.fm;return f&&f.c&&!f.ripe&&(o.k==='farmland'||o.k==='greenhouse');};
 
 // ── 하루가 지날 때 ──
 function farmNewDay(D){for(const o of built){if(!isFarm(o)||!o.fm||!o.fm.c)continue;const f=o.fm,C=CROPS[f.c],m=fMon(D);
     if(C.tree){if(f.age<TREE_GROW)f.age++;else if(C.fruit.includes(m)&&f.hy!==fYear(D)&&!f.ripe)f.ripe=true;}
-    else if(!f.ripe){let g=o.k==='paddy'?1:f.w;const winter=(m===12||m<=2)&&o.k==='field'&&!C.m.includes(m);if(winter)g=0;f.age=Math.min(C.d,f.age+g);if(f.age>=C.d)f.ripe=true;}
-    f.w=0;if(needsWater(o)&&o.k==='field'&&WX(D).rain)f.w=1;   // 비 오는 날 : 밭은 저절로 촉촉
+    else if(!f.ripe){let g=o.k==='paddy'?1:f.w;const winter=(m===12||m<=2)&&o.k==='farmland'&&!C.m.includes(m);if(winter)g=0;f.age=Math.min(C.d,f.age+g);if(f.age>=C.d)f.ripe=true;}
+    f.w=0;if(needsWater(o)&&o.k==='farmland'&&WX(D).rain)f.w=1;   // 비 오는 날 : 밭은 저절로 촉촉
     farmDraw(o);}}
 // 본보기 마을 : 바깥쪽 길가에 농사 마을 한 곳 (자라는 단계가 다 보이게)
-function demoFarm(){FARM.demoDone=1;const want=[['field','melon',2],['coop',null,{n:5,ready:4}],['dairy',null,{n:3,fed:2}],['greenhouse','strawberry',9],['apiary',null,{n:4,ready:3}],['field','pepper',1],['paddy','rice',4],['orchard','apple',9],['field','potato',3],['farmshop'],['orchard','grape',5]];
+function demoFarm(){FARM.demoDone=1;const want=[['farmland','melon',2],['coop',null,{n:5,ready:4}],['dairy',null,{n:3,fed:2}],['greenhouse','strawberry',9],['apiary',null,{n:4,ready:3}],['farmland','pepper',1],['paddy','rice',4],['orchard','apple',9],['farmland','potato',3],['farmshop'],['orchard','grape',5]];
   const ids=Object.values(RR).filter(R=>R.path&&R.path.length>20&&R.type!=='alley').sort((a,b)=>{const c=R=>{const p=R.path[Math.floor(R.path.length/2)];return -Math.hypot(p[0],p[1]);};return c(a)-c(b);});
   for(const R of ids){const placed=[];for(const[k,c,st]of want){let o=null;for(let n=2;n<R.path.length-2&&!o;n++){const[pi,pj]=R.path[n];for(const[di,dj,rot]of[[0,-B[k].d,0],[0,R.w,2],[-B[k].w,0,1],[R.w,0,3]]){if(o)break;const i=pi+di,j=pj+dj;if(Math.hypot(i,j)<40)continue;if(!check(k,i,j,rot).bad)o=addBuilt(k,i,j,rot,false);}}
       if(o){placed.push(o);if(c){const C=CROPS[c],f=fmOf(o);f.c=c;if(C.tree){f.age=TREE_GROW;f.ripe=st>=9;}else{f.age=st>=9?C.d:Math.min(C.d-1,st);f.ripe=st>=9;}f.w=st===1?2:0;farmDraw(o);}if(RANCHK[k]&&st){o.an={n:st.n,fed:st.fed||0,ready:st.ready||0};ranchDraw(o);}}}
@@ -95,7 +95,7 @@ const FG=new Map(),FGEO={sprout:new THREE.ConeGeometry(.09,.25,5),leaf:new THREE
 const wetM=M('#5a3e28'),coverM=new THREE.MeshStandardMaterial({color:'#f4f8fb',transparent:true,opacity:.32,roughness:.3,side:THREE.DoubleSide,depthWrite:false});
 const BUBC={};function bubble(t){if(BUBC[t])return BUBC[t];const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle='#ffffff';g.beginPath();g.arc(64,58,52,0,7);g.fill();g.beginPath();g.moveTo(48,100);g.lineTo(64,124);g.lineTo(80,100);g.fill();
   g.font='64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,62);return BUBC[t]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false});}
-function plotSpots(o){if(o.k==='field'){const L=[];for(const z of[-1.2,-.4,.4,1.2])for(const x of[-1.2,-.4,.4,1.2])L.push([x,z]);return L;}
+function plotSpots(o){if(o.k==='farmland'){const L=[];for(const z of[-1.2,-.4,.4,1.2])for(const x of[-1.2,-.4,.4,1.2])L.push([x,z]);return L;}
   if(o.k==='greenhouse'){const L=[];for(const z of[-1.1,0,1.1])for(let q=0;q<6;q++)L.push([-2.3+q*.92,z]);return L;}
   if(o.k==='paddy'){const L=[];for(let a=0;a<8;a++)for(let b=0;b<8;b++)L.push([-2.3+a*.66,-2.3+b*.66]);return L;}
   return[[-1.8,-1.8],[0,-1.8],[1.8,-1.8],[-1.8,1.4],[0,1.4],[1.8,1.4]];}
@@ -103,7 +103,7 @@ function farmDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid);
   G=new THREE.Group();G.position.set(o.g.position.x,o.g.position.y+(o.m?o.m.position.y:0),o.g.position.z);G.rotation.y=-o.rot*Math.PI/2;FG.set(o.uid,G);farmG.add(G);
   const f=fmOf(o),C=f.c&&CROPS[f.c],s=stageOf(o),add=(geo,mat,x,y,z,sc=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.setScalar(sc);G.add(m);return m;};
   if(o.k==='greenhouse'){const c=new THREE.Mesh(new THREE.CylinderGeometry(1.85,1.85,5.8,14,1,true,0,Math.PI),coverM);c.rotation.z=Math.PI/2;c.rotation.x=-Math.PI/2;c.position.y=.1;c.renderOrder=2;G.add(c);}
-  if(f.w&&needsWater(o)){const w=o.k==='field'?3.6:5.4,d=o.k==='field'?3.6:3.5;const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),wetM);p.rotation.x=-Math.PI/2;p.position.y=.215;G.add(p);}
+  if(f.w&&needsWater(o)){const w=o.k==='farmland'?3.6:5.4,d=o.k==='farmland'?3.6:3.5;const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),wetM);p.rotation.x=-Math.PI/2;p.position.y=.215;G.add(p);}
   if(C){const leafM=M(o.k==='paddy'&&s===4?'#d9b44a':o.k==='paddy'?'#6fbf4a':'#4e9a3a'),frM=M(C.col);
     for(const[x,z]of plotSpots(o)){
       if(C.tree){const big=f.age>=TREE_GROW,sc=big?1:.35+f.age/TREE_GROW*.5;add(FGEO.trunk,M('#7a5230'),x,.6*sc+.1,z,sc);add(FGEO.crown,M(f.c==='grape'?'#5f9a3c':'#4f9a45'),x,1.45*sc+.1,z,sc);
@@ -115,13 +115,13 @@ function farmDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid);
       add(FGEO.leaf,leafM,x,y+.15,z,s===2?.7:1);
       if(s===3)add(FGEO.flower,M(f.c==='potato'?'#e8d9f5':'#ffffff'),x,y+.38,z);
       if(s===4){const big=f.c==='watermelon'||f.c==='melon'||f.c==='cabbage';if(f.c==='cabbage'||f.c==='spinach'||f.c==='lettuce')add(FGEO.leaf,frM,x,y+.2,z,1.15);else if(big)add(FGEO.fruit,frM,x+.15,y+.12,z+.15,2.2);else for(const[a2,b2]of[[.2,.1],[-.15,.18],[.05,-.21]])add(FGEO.fruit,frM,x+a2,y+.12,z+b2,1.1);}}}
-  farmSign(G,o,C?`${C.n}${C.tree&&f.age<TREE_GROW?' 묘목':''}`:({field:'빈 밭',greenhouse:'빈 하우스',paddy:'빈 논',orchard:'빈 과수원'})[o.k]);
-  let bt=null;if(s===4)bt=C.ic;else if(needsWater(o)&&!f.w)bt='💧';else if(!f.c&&(o.k!=='field'||canPlant(o,'potato')===''||canPlant(o,'lettuce')===''||canPlant(o,'spinach')===''))bt='🌱';
+  farmSign(G,o,C?`${C.n}${C.tree&&f.age<TREE_GROW?' 묘목':''}`:({farmland:'빈 밭',greenhouse:'빈 하우스',paddy:'빈 논',orchard:'빈 과수원'})[o.k]);
+  let bt=null;if(s===4)bt=C.ic;else if(needsWater(o)&&!f.w)bt='💧';else if(!f.c&&(o.k!=='farmland'||canPlant(o,'potato')===''||canPlant(o,'lettuce')===''||canPlant(o,'spinach')===''))bt='🌱';
   if(bt){const sp=new THREE.Sprite(bubble(bt));sp.scale.set(1.1,1.1,1);const by=o.k==='greenhouse'?2.8:o.k==='orchard'?3:1.8;sp.position.set(0,by,0);sp.renderOrder=5;G.add(sp);G.userData.bub=sp;G.userData.by=by;}}
 // 팻말 : 앞쪽 모서리에 나무 팻말 + 이름 (건물번호판 대신)
-const SIGNP={field:[1.3,1.95],greenhouse:[2.3,2.05],paddy:[2.4,3.1],orchard:[2.3,3.05],coop:[1.4,2.05],dairy:[2.3,3.05],apiary:[1.4,2.05]};
+const SIGNP={farmland:[1.3,1.95],greenhouse:[2.3,2.05],paddy:[2.4,3.1],orchard:[2.3,3.05],coop:[1.4,2.05],dairy:[2.3,3.05],apiary:[1.4,2.05]};
 function farmSign(G,o,t){const p=SIGNP[o.k];if(!p||!t)return;const[x,z]=p,s=new THREE.Group();s.position.set(x,0,z);G.add(s);
-  if(o.k!=='field')box(s,.08,.6,.08,'#7a5230',0,.3,0);box(s,1.1,.42,.06,'#c8a165',0,.62,0);const fs=t.length>5?.11:.16;txtPlane(s,t,1.02,.36,'#c8a165','#4a2e12',0,.62,.035);}
+  if(o.k!=='farmland')box(s,.08,.6,.08,'#7a5230',0,.3,0);box(s,1.1,.42,.06,'#c8a165',0,.62,0);const fs=t.length>5?.11:.16;txtPlane(s,t,1.02,.36,'#c8a165','#4a2e12',0,.62,.035);}
 function farmDrawAll(){for(const[uid,G]of FG){farmG.remove(G);}FG.clear();for(const o of built)if(isFarm(o))farmDraw(o);}
 
 // 건물이 생기고 없어질 때 따라 그리기
@@ -158,7 +158,7 @@ function farmPanelHTML(o){const f=fmOf(o),C=f.c&&CROPS[f.c],s=stageOf(o),m=fMon(
   if(!C){h+=`<div class="sub">${o.k==='orchard'?'묘목 고르기':'씨앗 고르기'} (지금 ${m}월)</div><div class="seeds">`;
     for(const[c,K]of Object.entries(CROPS)){const why=canPlant(o,c);if(why&&(o.k==='paddy'?!K.paddy:o.k==='orchard'?!K.tree:(K.tree||K.paddy)))continue;
       h+=`<button data-c="${c}" ${why?'disabled':''} title="${why}">${K.ic} ${K.n}<small>${K.seed}원 · ${K.tree?`${TREE_GROW}일 뒤 해마다 ${K.fruit.join('·')}월`:`${K.d}일`}${why?` · ${why}`:''}</small></button>`;}
-    h+=`</div>`;if(o.k==='field'&&(m===12||m<=2))h+=`<div class="why">겨울엔 시금치만 밭에서 자라요 · 다른 작물은 비닐하우스에서 키워 보세요</div>`;}
+    h+=`</div>`;if(o.k==='farmland'&&(m===12||m<=2))h+=`<div class="why">겨울엔 시금치만 밭에서 자라요 · 다른 작물은 비닐하우스에서 키워 보세요</div>`;}
   else{const stN=['씨앗','싹','잎','꽃','다 자람'][s]||'';
     h+=row('심은 것',`${C.ic} ${C.n}${C.from?` <small>(${C.from})</small>`:''}`);
     if(C.tree)h+=row('나무',f.age<TREE_GROW?`묘목 · ${f.age} / ${TREE_GROW}일`:f.ripe?'열매가 익었어요!':`다 큰 나무 · 열매는 ${C.fruit.join('·')}월`);
@@ -307,3 +307,15 @@ function ranchActs(o){const a=anOf(o),A=ANIM[o.k];let s='';if(!heroNear(o))s+='<
 // E 키 : 축사도 (모으기 → 먹이)
 addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.target.tagName==='INPUT'||!hero)return;let best=null,bd=1e9;for(const o of built){if(!RANCHK[o.k])continue;const d=Math.hypot(hero.position.x-fCenter(o).x,hero.position.z-fCenter(o).z);if(d<bd&&heroNear(o)){bd=d;best=o;}}
   if(!best)return;const a=anOf(best);if(a.ready)ranchCollect(best);else if(a.n&&!ANIM[best.k].months&&a.fed<2)ranchFeed(best);else showInfo(best);if(sel===best)showInfo(best);});
+
+// ════════════════════════════════════════════════════════════════
+// 0.9.9 : 건물 창의 「사는 사람들 · 일하는 사람들」 이름을 누르면 → 그 사람에게 카메라가 가까이 가고 머리 위에 빨간 화살표
+//   걷는 중이면 따라가며 화살표도 같이 · 건물 안에 있으면 그 건물 위에 화살표 (6초 뒤 사라짐)
+// ════════════════════════════════════════════════════════════════
+let PIN=null;const pinMat=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=96;const g=cv.getContext('2d');g.fillStyle='#e53935';g.strokeStyle='#ffffff';g.lineWidth=5;
+  g.beginPath();g.moveTo(10,8);g.lineTo(54,8);g.lineTo(54,46);g.lineTo(32,88);g.lineTo(10,46);g.closePath();g.fill();g.stroke();return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false});})();
+function goRes(r){goNews({tg:{res:r.id}});const off=camera.position.clone().sub(controls.target);off.setLength(Math.min(off.length(),26));camera.position.copy(controls.target).add(off);
+  if(PIN)scene.remove(PIN.s);const s=new THREE.Sprite(pinMat);s.scale.set(.9,1.35,1);s.renderOrder=9;scene.add(s);PIN={s,r,t:0,at:controls.target.clone()};}
+{const _fx2=fxFrame;fxFrame=function(dt,now){_fx2(dt,now);if(!PIN)return;PIN.t+=dt;if(PIN.t>6){scene.remove(PIN.s);PIN=null;return;}
+  let x=PIN.at.x,y=PIN.at.y+4,z=PIN.at.z;const w=drawn.find(d=>d.r===PIN.r);if(w){x=w.x;z=w.z;y=surfY(w.x,w.z)+2.4;}else{const o=built.find(o=>o.g&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<.5);if(o){const bb=new THREE.Box3().setFromObject(o.g);y=bb.max.y+1.2;}}
+  PIN.s.position.set(x,y+Math.abs(Math.sin(now/220))*.5,z);PIN.s.material.opacity=PIN.t>5?6-PIN.t:1;};}

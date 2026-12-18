@@ -12,13 +12,13 @@
   button:disabled{opacity:.4;cursor:default}
   /* 위 상황판 */
   #top{position:fixed;left:0;right:0;top:0;padding:8px 14px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);border-bottom:1px solid #c9d3df;z-index:3;flex-wrap:nowrap;white-space:nowrap}
-  #top h1{margin:0;font-size:19px;color:#1a2b4c;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#top>*:not(h1){flex-shrink:0}   /* 0.9.8 : 넓은 화면에서도 오른쪽 단추가 잘리지 않게 → 제목이 줄어듦 */
+  #top h1{margin:0;font-size:19px;color:#1a2b4c;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#top>*:not(h1){flex-shrink:0}   /* 0.9.9 : 넓은 화면에서도 오른쪽 단추가 잘리지 않게 → 제목이 줄어듦 */
   .stat{font-size:15px;color:#1a2b4c;white-space:nowrap}.stat b{font-size:17px}
   #bar button i{font-style:normal;margin-right:4px}@media (max-width:1450px){#bar button{display:flex;flex-direction:column;align-items:center;font-size:12px;padding:4px 9px;line-height:1.25}#bar button i{margin:0;font-size:17px}}@media (max-width:1100px){#bar{left:8px!important;transform:none!important}#bar button{padding:4px 6px;font-size:11px}}
   #info.wide{width:400px}#info.wide .bd{max-height:62vh;overflow-y:auto}#info h4{margin:10px 0 4px;font-size:14px;color:#1a2b4c;border-bottom:1px solid #c9d3df;padding-bottom:2px}.gsum{font-size:15px;padding:4px 0}.opts{display:flex;flex-wrap:wrap;gap:4px}.opts button{min-width:44px}#sLv small.go{color:#c0392b;font-weight:bold}
   #clock{font-size:15px;color:#1a2b4c;white-space:nowrap}#clock small{color:#5a6b85;font-size:12px}@media (max-width:1300px){#clock small{display:none}}
   .sp{flex:1}
-  #speed button{padding:5px 10px;font-size:14px}
+  #speed button{padding:5px 10px;font-size:14px}@media (max-width:1150px){#speed button{padding:5px 5px;font-size:13px}#speed button[data-s="2"]{display:none}}
   /* 아래 짓기 메뉴 */
   #bar{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:3;display:flex;background:#1a2b4c}
   #bar button{border:0;border-right:1px solid #33456a;background:#1a2b4c;color:#fff;font-size:15px;padding:9px 13px;white-space:nowrap}
@@ -102,7 +102,7 @@
   <span class="stat" id="sCar"></span>
   <span class="stat">🙂 만족도 <b id="sHap">-</b></span>
   <span id="clock"></span>
-  <span id="speed"><button data-s="0">⏸</button><button data-s="1" class="on">▶</button><button data-s="4">▶▶</button></span>
+  <span id="speed"><button data-s="0" title="멈춤">⏸</button><button data-s="0.5" title="0.5배 느리게">×½</button><button data-s="1" class="on" title="보통">×1</button><button data-s="2" title="2배 빠르게">×2</button><button data-s="4" title="4배 빠르게">×4</button></span>
   <span class="sp"></span>
   <button id="bWant">📢<span class="lt"> 주민 바람</span></button>
   <button id="bFollow" class="on"><span class="lt">캐릭터 </span>따라가기</button>
@@ -126,7 +126,7 @@
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=0.9.8"></script>
+<script src="data/game/js/00_data.js?v=0.9.9"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){

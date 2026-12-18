@@ -122,7 +122,7 @@ function tunnelProfile(st){if(st.prof)return st.prof;const w=st.pw||st.w||1,N=st
   const tn=h.map((v,n)=>v!=null&&n>0&&n<N-1&&v-e[n]>TDEEP);
   return st.prof={h,e,tn,len:tn.filter(Boolean).length};}
 function checkStroke(st){let bad='';const hs=[],pf=tunnelProfile(st);
-  {const BP=bridgeProfile(st.path,st.w);for(const c of st.cells.values()){for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k2=key(c.i+a,c.j+b);if(st.cells.has(k2))continue;const q=roads.get(k2);if(!q)continue;const Rq=RR[q.id],end=Rq&&(q.idx<=Rq.w||q.idx>=Rq.path.length-1-Rq.w);if((q.br&&!end)||cellBridge(c.i,c.j))return'다리 위에서는 길을 이을 수 없어요 · 다리를 건넌 뒤 이어 주세요';}}}
+  {const BP=bridgeProfile(st.path,st.w);for(const c of st.cells.values()){for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k2=key(c.i+a,c.j+b);if(st.cells.has(k2))continue;const q=roads.get(k2);if(!q)continue;const Rq=RR[q.id],end=Rq&&(q.idx<=Rq.w||q.idx>=Rq.path.length-1-Rq.w);}}}
   for(const c of st.cells.values()){const x=cx(c.i),z=cz(c.j);
     if(Math.abs(x)>HX-4||Math.abs(z)>HZ-4){bad='지도 끝이에요';break;}
     if(occ.has(key(c.i,c.j))&&!pf.tn[c.idx]){bad='건물이 있어요';break;}
@@ -326,3 +326,6 @@ function bridgeProfile(path,w){const N=path.length,wet=path.map(([i,j])=>{for(le
 function rebridgeAll(){for(const R of Object.values(RR)){if(!R.path||!R.path.length||CV(R).length)continue;const BP=bridgeProfile(R.path,R.w);
     for(const[k,r]of roads){if(r.id!==R.id||r.tn)continue;const v=BP[r.idx];const[i,j]=k.split(',').map(Number);let other=false;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+a,j+b));if(q&&q.id!==r.id)other=true;}
       if(v!=null&&!(other&&!cellBridge(i,j)))r.br=v;else if(!cellBridge(i,j))delete r.br;}}}
+
+// 0.9.9 : 물가·다리 끝에서 이어 깐 길 → 그 길 전체 다리 높이를 다시 맞춤 (새로 이은 쪽과 예전 비탈이 맞물리게)
+{const _as=addStroke;addStroke=function(type,st,opts){const r=_as(type,st,opts);try{if(r&&r.added&&st&&st.cells&&[...st.cells.values()].some(c=>cellBridge(c.i,c.j)||[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>{const q=roads.get(key(c.i+a,c.j+b));return q&&q.br;}))){rebridgeAll();rebuildRoads();}}catch(e){console.warn(e);}return r;};}

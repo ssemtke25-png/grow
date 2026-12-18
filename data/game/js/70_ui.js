@@ -67,7 +67,7 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
   if(o.staff&&o.roles){const cnt={};o.roles.forEach((x,n)=>{cnt[x]=cnt[x]||[0,0];cnt[x][1]++;if(n<o.staff.length)cnt[x][0]++;});
     h+=`<div class="sub">하는 일 (채움 / 자리)</div>`+Object.entries(cnt).map(([x,[f,t]])=>row(x,`${f} / ${t}`)).join('');
     if(o.staff.length)h+=ppl('일하는 사람들',o.staff,r=>r.role);}
-  iB.innerHTML=h;iB.querySelectorAll('.ppl button').forEach(bt=>bt.onclick=()=>{const r=RES_ID.get(bt.dataset.id);if(r)showInfo({res:r});});
+  iB.innerHTML=h;iB.querySelectorAll('.ppl button').forEach(bt=>bt.onclick=()=>{const r=RES_ID.get(bt.dataset.id);if(r)goRes(r);});
   iA.innerHTML='<button id="mv">옮기기</button><button id="rm">🚜 허물기</button>';
   document.getElementById('mv').onclick=()=>moveBuilt(o);document.getElementById('rm').onclick=()=>demolish(o);
   showRing(o.g.position.x,o.g.position.z,b.svc);}
@@ -85,7 +85,7 @@ function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';ba
     d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}${LEVELS[b.lv].n==='시'?'가':'이'} 되면 열려요`:sub}</small>`;
     d.onclick=()=>{if(lock){toast(`사는 사람 ${LEVELS[b.lv].pop}명이 넘어 ${LEVELS[b.lv].to} 오르면 지을 수 있어요`);return;}
       strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
-      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else startPlace(k);};
+      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else if(b.tool==='zone')startZone(b.zone);else startPlace(k);};
     strip.appendChild(d);}
   strip.style.display='flex';}
 document.getElementById('mRot').onclick=()=>rotGhost(1);
