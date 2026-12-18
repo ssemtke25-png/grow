@@ -224,26 +224,68 @@ function ranchDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid)
   G=new THREE.Group();G.position.set(o.g.position.x,o.g.position.y+(o.m?o.m.position.y:0),o.g.position.z);G.rotation.y=-o.rot*Math.PI/2;FG.set(o.uid,G);farmG.add(G);
   const a=anOf(o),A=ANIM[o.k],R=hashN;G.userData.anims=[];
   for(let q=0;q<a.n;q++){const m=new THREE.Group();
-    if(o.k==='coop'){sph(m,.18,'#ffffff',0,.2,0,1.2,1,1);sph(m,.1,'#ffffff',.17,.36,0);box(m,.06,.07,.02,'#d6202b',.18,.48,0);const b=new THREE.Mesh(new THREE.ConeGeometry(.03,.08,4),M('#f2a33a'));b.rotation.z=-Math.PI/2;b.position.set(.29,.36,0);m.add(b);box(m,.02,.12,.02,'#f2a33a',0,.06,.05);box(m,.02,.12,.02,'#f2a33a',0,.06,-.05);}
-    else if(o.k==='dairy'){box(m,.9,.45,.42,'#ffffff',0,.55,0);box(m,.28,.2,.43,'#2b2b2b',-.15,.62,0);box(m,.2,.15,.43,'#2b2b2b',.25,.5,0);box(m,.28,.26,.26,'#ffffff',.55,.7,0);box(m,.06,.06,.28,'#f2c1c1',.7,.62,0);
-      for(const[x,z]of[[-.35,-.14],[-.35,.14],[.32,-.14],[.32,.14]])box(m,.08,.34,.08,'#ffffff',x,.17,z);box(m,.05,.05,.32,'#3a3a3a',.55,.86,0);}
+    // 0.9.7 : 몸 부분을 나눠 움직임 (머리·날개·다리·꼬리)
+    const P={};const part=(px,py,pz)=>{const g=new THREE.Group();g.position.set(px,py,pz);m.add(g);return g;};
+    if(o.k==='coop'){const body=part(0,0,0);P.body=body;sph(body,.18,q%3===2?'#c8814a':'#ffffff',0,.2,0,1.2,1,1);sph(body,.07,q%3===2?'#a8653a':'#f4f4f4',-.2,.3,0,1,1.4,.6);
+      const hd=part(.15,.3,0);P.head=hd;sph(hd,.1,q%3===2?'#c8814a':'#ffffff',.02,.06,0);box(hd,.06,.07,.02,'#d6202b',.03,.18,0);box(hd,.03,.05,.02,'#d6202b',.1,-.02,0);
+      const bk=new THREE.Mesh(new THREE.ConeGeometry(.03,.08,4),M('#f2a33a'));bk.rotation.z=-Math.PI/2;bk.position.set(.14,.06,0);hd.add(bk);box(hd,.02,.02,.02,'#222222',.08,.09,.06);box(hd,.02,.02,.02,'#222222',.08,.09,-.06);
+      P.wl=part(0,.24,.17);box(P.wl,.22,.1,.03,q%3===2?'#b8713a':'#eeeeee',-.02,-.03,0);P.wr=part(0,.24,-.17);box(P.wr,.22,.1,.03,q%3===2?'#b8713a':'#eeeeee',-.02,-.03,0);
+      P.l1=part(0,.1,.05);box(P.l1,.02,.12,.02,'#f2a33a',0,-.05,0);P.l2=part(0,.1,-.05);box(P.l2,.02,.12,.02,'#f2a33a',0,-.05,0);}
+    else if(o.k==='dairy'){const body=part(0,0,0);P.body=body;box(body,.9,.45,.42,'#ffffff',0,.55,0);box(body,.28,.2,.43,'#2b2b2b',-.15,.62,0);box(body,.2,.15,.43,'#2b2b2b',.25,.5,0);box(body,.16,.1,.2,'#f2c1c1',-.1,.3,0);
+      const hd=part(.45,.66,0);P.head=hd;box(hd,.28,.26,.26,'#ffffff',.12,.02,0);box(hd,.06,.1,.28,'#f2c1c1',.27,-.04,0);box(hd,.05,.05,.34,'#3a3a3a',.12,.16,0);box(hd,.03,.03,.03,'#222222',.24,.07,.1);box(hd,.03,.03,.03,'#222222',.24,.07,-.1);
+      P.tail=part(-.45,.72,0);box(P.tail,.04,.36,.04,'#ffffff',0,-.18,0);box(P.tail,.06,.08,.06,'#2b2b2b',0,-.38,0);
+      for(const[n,x,z]of[['l1',-.35,-.14],['l2',-.35,.14],['l3',.32,-.14],['l4',.32,.14]]){P[n]=part(x,.34,z);box(P[n],.08,.34,.08,'#ffffff',0,-.17,0);box(P[n],.09,.06,.09,'#3a3a3a',0,-.31,0);}}
+    if(o.k!=='apiary'){const sp=SPOTA[o.k][0],x=sp[0]+(sp[2]-sp[0])*((R(o.uid*31+q*7)%100)/100),z=sp[1]+(sp[3]-sp[1])*((R(o.uid*17+q*13)%100)/100);m.position.set(x,0,z);G.add(m);
+      G.userData.anims.push({m,P,x,z,tx:x,tz:z,sp:o.k==='coop'?.55:.28,box:sp,wait:Math.random()*2,act:'',at:0,ph:Math.random()*6,kind:o.k,bld:o});continue;}
     else{const[x,z]=HIVEP[q];box(m,.5,.5,.45,q%2?'#f4efe2':'#f2c400',0,.35,0);box(m,.56,.06,.5,'#8b5a2b',0,.62,0);box(m,.3,.04,.03,'#3a3a3a',0,.15,.24);m.position.set(x,0,z);G.add(m);
       for(let b=0;b<3;b++){const be=new THREE.Mesh(FGEO.flower,M('#2b2b2b'));const bw=new THREE.Mesh(FGEO.flower,M('#f2c400'));bw.scale.setScalar(.8);bw.position.x=.04;be.add(bw);G.add(be);G.userData.anims.push({m:be,bee:1,cx:x,cz:z,ph:q*2+b*2.1,r:.5+b*.2});}continue;}
     const sp=SPOTA[o.k][0],x=sp[0]+(sp[2]-sp[0])*((R(o.uid*31+q*7)%100)/100),z=sp[1]+(sp[3]-sp[1])*((R(o.uid*17+q*13)%100)/100);m.position.set(x,0,z);G.add(m);G.userData.anims.push({m,x,z,tx:x,tz:z,sp:o.k==='coop'?.5:.25,box:sp,wait:0});}
   farmSign(G,o,`${B[o.k].n}${a.n?` · ${A.a} ${a.n}`:''}`);
   let bt=null;if(a.ready>0)bt=PRODS[A.p].ic;else if(a.n&&!A.months&&!a.fed)bt='🌾';else if(!a.n)bt=A.ic;
   if(bt){const s=new THREE.Sprite(bubble(bt));s.scale.set(1.1,1.1,1);const by=o.k==='dairy'?2.9:1.9;s.position.set(0,by,0);s.renderOrder=5;G.add(s);G.userData.bub=s;G.userData.by=by;}}
-function ranchTick(dt,now){const night=(()=>{const h=(gameMin/60)%24;return h<6||h>=20;})();for(const[uid,G]of FG){const L=G.userData.anims;if(!L)continue;
-    for(const a of L){if(a.bee){const t=now/1000*2+a.ph;a.m.position.set(a.cx+Math.cos(t)*a.r,.9+Math.sin(t*2.3)*.15,a.cz+Math.sin(t)*a.r);if(night)a.m.position.y=-5;continue;}
-      if(night){a.m.rotation.z=0;continue;}if(a.wait>0){a.wait-=dt;a.m.rotation.z=Math.sin(now/150)*.05;continue;}
-      const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);if(d<.05){const b=a.box;a.tx=b[0]+(b[2]-b[0])*Math.random();a.tz=b[1]+(b[3]-b[1])*Math.random();a.wait=1+Math.random()*3;continue;}
-      const st=Math.min(d,a.sp*dt);a.x+=dx/d*st;a.z+=dz/d*st;a.m.position.set(a.x,Math.abs(Math.sin(now/120))*.03,a.z);a.m.rotation.y=Math.atan2(-dz,dx);}}}
+// 움직임 : 걷기(다리·몸 흔들) · 쉬면서 하는 짓 (닭 = 모이 쪼기·날개 퍼덕·깡충 · 소 = 풀 뜯기·두리번·음메) · 꼬리는 늘 살랑
+//   마을지킴이가 가까이 오면 닭은 졸졸 따라오고 · 먹이를 주면 모두 먹이통으로 · 비 오면 집 쪽으로 · 밤엔 집 앞에 모여 앉음
+const HOMEP={coop:[-.9,-.2],dairy:[-1.2,-.6]},FEEDP={coop:[1.1,-1.0],dairy:[1.4,.4]};const _v3=new THREE.Vector3();
+function ranchTick(dt,now){const h=(gameMin/60)%24,night=h<6||h>=20,rain=WX(fDay()).rain,t=now/1000;
+  for(const[uid,G]of FG){const L=G.userData.anims;if(!L)continue;let hx=null,hz=null;
+    if(hero&&L.length&&!L[0].bee){_v3.copy(hero.position);G.worldToLocal(_v3);const b=L[0].box;if(_v3.x>b[0]-2&&_v3.x<b[2]+2&&_v3.z>b[1]-2&&_v3.z<b[3]+2){hx=_v3.x;hz=_v3.z;}}
+    for(const a of L){if(a.bee){const tt=t*2+a.ph;a.m.position.set(a.cx+Math.cos(tt)*a.r,.9+Math.sin(tt*2.3)*.15,a.cz+Math.sin(tt)*a.r);a.m.rotation.y=-tt;if(night||rain)a.m.position.y=-5;continue;}
+      const P=a.P,ck=a.kind==='coop',o=a.bld,an=o.an||{};
+      if(P.tail)P.tail.rotation.x=Math.sin(t*2.2+a.ph)*.35;
+      // 목표 고르기
+      const fedNow=an.fedAt!=null&&gameMin-an.fedAt<90;let goal=null,fast=1;
+      if(night||rain){const hp=HOMEP[a.kind];goal=[hp[0]+Math.cos(a.ph)*.5,hp[1]+.9+Math.sin(a.ph)*.4];}
+      else if(fedNow){const fp=FEEDP[a.kind];goal=[fp[0]+Math.cos(a.ph*2)*.45,fp[1]+.5+Math.sin(a.ph*2)*.3];fast=1.8;}
+      else if(ck&&hx!=null&&Math.random()<.02*dt*60){goal=[Math.max(a.box[0],Math.min(a.box[2],hx+Math.cos(a.ph)*.5)),Math.max(a.box[1],Math.min(a.box[3],hz+Math.sin(a.ph)*.5))];fast=1.6;a.wait=0;}
+      if(goal){a.tx=goal[0];a.tz=goal[1];}
+      const dx=a.tx-a.x,dz=a.tz-a.z,d=Math.hypot(dx,dz);let walking=false;
+      if(d>.06&&(a.wait<=0||goal)){walking=true;a.act='';const st=Math.min(d,a.sp*fast*dt);a.x+=dx/d*st;a.z+=dz/d*st;const ty=Math.atan2(-dz,dx);let dy=ty-a.m.rotation.y;while(dy>Math.PI)dy-=7*Math.PI/3.5;while(dy<-Math.PI)dy+=2*Math.PI;a.m.rotation.y+=dy*Math.min(1,dt*8);}
+      else if(!goal){a.wait-=dt;if(a.wait<=0){const b=a.box;a.tx=b[0]+(b[2]-b[0])*Math.random();a.tz=b[1]+(b[3]-b[1])*Math.random();a.wait=1.5+Math.random()*3.5;
+          const r=Math.random();a.act=ck?(r<.45?'peck':r<.65?'flap':r<.8?'hop':'look'):(r<.5?'graze':r<.75?'look':r<.9?'moo':'');a.at=0;}}
+      a.at+=dt;const sw=Math.sin(t*(ck?16:7)*fast+a.ph);
+      // 다리
+      if(ck){P.l1.rotation.z=walking?sw*.6:0;P.l2.rotation.z=walking?-sw*.6:0;}else for(const[n,s]of[['l1',1],['l2',-1],['l3',-1],['l4',1]])P[n].rotation.z=walking?sw*.45*s:0;
+      // 몸
+      let y=walking?Math.abs(sw)*(ck?.035:.02):0,hr=0,hy=0,wing=0;
+      if(night&&d<.1){y=ck?-.08:-.12;hr=ck?0:.25;}
+      else if(!walking&&a.act==='peck'){hr=Math.max(0,Math.sin(a.at*14))*-0.9;}
+      else if(!walking&&a.act==='flap'&&a.at<1.2){wing=Math.abs(Math.sin(a.at*22))*1.1;y=Math.max(y,Math.sin(Math.min(1,a.at/1.2)*Math.PI)*.12);}
+      else if(!walking&&a.act==='hop'){y=Math.max(0,Math.sin(a.at*9))*.14;}
+      else if(!walking&&a.act==='graze'){hr=-.7+Math.sin(a.at*5)*.08;}
+      else if(!walking&&a.act==='look'){hy=Math.sin(a.at*1.8)*.7;}
+      else if(!walking&&a.act==='moo'&&a.at<1.4){hr=.35;if(!a.said){a.said=1;mooBubble(G,a);}}
+      if(fedNow&&!walking){hr=ck?Math.max(0,Math.sin(a.at*16))*-0.9:-.7+Math.sin(a.at*6)*.1;}
+      if(a.act!=='moo')a.said=0;
+      a.m.position.set(a.x,y,a.z);P.head.rotation.z=hr;P.head.rotation.y=hy;if(P.wl){P.wl.rotation.x=-wing;P.wr.rotation.x=wing;}}}
+  for(let k=MOO.length-1;k>=0;k--){const b=MOO[k];b.t+=dt;b.s.position.y+=dt*.4;b.s.material.opacity=Math.max(0,1-b.t/1.6);if(b.t>1.6){b.s.parent&&b.s.parent.remove(b.s);MOO.splice(k,1);}}}
+const MOO=[],MOOC={};function mooBubble(G,a){const t=a.kind==='coop'?'꼬꼬':'음메~';if(!MOOC[t]){const cv=document.createElement('canvas');cv.width=160;cv.height=64;const g=cv.getContext('2d');g.fillStyle='#fff';g.beginPath();g.roundRect?g.roundRect(4,4,152,52,24):g.rect(4,4,152,52);g.fill();g.fillStyle='#4a2e12';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,80,31);MOOC[t]=new THREE.CanvasTexture(cv);}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:MOOC[t],transparent:true,depthTest:false}));s.scale.set(.9,.36,1);s.position.set(a.x,a.kind==='coop'?.7:1.3,a.z);s.renderOrder=6;G.add(s);MOO.push({s,t:0});}
 function ranchNewDay(D){const m=fMon(D);for(const o of built){if(!RANCHK[o.k]||!o.an||!o.an.n)continue;const a=o.an,A=ANIM[o.k];
     if(A.months){if(A.months.includes(m))a.ready=Math.min(a.n*6,a.ready+a.n);}else if(a.fed)a.ready=Math.min(a.n*6,a.ready+a.n*(a.fed>=2?2:1));a.fed=0;ranchDraw(o);}}
 function ranchBuy(o){const a=anOf(o),A=ANIM[o.k];if(a.n>=A.max)return toast(`더 들일 자리가 없어요 (최대 ${A.max})`);if(!FREE&&FARM.gold<A.price)return toast(`돈이 모자라요 · ${A.price}원`);if(!heroNear(o))return toast('마을지킴이가 가까이 가야 해요');
   if(!FREE)FARM.gold-=A.price;a.n++;toast(`${A.ic} ${A.a}${o.k==='dairy'?'를':'을'} 들였어요!`);sfx('build');ranchDraw(o);}
 function ranchFeed(o){const a=anOf(o),A=ANIM[o.k];if(!a.n||A.months)return;if(a.fed>=2)return toast('오늘은 벌써 먹이를 줬어요');if(!heroNear(o))return toast('마을지킴이가 가까이 가야 먹이를 줄 수 있어요');
-  a.fed=2;toast(`🌾 먹이를 줬어요! 내일 ${PRODS[A.p].n}${A.p==='egg'?'이':'가'} 넉넉히 나와요`);sfx('click');ranchDraw(o);}
+  a.fed=2;a.fedAt=gameMin;toast(`🌾 먹이를 줬어요! 내일 ${PRODS[A.p].n}${A.p==='egg'?'이':'가'} 넉넉히 나와요`);sfx('click');ranchDraw(o);}
 function ranchCollect(o){const a=anOf(o),A=ANIM[o.k],P=PRODS[A.p];if(!a.ready)return;if(!heroNear(o))return toast('마을지킴이가 가까이 가야 모을 수 있어요');
   FARM.inv[A.p]=(FARM.inv[A.p]||0)+a.ready;toast(`🧺 ${P.ic} ${P.n} ${a.ready}개를 모았어요!`);sfx('coin');if(!FARM.dex[A.p]){FARM.dex[A.p]=1;news(`처음으로 모았어요 · ${P.n}`,P.ic);}a.ready=0;ranchDraw(o);}
 function ranchPanelHTML(o){const a=anOf(o),A=ANIM[o.k],P=PRODS[A.p];let h=`<div class="fm">`+row('💰 가진 돈',goldText())+row(`${A.ic} ${A.a}`,`${a.n} / ${A.max}${a.n<A.max?` · 한 ${o.k==='apiary'?'통':'마리'} ${A.price}원`:''}`);
@@ -261,7 +303,7 @@ function ranchActs(o){const a=anOf(o),A=ANIM[o.k];let s='';if(!heroNear(o))s+='<
  const _ab2=addBuilt;addBuilt=function(k,i0,j0,rot,anim){const o=_ab2(k,i0,j0,rot,anim);if(o&&FARM.movingA&&FARM.movingA.k===k&&!LOADING){o.an=FARM.movingA.an;FARM.movingA=null;ranchDraw(o);}return o;};}
 // 하루 · 오후 5시 · 움직임
 {const _nd=farmNewDay;farmNewDay=function(D){_nd(D);ranchNewDay(D);};
- const _ft=farmTick;farmTick=function(dt,now){_ft(dt,now);const D=fDay(),h=(gameMin/60)%24;if(h>=17&&FARM.fDay!==D){FARM.fDay=D;for(const o of built)if(RANCHK[o.k]&&o.an&&o.an.n&&!ANIM[o.k].months&&!o.an.fed&&o.staff&&o.staff.length){o.an.fed=1;ranchDraw(o);}}ranchTick(dt,now);};}
+ const _ft=farmTick;farmTick=function(dt,now){_ft(dt,now);const D=fDay(),h=(gameMin/60)%24;if(h>=17&&FARM.fDay!==D){FARM.fDay=D;for(const o of built)if(RANCHK[o.k]&&o.an&&o.an.n&&!ANIM[o.k].months&&!o.an.fed&&o.staff&&o.staff.length){o.an.fed=1;o.an.fedAt=gameMin;ranchDraw(o);}}ranchTick(dt,now);};}
 // E 키 : 축사도 (모으기 → 먹이)
 addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.target.tagName==='INPUT'||!hero)return;let best=null,bd=1e9;for(const o of built){if(!RANCHK[o.k])continue;const d=Math.hypot(hero.position.x-fCenter(o).x,hero.position.z-fCenter(o).z);if(d<bd&&heroNear(o)){bd=d;best=o;}}
   if(!best)return;const a=anOf(best);if(a.ready)ranchCollect(best);else if(a.n&&!ANIM[best.k].months&&a.fed<2)ranchFeed(best);else showInfo(best);if(sel===best)showInfo(best);});

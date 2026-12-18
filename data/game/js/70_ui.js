@@ -129,6 +129,7 @@ canvas.addEventListener('pointermove',e=>{
   if(mode==='cross'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],false);else paint.visible=false;}}});
 canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}if(mode==='free'&&freePts){freeUp();down=null;return;}
   if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;
+  if(d0.b===2&&!moved&&openCat){if(mode)stopAll();openStrip(openCat);toast('그만했어요');return;}   // 0.9.7 : 아래 상세 메뉴가 열려 있으면 오른쪽 클릭으로 닫기 (하던 것도 그만)
   if(d0.b===2&&!moved&&mode){stopAll();toast('그만했어요');return;}
   if(d0.b===2&&!moved&&info.style.display==='block'){closeInfo();watch=null;return;}   // 0.8 : 오른쪽 클릭 = 창 닫기   // 오른쪽 클릭(끌지 않고) = 그만 · 오른쪽 끌기는 그대로 화면 옮기기
   if(moved||d0.b!==0)return;
