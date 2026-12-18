@@ -60,7 +60,7 @@ function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[
     g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,88);g.font='bold 62px sans-serif';g.fillText(String(no),128,146);}
   else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);g.font='bold 58px sans-serif';g.fillText(String(no),128,86);}
   return plateTexC[k]=new THREE.CanvasTexture(cv);}
-function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
+function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
   if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
   const f=frontInfo(o.k),g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(.9,pent?.7:.45),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
   if(f.wall)pm.position.set(f.x,1.15,f.z);else{cyl(g,.04,.04,1.3,'#8a96a6',f.x,.65,f.z,5);pm.position.set(f.x,1.3,f.z+.05);}
