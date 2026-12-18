@@ -70,7 +70,7 @@ let TUTS={done:0,off:false,mini:false,wants:false};try{Object.assign(TUTS,JSON.p
 const tutEl=document.createElement('div');tutEl.id='tut';document.body.appendChild(tutEl);
 function tutSave(){try{localStorage.setItem('grow_tut',JSON.stringify(TUTS));}catch(e){}}
 function tutShow(){if(DEMO||TUTS.off)return;tutEl.style.display='block';tutRender();}
-function tutRender(){if(tutEl.style.display==='none')return;const n=TUTS.done;document.querySelectorAll('#bar button.hint').forEach(b=>b.classList.remove('hint'));
+function tutRender(){if(tutEl.style.display!=='block')return;const n=TUTS.done;document.querySelectorAll('#bar button.hint').forEach(b=>b.classList.remove('hint'));
   if(n>=TUT.length){tutEl.innerHTML=`<div class="hd"><span>처음 해보기 · 다 했어요</span><button id="tX">닫기 ✕</button></div><div class="now">🎉 기본은 다 익혔어요!</div><div class="sub">이제 마을을 키워 「시」까지 가 보세요 · 위쪽 마을 과제를 확인해요</div>`;
     document.getElementById('tX').onclick=()=>{TUTS.off=true;tutSave();tutEl.style.display='none';};return;}
   const T=TUT[n];tutEl.classList.toggle('mini',TUTS.mini);
@@ -79,9 +79,9 @@ function tutRender(){if(tutEl.style.display==='none')return;const n=TUTS.done;do
   document.getElementById('tM').onclick=()=>{TUTS.mini=!TUTS.mini;tutSave();tutRender();};
   document.getElementById('tX').onclick=()=>{TUTS.off=true;tutSave();tutEl.style.display='none';document.querySelectorAll('#bar button.hint').forEach(b=>b.classList.remove('hint'));toast('처음 해보기를 껐어요 · 💾 저장 창에서 다시 켤 수 있어요');};
   if(T.c){const b=document.querySelector(`#bar button[data-c="${T.c}"]`);if(b&&openCat!==T.c)b.classList.add('hint');}}
-function tutCheck(){if(DEMO||TUTS.off||tutEl.style.display==='none')return;let ch=false;while(TUTS.done<TUT.length&&TUT[TUTS.done].ok()){TUTS.done++;ch=true;sfx('click');}
+function tutCheck(){if(DEMO||TUTS.off||tutEl.style.display!=='block')return;let ch=false;while(TUTS.done<TUT.length&&TUT[TUTS.done].ok()){TUTS.done++;ch=true;sfx('click');}
   if(ch){tutSave();if(TUTS.done<TUT.length)toast(`✅ 잘했어요! 다음 : ${TUT[TUTS.done].t}`);tutRender();}}
-setInterval(()=>{try{tutCheck();if(tutEl.style.display!=='none'&&!TUTS.mini){const T=TUT[TUTS.done];if(T&&T.c){const b=document.querySelector(`#bar button[data-c="${T.c}"]`);if(b)b.classList.toggle('hint',openCat!==T.c);}}}catch(e){}},1000);
+setInterval(()=>{try{tutCheck();if(tutEl.style.display==='block'&&!TUTS.mini){const T=TUT[TUTS.done];if(T&&T.c){const b=document.querySelector(`#bar button[data-c="${T.c}"]`);if(b)b.classList.toggle('hint',openCat!==T.c);}}}catch(e){}},1000);
 {const _si=showInfo;showInfo=function(s){_si(s);if(s&&s.wants&&!TUTS.wants){TUTS.wants=true;tutSave();}};}
 // 저장 창 : 「처음 해보기 다시 보기」 · 「새로 시작」
 {const _rs=renderSave;renderSave=function(){_rs();if(DEMO)return;const b=document.createElement('button');b.textContent='📋 처음 해보기 다시 보기';b.onclick=()=>{TUTS={done:0,off:false,mini:false,wants:false};tutSave();closeInfo();tutShow();tutCheck();};iA.appendChild(b);
