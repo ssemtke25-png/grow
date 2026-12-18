@@ -21,6 +21,10 @@ button{font-family:inherit}
 #top .stat,#clock{color:#fff6dd;display:flex;align-items:center;gap:5px;font-size:13.5px}#top .stat b{font-size:19px;color:#fff;text-shadow:0 1px 0 #6b4220}#top .stat small{color:#f3dfae}
 #top .stat svg.ic{width:24px;height:24px}#clock svg.ic{width:24px;height:24px}#clock b{font-size:17px;color:#fff}#clock small{color:#f3dfae}
 #sLv b{font-size:24px!important}
+/* 숫자가 바뀌어도 띠가 흔들리지 않게 : 칸 너비 고정 */
+#top .stat b{display:inline-block;text-align:right;font-variant-numeric:tabular-nums}#sPop,#sJob{min-width:3.3em}#sWalk{min-width:2.4em}#sHap{min-width:1.6em}
+#sVac{display:inline-block;min-width:8.5em;white-space:nowrap}#sBus{min-width:6.2em}#sCar{min-width:5.6em}#sLv{min-width:5.4em}
+#clock{min-width:17.5em;justify-content:flex-start}@media (max-width:1350px){#clock{min-width:8.5em}}
 #top button{border:0;border-radius:20px;background:#fff1cf;color:#6b4220;box-shadow:0 3px 0 #6b4220;padding:6px 13px;display:flex;align-items:center;gap:6px;font-size:14px;--ia:#e9a23b;--ik:#4a2e12}
 #top button.on{background:#6fb34a;color:#fff;box-shadow:0 3px 0 #3e7a28;--ia:#fff;--ik:#fff;--ib:#ffe08a}
 #speed{display:flex;gap:4px}#speed button{width:33px;height:33px;padding:0;justify-content:center;border-radius:50%;font-family:'Jua';font-size:14px}
