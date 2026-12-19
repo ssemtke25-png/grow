@@ -24,11 +24,12 @@ let clockK='';
 
 // ── 20. 저장 ──
 let saveWarn=0;function save(){if(DEMO)return;try{localStorage.setItem('grow_v3',JSON.stringify({v:GAME_V,b:built.map(o=>[o.k,o.i0,o.j0,o.rot]),
-  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate?1:0})),t:Math.round(gameMin),lv:TOWN_LV,f:typeof farmSave==='function'?farmSave():null,z:typeof zoneSave==='function'?zoneSave():''}));}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
+  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate?1:0})),t:Math.round(gameMin),lv:TOWN_LV,f:typeof farmSave==='function'?farmSave():null,z:typeof zoneSave==='function'?zoneSave():'',w:typeof waterSave==='function'?waterSave():''}));}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
 function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;
   // s.v : 저장한 판 번호 (0.3.1 부터). 저장 방식이 바뀌는 판에서는 여기서 예전 판 자료를 새 방식으로 옮김. 0.3.1 이전 저장은 v 없음 → 지금 방식 그대로 읽힘
   for(const R of s.R){if(R.curve){R.curves=[R.curve];delete R.curve;}if(R.curves&&!R.curves.length)delete R.curves;RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
   for(const[k,id,idx,dir,cw,br,tn,cv]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;if(cv)r.cv=1;roads.set(k,r);}
+  if(typeof waterLoad==='function')waterLoad(s.w||'');   // 1.0.9 : 내가 만든 물 (다리 계산 전에)
   rebridgeAll();rebuildRoads();for(const[k,i0,j0,rot]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad)addBuilt(k,i0,j0,rot,false);if(s.t)gameMin=s.t;if(s.f&&typeof farmLoad==='function')farmLoad(s.f);if(typeof zoneLoad==='function')zoneLoad(s.z||'');}catch(e){console.warn(e);}finally{LOADING=false;}}
 
 // ── 21. 시작 ──
@@ -63,7 +64,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
   gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();edgePan(dt);chunkTick(dt);
   if(tour){const a=dt*.12,ox=camera.position.x-controls.target.x,oz=camera.position.z-controls.target.z;camera.position.x=controls.target.x+ox*Math.cos(a)-oz*Math.sin(a);camera.position.z=controls.target.z+ox*Math.sin(a)+oz*Math.cos(a);}   // 둘러보기 : 천천히 한 바퀴
   saveT+=dt;if(saveT>10){saveT=0;save();}
-  if(hero){let f=0,s=0;const U0=hero.userData;
+  if(hero&&!(typeof PLAY!=='undefined'&&PLAY.on)){let f=0,s=0;const U0=hero.userData;   // 1.0.9 : 주민 되어 보기 중에는 69_play.js 가 움직임
     if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)s-=1;if(keys.KeyD||keys.ArrowRight)s+=1;f-=jy;s+=jx;
     const mv=Math.min(1,Math.hypot(f,s));
     if(mv>.05){watch=null;if(!follow){follow=true;bFollow.classList.add('on');}

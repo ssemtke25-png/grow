@@ -1,10 +1,10 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
 // 0.7 게임 달력 : 한 달 = 7일 (1년 84일) · 1월 1일(금)부터 · 며칠째인지 셈
 const GD=d=>({y:2027+Math.floor(d/84),m:Math.floor((d%84)/7)+1,dd:d%7+1,dow:(5+d)%7,n:d+1});
-const GAME_V='1.0.8';
+const GAME_V='1.0.9';
 // 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
 const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
-const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','59_gov','61_fx','62_farm','63_music','64_zone','65_start','67_kit','66_skin','80_main'];   // 불러오는 순서
+const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','59_gov','61_fx','62_farm','63_music','64_zone','65_start','67_kit','66_skin','68_water','69_play','80_main'];   // 불러오는 순서
 const PLACE='docheong',msg=document.getElementById('msg');
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
 const glbCache={};   // 모형(.glb) 받아 둔 것 (시작 단계에서 채움)
@@ -53,11 +53,11 @@ const B={
   elem:{cat:'edu',n:'초등학교',ic:'🏫',w:6,d:4,job:30,svc:15},
   middle:{cat:'edu',n:'중학교',ic:'🎒',w:6,d:4,job:35,svc:20},
   // 여가
-  parkS:{cat:'fun',n:'작은 공원',ic:'🌳',w:2,d:2,svc:6},
-  park:{cat:'fun',n:'근린공원',ic:'🏞',w:4,d:4,svc:12},
-  play:{cat:'fun',n:'놀이터',ic:'🛝',w:2,d:2,svc:8},
-  pavil:{cat:'fun',n:'정자',ic:'⛩',w:1,d:1,svc:5},
-  field:{cat:'fun',n:'운동장',ic:'🏟',w:5,d:4,svc:14},
+  parkS:{cat:'fun',noPlate:1,n:'작은 공원',ic:'🌳',w:2,d:2,svc:6},
+  park:{cat:'fun',noPlate:1,n:'근린공원',ic:'🏞',w:4,d:4,svc:12},
+  play:{cat:'fun',noPlate:1,n:'놀이터',ic:'🛝',w:2,d:2,svc:8},
+  pavil:{cat:'fun',noPlate:1,n:'정자',ic:'⛩',w:1,d:1,svc:5},
+  field:{cat:'fun',noPlate:1,n:'운동장',ic:'🏟',w:5,d:4,svc:14},
   // 꾸미기
   tree:{cat:'deco',n:'나무',ic:'🌳',w:1,d:1,deco:1},
   pine:{cat:'deco',n:'소나무',ic:'🌲',w:1,d:1,deco:1},
@@ -81,9 +81,9 @@ Object.assign(B,{
   hair:{cat:'shop',n:'미용실',ic:'💈',w:1,d:1,job:3,lv:1},
   mart:{cat:'shop',n:'마트',ic:'🛒',w:4,d:3,job:25,lv:2},
   hotel:{cat:'shop',n:'한옥호텔',ic:'🏨',w:4,d:3,job:20,lv:2},
-  busstop:{cat:'trans',n:'버스정류장',ic:'🚏',w:1,d:1,svc:12,lv:1,info:'1칸 · 차고지와 이어지면 버스가 옴'},
+  busstop:{cat:'trans',noPlate:1,n:'버스정류장',ic:'🚏',w:1,d:1,svc:12,lv:1,info:'1칸 · 차고지와 이어지면 버스가 옴'},
   busdepot:{cat:'trans',n:'버스 차고지',ic:'🚌',w:4,d:3,job:20,lv:1,info:'4×3칸 · 정류장을 돌며 버스 운행'},
-  parking:{cat:'trans',n:'주차장',ic:'🅿',w:3,d:2,job:1},
+  parking:{cat:'trans',noPlate:1,n:'주차장',ic:'🅿',w:3,d:2,job:1},
   gas:{cat:'trans',n:'주유소',ic:'⛽',w:3,d:2,job:4,lv:1},
   evcharge:{cat:'trans',n:'전기차 충전소',ic:'🔌',w:2,d:1,job:1,lv:1},
   terminal:{cat:'trans',n:'시외버스터미널',ic:'🚍',w:5,d:3,job:15,lv:2},
@@ -93,11 +93,11 @@ Object.assign(B,{
   council:{cat:'pub',n:'도의회',ic:'🏛',w:5,d:4,job:30,lv:3},
   kinder:{cat:'edu',n:'유치원',ic:'🎈',w:2,d:2,job:8,svc:10,lv:1},
   high:{cat:'edu',n:'고등학교',ic:'🎓',w:6,d:4,job:40,svc:20,lv:2},
-  pond:{cat:'fun',n:'연못',ic:'🪷',w:4,d:4,svc:10,lv:1},
-  tennis:{cat:'fun',n:'테니스장',ic:'🎾',w:3,d:2,svc:8,lv:1},
-  jokgu:{cat:'fun',n:'족구장',ic:'⚽',w:2,d:2,svc:6,lv:1},
+  pond:{cat:'fun',noPlate:1,n:'연못',ic:'🪷',w:4,d:4,svc:10,lv:1},
+  tennis:{cat:'fun',noPlate:1,n:'테니스장',ic:'🎾',w:3,d:2,svc:8,lv:1},
+  jokgu:{cat:'fun',noPlate:1,n:'족구장',ic:'⚽',w:2,d:2,svc:6,lv:1},
   hall:{cat:'fun',n:'공연장',ic:'🎭',w:4,d:3,job:10,svc:20,lv:2},
-  forest:{cat:'fun',n:'숲',ic:'🌲',w:3,d:3,svc:8}
+  forest:{cat:'fun',noPlate:1,n:'숲',ic:'🌲',w:3,d:3,svc:8}
 });
 for(const[k,l]of Object.entries({blvd:1,aptL:1,mall:1,admin:1,police:1,clinic:1,post:1,elem:1,park:1,field:1,aptH:2,market:2,fire:2,middle:2}))B[k].lv=l;
 const SVC_KIND={police:'치안',fire:'소방',clinic:'보건',hospital:'보건',admin:'행정',elem:'교육',middle:'교육',high:'교육',daycare:'돌봄',kinder:'돌봄',
