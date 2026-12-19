@@ -362,8 +362,9 @@ function cvJunction(R,cvv,pts,hw){const out=new Array(pts.length).fill(false),sw
   const w=out.slice(),w2=sw.slice();for(let s=0;s<pts.length;s++){if(w[s])for(let d=-3;d<=3;d++){const t=s+d;if(t>=0&&t<pts.length)out[t]=out[t]?Math.min(out[t],w[s]):w[s];}if(w2[s])for(let d=-2;d<=2;d++){const t=s+d;if(t>=0&&t<pts.length)sw[t]=true;}}out.sw=sw;return out;}
 // 바닥 판 : 갈림목 점과 곡선 양 끝에 길 폭만 한 둥근 판 (띠보다 살짝 뒤에 그려 겹쳐도 깜빡이지 않음)
 let cvPadMat=null;
-function cvPad(pts,hw,col,ok,jn,ends,dy=.012){const P=[],C=[],I=[];let n=0;const disc=(x,z,r)=>{const cell=roads.get(key(...cellOf(x,z))),y=(cell&&cell.br?cell.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14)+dy,c0=n;
-    P.push(x,y,z);C.push(...col);n++;for(let k=0;k<=18;k++){const a=k/18*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,pc=roads.get(key(...cellOf(px,pz)));P.push(px,(pc&&pc.br?pc.br:Math.max(groundAt(px,pz),ground0(px,pz)-.4)+.14)+dy,pz);C.push(...col);n++;if(k)I.push(c0,n-1,n-2);}};
+function cvPad(pts,hw,col,ok,jn,ends,dy=.012){const P=[],C=[],I=[];let n=0;const disc=(x,z,r)=>{const cell=roads.get(key(...cellOf(x,z)));if(!(cell&&cell.br))for(let k=0;k<8;k++){const a=k/8*Math.PI*2;if(isWater(x+Math.cos(a)*r,z+Math.sin(a)*r))return;}   // 물가·다리 근처는 판을 깔지 않음 (물 쪽으로 처지던 것)
+    const y=(cell&&cell.br?cell.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14)+dy,c0=n;
+    P.push(x,y,z);C.push(...col);n++;for(let k=0;k<=18;k++){const a=k/18*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,pc=roads.get(key(...cellOf(px,pz)));P.push(px,(cell&&cell.br?cell.br:Math.max(groundAt(px,pz),ground0(px,pz)-.4)+.14)+dy,pz);C.push(...col);n++;if(k)I.push(c0,n-1,n-2);}};
   for(let s=0;s<pts.length;s++){if(!ok(s))continue;if(jn[s]&&s%2===0)disc(pts[s][0],pts[s][1],hw);}
   if(ends){for(const s of[0,pts.length-1])if(ok(s))disc(pts[s][0],pts[s][1],hw);}
   if(!n)return;if(!cvPadMat){cvPadMat=roadMatB.clone();cvPadMat.polygonOffsetFactor=-2.5;cvPadMat.polygonOffsetUnits=-2.5;}
