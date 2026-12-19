@@ -145,3 +145,38 @@ function rebuildChunks(){let did=0;const t0=performance.now();
   if(did){lodT=1;if(typeof lightTick==='function')lightTick(true);}}
 function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
   lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}
+// ── 1.1.2+ 아파트·건물 기단 정리 패치 (40_buildings.js 끝부분에 추가) ──
+(function enhanceBuildingPodiums(){
+  const _makeBuilt = makeBuilt;
+  makeBuilt = function(k, i0, j0, rot){
+    const res = _makeBuilt(k, i0, j0, rot);
+    const b = B && B[k];
+    if (!b || b.deco) return res;
+
+    const isApt = /apt|tower|flat|condo|villa/i.test(k) || (b.pop && b.pop >= 30);
+    if (!isApt) return res;
+
+    const [w, d] = dims(k, rot);
+    const padH = 0.45;
+    const podium = new THREE.Mesh(
+      new THREE.BoxGeometry(w * CS * 0.94, padH, d * CS * 0.94),
+      M('#d8d0c1')
+    );
+    podium.position.set(0, padH * 0.5 - 0.15, 0);
+    podium.castShadow = podium.receiveShadow = true;
+    res.g.add(podium);
+
+    // 옥상 난간/화단 느낌의 얇은 크림 띠(실루엣 유지)
+    const box = new THREE.Box3().setFromObject(res.m);
+    if (isFinite(box.max.y) && box.max.y > 5) {
+      const cap = new THREE.Mesh(
+        new THREE.BoxGeometry(w * CS * 0.72, 0.22, d * CS * 0.72),
+        M('#ece6da')
+      );
+      cap.position.set(0, box.max.y + 0.08, 0);
+      res.g.add(cap);
+    }
+    return res;
+  };
+})();
+
