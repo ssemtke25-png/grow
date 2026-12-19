@@ -47,7 +47,7 @@ let tour=false;const bTour=document.getElementById('bTour');
 const edge={x:-1,y:-1,in:false,btn:0,ui:false,t:0};let EDGE_ON=localStorage.getItem('grow_edge')!=='0';   // 0.7 : 가장자리 40px · 0.3초 머물면 · 끝에 가까울수록 빠르게 · 켜고 끄기
 addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;edge.x=e.clientX;edge.y=e.clientY;edge.in=true;edge.btn=e.buttons;edge.ui=e.target!==canvas&&!!(e.target.closest&&e.target.closest('button,input,a,#info,#strip,#bar,#tools,#news,#mode,#pick,#lvup,#joy,#speed'));});
 document.addEventListener('mouseout',e=>{if(!e.relatedTarget)edge.in=false;});addEventListener('blur',()=>edge.in=false);
-function edgePan(dt){if(!EDGE_ON||!edge.in||edge.btn||tour||edge.ui){edge.t=0;return;}const Z=40,W=innerWidth,H=innerHeight;const f=v=>v<Z?-(1-v/Z):0;const tb=(document.getElementById('top').getBoundingClientRect().bottom)||0,fb=H-((document.getElementById('foot').getBoundingClientRect().height)||0);
+function edgePan(dt){if(!EDGE_ON||!edge.in||edge.btn||tour||edge.ui||(typeof PLAY!=='undefined'&&PLAY.on)){edge.t=0;return;}const Z=40,W=innerWidth,H=innerHeight;const f=v=>v<Z?-(1-v/Z):0;const tb=(document.getElementById('top').getBoundingClientRect().bottom)||0,fb=H-((document.getElementById('foot').getBoundingClientRect().height)||0);
   let sx=f(edge.x)-f(W-1-edge.x),sy=-f(Math.max(0,edge.y-tb))+f(Math.max(0,fb-1-edge.y));
   if(!sx&&!sy){edge.t=0;return;}edge.t+=dt;if(edge.t<.3)return;sx=Math.sign(sx)*(.35+.65*Math.abs(sx));sy=Math.sign(sy)*(.35+.65*Math.abs(sy));
   const fw=new THREE.Vector3();camera.getWorldDirection(fw);fw.y=0;fw.normalize();const rt=new THREE.Vector3(-fw.z,0,fw.x),sp=camera.position.distanceTo(controls.target)*.9*dt;

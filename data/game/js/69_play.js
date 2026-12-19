@@ -48,7 +48,7 @@ startEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v
 
 // ── 3. 주민 되어 보기 : 작아져서 걷기 · 차 골라 타기 · 그동안 주민·차는 숨김 ──
 //   카메라는 등 뒤에서 천천히 따라옴 (출렁임·흔들림 없음) · A/D 돌기 · W/S 앞뒤 · 폰은 조이스틱
-const PLAY={on:false,car:null,h:0,v:0,cy:0,s0:1,fog:null,road:'',hudT:0,walkT:0,warn:0,DYN:new Set()};
+const PLAY={on:false,car:null,h:0,v:0,cy:0,s0:1,drag:0,last:null,ctl:null,fog:null,road:'',hudT:0,walkT:0,warn:0,DYN:new Set()};
 const PCARS=[['sedan','승용차','#1f3d6b'],['suv','SUV','#f2f2f2'],['hatchback-sports','해치백','#8a2a2a'],['van','승합차','#a7adb5'],['taxi','택시','#f29a2e'],['delivery','택배차','#f2f2f2'],['truck','화물차','#3a6fa0']];
 {const b=document.createElement('button');b.id='bPlay';b.innerHTML=skIcon('walk')+'<span><span class="lt">주민 </span>되어 보기</span>';b.title='주민 되어 보기';document.getElementById('bWho').after(b);
   b.onclick=()=>{if(PLAY.on)playEnd();else document.getElementById('playPick').style.display='flex';};}
@@ -59,46 +59,59 @@ document.body.insertAdjacentHTML('beforeend',`<div id="playPick"><div class="in"
 {const pp=document.getElementById('playPick');pp.querySelector('.x').onclick=()=>pp.style.display='none';pp.querySelectorAll('.row button').forEach(b=>b.onclick=()=>{pp.style.display='none';playStart(b.dataset.p);});
   document.getElementById('phOut').onclick=()=>playEnd();addEventListener('keydown',e=>{if(e.code==='Escape'&&PLAY.on)playEnd();});}
 let playCarM=null;
+// 1.0.11 : 조작 바꿈 — 방향키·WASD 로 움직이고(카메라가 보는 쪽 기준) · 마우스 끌기로 시점 돌리기 · 휠로 가깝게/멀게
+//   차 : W/S 가속·브레이크 · A/D 핸들 · 마우스로 둘러봄 (마우스를 놓고 달리면 카메라가 천천히 차 뒤로 돌아옴)
+canvas.addEventListener('pointerdown',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=true;}},{capture:true});
+addEventListener('pointerup',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=false;}},{capture:true});
+canvas.addEventListener('wheel',e=>{if(!PLAY.on)return;e.preventDefault();e.stopImmediatePropagation();const off=camera.position.clone().sub(controls.target),f=e.deltaY>0?1.15:1/1.15,L=Math.max(2.2,Math.min(PLAY.car?40:30,off.length()*f));off.setLength(L);camera.position.copy(controls.target).add(off);},{capture:true,passive:false});
 function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='undefined'&&tour){tour=false;bTour.classList.remove('on');}watch=null;
   const box3=new THREE.Box3().setFromObject(hero),H=Math.max(.5,box3.max.y-box3.min.y)/hero.scale.y;PLAY.s0=hero.scale.x;
-  PLAY.on=true;PLAY.car=p==='walk'?null:p;PLAY.h=hero.rotation.y;PLAY.cy=PLAY.h;PLAY.v=0;PLAY.road='';PLAY.DYN.clear();
+  PLAY.on=true;PLAY.car=p==='walk'?null:p;PLAY.h=hero.rotation.y;PLAY.v=0;PLAY.road='';PLAY.DYN.clear();PLAY.drag=0;
   if(PLAY.car){// 차는 가장 가까운 길 칸에서 시작
     let best=null,bd=1e9;const[hi,hj]=cellOf(hero.position.x,hero.position.z);for(const k of roads.keys()){const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1),d=Math.abs(i-hi)+Math.abs(j-hj);if(d<bd&&!roads.get(k).tn){bd=d;best=[i,j];}}
     if(!best){PLAY.on=false;toast('길이 없어요 · 길을 먼저 깔아 주세요');return;}hero.position.x=cx(best[0]);hero.position.z=cz(best[1]);
-    const r=roads.get(key(...best));PLAY.h=r&&r.dir==='h'?Math.PI/2:0;PLAY.cy=PLAY.h;
+    const r=roads.get(key(...best));PLAY.h=r&&r.dir==='h'?Math.PI/2:0;
     const K=KC[PLAY.car],col=(PCARS.find(x=>x[0]===PLAY.car)||[])[2]||'#ffffff';playCarM=new THREE.Group();
     playCarM.add(new THREE.Mesh(K.a.geometry,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.55})),new THREE.Mesh(K.b.geometry,K.b.material));playCarM.traverse(o=>{if(o.isMesh)o.castShadow=true;});playCarM.scale.setScalar(.72);scene.add(playCarM);hero.visible=false;}
   else hero.scale.setScalar(PLAY.s0*.95/H);
-  PLAY.fog=[scene.fog.near,scene.fog.far];scene.fog.near=90;scene.fog.far=420;controls.enabled=false;follow=false;bFollow.classList.remove('on');
-  document.body.classList.add('playing');document.getElementById('bPlay').classList.add('on');document.getElementById('playHud').style.display='flex';
-  document.getElementById('phHelp').textContent=PLAY.car?'W 앞으로 · S 멈춤·뒤로 · A/D 핸들 · 어린이 보호구역은 천천히':'W 앞으로 · S 뒤로 · A/D 돌기 · Shift 빨리';
-  toast(PLAY.car?'차에 탔어요 · 내가 만든 길을 달려 보세요':'주민 크기로 작아졌어요 · 내가 만든 마을을 걸어 보세요');}
+  const P=hero.position;P.y=surfY(P.x,P.z);PLAY.last=P.clone();
+  PLAY.ctl={min:controls.minDistance,max:controls.maxDistance,pan:controls.enablePan,pol:controls.maxPolarAngle};controls.minDistance=2.2;controls.maxDistance=40;controls.enablePan=false;controls.maxPolarAngle=Math.PI*.49;
+  const D=PLAY.car?6:3.6,UPV=PLAY.car?2.6:1.5,LK=PLAY.car?.8:.75;controls.target.set(P.x,P.y+LK,P.z);camera.position.set(P.x-Math.sin(PLAY.h)*D,P.y+LK+UPV,P.z-Math.cos(PLAY.h)*D);controls.update();
+  PLAY.fog=[scene.fog.near,scene.fog.far];scene.fog.near=90;scene.fog.far=420;follow=false;bFollow.classList.remove('on');
+  document.body.classList.add('playing');const bp=document.getElementById('bPlay');bp.classList.add('on');bp.dataset.html=bp.innerHTML;bp.innerHTML=skIcon('undo')+'<span>나오기</span>';
+  document.getElementById('playHud').style.display='flex';
+  document.getElementById('phHelp').textContent=PLAY.car?'W 앞으로 · S 브레이크·뒤로 · A/D 핸들 · 마우스 끌기 둘러보기 · 휠 가깝게 · Esc 나오기':'방향키·WASD 움직이기 · 마우스 끌기 시점 · 휠 가깝게 · Shift 빨리 · Esc 나오기';
+  toast(PLAY.car?'차에 탔어요 · 나올 때는 위쪽 「나오기」나 Esc':'주민 크기로 작아졌어요 · 나올 때는 위쪽 「나오기」나 Esc');}
 function playEnd(){if(!PLAY.on)return;PLAY.on=false;hero.scale.setScalar(PLAY.s0);hero.visible=true;if(playCarM){scene.remove(playCarM);playCarM=null;}
-  if(PLAY.fog){scene.fog.near=PLAY.fog[0];scene.fog.far=PLAY.fog[1];}controls.enabled=true;document.body.classList.remove('playing');document.getElementById('bPlay').classList.remove('on');document.getElementById('playHud').style.display='none';
+  if(PLAY.fog){scene.fog.near=PLAY.fog[0];scene.fog.far=PLAY.fog[1];}if(PLAY.ctl){controls.minDistance=PLAY.ctl.min;controls.maxDistance=PLAY.ctl.max;controls.enablePan=PLAY.ctl.pan;controls.maxPolarAngle=PLAY.ctl.pol;}
+  controls.enabled=true;document.body.classList.remove('playing');const bp=document.getElementById('bPlay');bp.classList.remove('on');if(bp.dataset.html)bp.innerHTML=bp.dataset.html;document.getElementById('playHud').style.display='none';
   hero.position.y=groundAt(hero.position.x,hero.position.z);hero.rotation.x=0;const h=hero.position;controls.target.set(h.x,h.y+3,h.z);camera.position.set(h.x-Math.sin(PLAY.h)*24,h.y+16,h.z-Math.cos(PLAY.h)*24);follow=true;bFollow.classList.add('on');
-  for(const m of PLAY.DYN)m.count=m.count;PLAY.DYN.clear();toast('마을지킴이로 돌아왔어요');}
+  PLAY.DYN.clear();toast('마을지킴이로 돌아왔어요');}
 // 숨기기 : drawWalkers 가 그리는 것(주민·차·버스·강아지·우산)만 골라 그 프레임 수를 0으로 (주차된 차·나무 등은 그대로)
 {let IMS=null;const _dw=drawWalkers;drawWalkers=function(now){if(!PLAY.on){_dw(now);return;}
   if(!IMS){IMS=[];scene.traverse(o=>{if(o.isInstancedMesh)IMS.push(o);});}const ver=IMS.map(m=>m.instanceMatrix.version);_dw(now);
   IMS.forEach((m,n)=>{if(m.instanceMatrix.version!==ver[n])PLAY.DYN.add(m);});for(const m of PLAY.DYN)m.count=0;};}
 function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));const U=hero.userData;let f=0,t=0;
-  if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyA||keys.ArrowLeft)t+=1;if(keys.KeyD||keys.ArrowRight)t-=1;f-=jy;t-=jx;f=Math.max(-1,Math.min(1,f));t=Math.max(-1,Math.min(1,t));
+  if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD||keys.ArrowRight)t+=1;if(keys.KeyA||keys.ArrowLeft)t-=1;f-=jy;t+=jx;f=Math.max(-1,Math.min(1,f));t=Math.max(-1,Math.min(1,t));
   const P=hero.position,now=performance.now();
   if(PLAY.car){const zone=typeof inZone==='function'&&inZone(P.x,P.z),vmax=zone?4:9;
     if(f>0)PLAY.v=Math.min(vmax,PLAY.v+dt*5);else if(f<0)PLAY.v=Math.max(-2.5,PLAY.v-dt*(PLAY.v>0?9:3));else PLAY.v*=Math.max(0,1-dt*1.2);if(PLAY.v>vmax)PLAY.v=Math.max(vmax,PLAY.v-dt*8);
-    PLAY.h+=t*dt*1.7*Math.max(-1,Math.min(1,PLAY.v/3));const nx=P.x+Math.sin(PLAY.h)*PLAY.v*dt,nz=P.z+Math.cos(PLAY.h)*PLAY.v*dt,r=roads.get(key(...cellOf(nx,nz)));
+    PLAY.h-=t*dt*1.7*Math.max(-1,Math.min(1,PLAY.v/3));const nx=P.x+Math.sin(PLAY.h)*PLAY.v*dt,nz=P.z+Math.cos(PLAY.h)*PLAY.v*dt,r=roads.get(key(...cellOf(nx,nz)));
     if(r&&Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2){P.x=nx;P.z=nz;}else if(Math.abs(PLAY.v)>.2){PLAY.v=0;if(now-PLAY.warn>2500){PLAY.warn=now;toast('길 밖으로는 못 가요');}}
-    const y=surfY(P.x,P.z);P.y=y;playCarM.position.set(P.x,y,P.z);playCarM.rotation.y=PLAY.h;}
-  else{const sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*f;PLAY.h+=t*dt*2.2;const nx=P.x+Math.sin(PLAY.h)*sp*dt,nz=P.z+Math.cos(PLAY.h)*sp*dt,rc=roads.get(key(...cellOf(nx,nz)));
-    if(Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2&&(!isWater(nx,nz)||(rc&&rc.br))){P.x=nx;P.z=nz;}else if(f&&now-PLAY.warn>2500){PLAY.warn=now;toast('물이라 못 건너요');}
-    hero.rotation.y=PLAY.h;const mv=Math.abs(f);if(mv>.05)PLAY.walkT+=dt*9*mv;else PLAY.walkT+=(Math.round(PLAY.walkT/Math.PI)*Math.PI-PLAY.walkT)*Math.min(1,dt*10);
-    if(U.legs){const sw=Math.sin(PLAY.walkT)*.6;U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.7;if(!U.arms[1].userData.hold)U.arms[1].rotation.x=sw*.7;hero.rotation.x=0;U.head.rotation.x=0;}
+    P.y=surfY(P.x,P.z);playCarM.position.copy(P);playCarM.rotation.y=PLAY.h;}
+  else{const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x),mv=Math.min(1,Math.hypot(f,t));
+    if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv;
+      const nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,rc=roads.get(key(...cellOf(nx,nz)));
+      if(Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2&&(!isWater(nx,nz)||(rc&&rc.br))){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast('물이라 못 건너요');}
+      const ta=Math.atan2(dir.x,dir.z);let da=ta-PLAY.h;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.h+=da*Math.min(1,dt*10);PLAY.walkT+=dt*9*mv;}
+    else PLAY.walkT+=(Math.round(PLAY.walkT/Math.PI)*Math.PI-PLAY.walkT)*Math.min(1,dt*10);
+    hero.rotation.y=PLAY.h;if(U.legs){const sw=Math.sin(PLAY.walkT)*.6;U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.7;if(!U.arms[1].userData.hold)U.arms[1].rotation.x=sw*.7;hero.rotation.x=0;U.head.rotation.x=0;}
     if(U.mixer)U.mixer.update(dt);P.y=surfY(P.x,P.z);}
-  // 카메라 : 등 뒤 · 방향은 천천히 따라 돎 · 위아래 출렁임 없음
-  let da=PLAY.h-PLAY.cy;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.cy+=da*Math.min(1,dt*(PLAY.car?2.2:2.8));
-  const D=PLAY.car?6:3.4,UP=PLAY.car?2.6:1.5,LK=PLAY.car?.8:.75,tx=P.x,ty=P.y+LK,tz=P.z,px=tx-Math.sin(PLAY.cy)*D,pz=tz-Math.cos(PLAY.cy)*D,py=Math.max(ty+UP,groundAt(px,pz)+.8);
-  const k=Math.min(1,dt*6);controls.target.x+=(tx-controls.target.x)*k;controls.target.y+=(ty-controls.target.y)*k;controls.target.z+=(tz-controls.target.z)*k;
-  camera.position.x+=(px-camera.position.x)*k;camera.position.y+=(py-camera.position.y)*k;camera.position.z+=(pz-camera.position.z)*k;
+  // 카메라 : 캐릭터가 움직인 만큼 같이 옮김 (돌리기·가깝게는 마우스) · 위아래는 부드럽게
+  const L=PLAY.last,dx=P.x-L.x,dz=P.z-L.z,dy=(P.y-L.y)*Math.min(1,dt*6);controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;controls.target.y+=dy;camera.position.y+=dy;L.x=P.x;L.z=P.z;L.y+=dy;
+  // 차 : 마우스를 놓은 지 1.5초가 지나고 달리는 중이면 카메라가 천천히 차 뒤로
+  if(PLAY.car&&Math.abs(PLAY.v)>1&&now-PLAY.drag>1500&&!PLAY.pressed){const off=camera.position.clone().sub(controls.target),cur=Math.atan2(off.x,off.z),want=PLAY.h+Math.PI;let da=want-cur;da=Math.atan2(Math.sin(da),Math.cos(da));
+    const a=da*Math.min(1,dt*1.2),c=Math.cos(a),s2=Math.sin(a);camera.position.x=controls.target.x+off.x*c+off.z*s2;camera.position.z=controls.target.z-off.x*s2+off.z*c;}
   PLAY.hudT-=dt;if(PLAY.hudT<=0){PLAY.hudT=.3;playHud();}}
 // 지금 자리 : 가까운 건물 주소 「○○로 12 앞」 · 길 위면 「○○로」 · 새 길에 들어서면 알림
 function playHud(){const P=hero.position,[i,j]=cellOf(P.x,P.z),r=roads.get(key(i,j)),R=r&&RR[r.id];let txt='',best=null,bd=1e9;
