@@ -63,7 +63,7 @@ if(KIT_ON){const wheelG=(w)=>{const L=[];for(const[x,y,z,r,t]of w){const c=new T
     const r=ref.r;if(r){if(r.ct==null)r.ct=KPRIV[(hashStr(r.id+'ct')>>>0)%KPRIV.length];return r.ct;}return 'sedan';};
   carDraw=function(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=polyAt(v,dd,0);
     if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;else if(dG>0&&inZone(q.x,q.z))T.dl+=dG*.45;
-    const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.72));
+    const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.86));
     const K=KC[typeOf(ref)];if(K.n<CMAX){K.a.setMatrixAt(K.n,_r);K.b.setMatrixAt(K.n,_r);K.a.setColorAt(K.n,_c.set(col));K.n++;}
     drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;};
   const _dw=drawWalkers;drawWalkers=function(now){for(const t of KCT)KC[t].n=0;_dw(now);cBody.count=cTop.count=0;
@@ -131,7 +131,7 @@ if(KIT_ON&&KIT.ppl){const P=KIT.ppl,KS=.72,tex=new THREE.TextureLoader().load(`d
   for(const name in P.parts){const d=P.parts[name],G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(d.p.map(v=>v*KS),3));G.setAttribute('uv',new THREE.Float32BufferAttribute(d.uv,2));G.setIndex(d.i);G.computeVertexNormals();
     const sk=new THREE.InstancedBufferAttribute(new Float32Array(MAXW),1);G.setAttribute('skin',sk);const m=new THREE.InstancedMesh(G,mat,MAXW);m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);
     PPL[name]={m,sk,pv:d.piv.map(v=>v*KS)};}
-  const ALL=P.skins.map((c,n)=>n),KID=P.kid,skinOf=r=>{const L=r.sc<.4?KID:ALL;return L[(hashStr(r.id+'skin')>>>0)%L.length];};
+  const ALL=P.skins.map((c,n)=>n),KID=P.kid,skinOf=r=>{const L=r.sc<.56?KID:ALL;return L[(hashStr(r.id+'skin')>>>0)%L.length];};
   const POSE=[['leg-left',1],['leg-right',-1],['arm-left',-.8],['arm-right',.8],['torso',0],['head',0]];
   wPose=function(nd,r,sw){if(r.skin==null)r.skin=skinOf(r);for(const[k,f]of POSE){const q=PPL[k];part(q.m,nd,q.pv[0],q.pv[1],q.pv[2],sw*f);q.sk.setX(nd,r.skin);}};
   const _dw=drawWalkers;drawWalkers=function(now){_dw(now);const nd=wBody.count;wLeg.count=wBody.count=wHead.count=wHair.count=0;

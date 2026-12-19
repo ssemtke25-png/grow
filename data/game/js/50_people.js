@@ -121,7 +121,7 @@ function makePeople(h){const b=B[h.k],R=rng(hashStr(h.k+'@'+h.i0+','+h.j0)),P=[]
     ages.forEach((a0,q)=>{const age=Math.round(a0),id=`${h.k}@${h.i0},${h.j0}#${P.length}`;
       const kind=age<6?'baby':age<13?'elem':age<16?'middle':age<18?'high':age>=65?'old':(q===1&&smallKid&&R()<.35)?'care':'work';
       P.push({id,name:(q===0||age<20?sur:pickR(R,SUR))+pickR(R,GN1)+pickR(R,GN2),age,kind,home:h,hh,R:R(),
-        sp:kind==='old'?.75:age<16?.85:.95,dog:age>=25&&age<78&&hashStr(id+'dog')%6===0?1+hashStr(id+'dn')%50:0,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.25:age<13?.31:age<16?.37:.425});});}
+        sp:kind==='old'?.75:age<16?.85:.95,dog:age>=25&&age<78&&hashStr(id+'dog')%6===0?1+hashStr(id+'dn')%50:0,c:[pickR(R,SHIRT),pickR(R,PANTS),age>=65?'#c9c9c9':pickR(R,HAIR)],sc:age<6?.35:age<13?.43:age<16?.52:.6});});}
   return P;}
 function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   for(const o of built)doorOf(o);

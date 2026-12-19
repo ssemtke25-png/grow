@@ -26,8 +26,8 @@ const wl=(META.water&&META.water.lines)||[],wp=(META.water&&META.water.polys)||[
 const water={lines:wl.map(l=>({w:l.w,pts:l.pts.map(([a,b])=>pixOf(a,b))})),polys:wp.map(p=>p.map(([a,b])=>pixOf(a,b)))};
 const TEX=2048,tc=document.createElement('canvas');tc.width=tc.height=TEX;const tg=tc.getContext('2d');
 const img=tg.createImageData(TEX,TEX),dd=img.data,sc=W/TEX,mpp=sizeX/W;
-function col(h,sl){const t=(h-minH)/Math.max(1,maxH-minH);let c=t<.18?[166,186,112]:t<.45?[118,158,86]:t<.75?[84,128,70]:[120,112,84];
-  if(t<.18&&sl<.06)c=[182,192,128];const k=Math.max(.72,1-sl*1.2);return c.map(v=>v*k);}
+function col(h,sl){const t=(h-minH)/Math.max(1,maxH-minH),u=Math.max(0,Math.min(1,(t-.25)/.6)),e=u*u*(3-2*u);   // 1.1.0 : 얼룩 없는 밝은 잔디 (높을수록 조금 진한 초록 · 비탈은 살짝만 어둡게)
+  const c=[146-46*e,204-54*e,100-22*e],k=Math.max(.86,1-sl*.5);return c.map(v=>v*k);}
 for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){const u=x*sc,v=y*sc,h=hAtPix(u,v);
   const ddx=(hAtPix(u+1,v)-hAtPix(u-1,v))/(2*mpp),ddz=(hAtPix(u,v+1)-hAtPix(u,v-1))/(2*mpp);const c=col(h,Math.hypot(ddx,ddz)),o=(y*TEX+x)*4;dd[o]=c[0];dd[o+1]=c[1];dd[o+2]=c[2];dd[o+3]=255;}
 tg.putImageData(img,0,0);

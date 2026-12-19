@@ -71,9 +71,9 @@ function rebuildRoads(){islandCells();
   // 도로명판 : 길 시작·끝 칸 안 가장자리에 세움 (건물과 안 겹침) · 시작 「1→」 · 끝 「←끝번호」
   for(const id in RR){const R=RR[id],RG=CV(R).find(c=>c.ring);if(!R.name||!RG)continue;const pts=curvePts(RG),hw=R.w*CS/2,L=R.path.length-1;   // 곡선길 명판 : 시작·끝 가장자리
     for(const end of[0]){const s=end?pts.length-1:0,p=pts[s],q=pts[end?s-1:1];let tx=(q[0]-p[0])*(end?-1:1),tz=(q[1]-p[1])*(end?-1:1);const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
-      const c=roads.get(key(...cellOf(p[0],p[1])));if(!c||c.tn)continue;const nx=-tz,nz=tx,x=p[0]+nx*(hw-.3),z=p[1]+nz*(hw-.3),sw=Math.min(2.4,2*hw-.4),g2=new THREE.Group();
-      cyl(g2,.07,.07,3.3,'#8a96a6',0,1.65,0,6);const sg=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:roadSignTex(R.name,'R',1,2*L+2),side:THREE.DoubleSide,alphaTest:.5}));
-      sg.position.set(-nx*(sw/2-.1),3.1,-nz*(sw/2-.1));sg.rotation.y=Math.atan2(tx,tz);g2.add(sg);g2.position.set(x,roadY(...cellOf(x,z),x,z)-.12,z);deco.add(g2);}}
+      const c=roads.get(key(...cellOf(p[0],p[1])));if(!c||c.tn)continue;const nx=-tz,nz=tx,x=p[0]+nx*(hw-.3),z=p[1]+nz*(hw-.3),sw=Math.min(3.3,Math.max(2.4,2*hw-.4)),g2=new THREE.Group();
+      cyl(g2,.09,.09,4,'#8a96a6',0,2,0,6);const sg=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:roadSignTex(R.name,'R',1,2*L+2),side:THREE.DoubleSide,alphaTest:.5}));
+      sg.position.set(-nx*(sw/2-.1),3.7,-nz*(sw/2-.1));sg.rotation.y=Math.atan2(tx,tz);g2.add(sg);g2.position.set(x,roadY(...cellOf(x,z),x,z)-.12,z);deco.add(g2);}}
   for(const id in RR){const R=RR[id];if(!R.name||!R.path||!R.path.length||CV(R).some(c=>c.ring))continue;const w=R.w,L=R.path.length-1;
     // 0.9 : 길 시작·끝 = 한 방향용 (시작 「1→끝번호」 · 끝 「1←끝번호」) · 중간 교차로 = 양방향용 (왼쪽 직전 번호 · 오른쪽 직후 번호) · 판은 길과 나란히, 앞뒤 두 장
     const NE=2*L+2,spots=[[0,'s'],[L,'e']];if(!L)spots.pop();
@@ -81,11 +81,11 @@ function rebuildRoads(){islandCells();
     for(const[n,kind]of spots){const[i,j]=R.path[n];const r=roads.get(key(i,j));if(!r||r.id!==R.id||r.tn||ISL.has(key(i,j)))continue;
       const nb=R.path[n+1]||R.path[n],pb=R.path[n-1]||R.path[n];let d=[nb[0]-pb[0],nb[1]-pb[1]];if(!d[0]&&!d[1])d=R.dirs[0]==='h'?[1,0]:[0,1];const h=Math.abs(d[0])>=Math.abs(d[1]),dv=Math.sign(h?d[0]:d[1])||1,o0=h?i:j,o1=h?j:i;
       const along=kind==='e'?(dv>0?(o0+w)*CS-.3:o0*CS+.3):kind==='s'?(dv>0?o0*CS+.3:(o0+w)*CS-.3):(o0+w/2)*CS,across=o1*CS+.3,x=h?along:across,z=h?across:along,y=roadY(...cellOf(x,z),x,z)-.12;
-      const sw=Math.min(2.4,w*CS-.4),g2=new THREE.Group();cyl(g2,.07,.07,3.3,'#8a96a6',0,1.65,0,6);const no=2*n+2;
+      const sw=Math.min(3.3,Math.max(2.4,w*CS-.4)),g2=new THREE.Group();cyl(g2,.09,.09,4,'#8a96a6',0,2,0,6);const no=2*n+2;
       for(let side=0;side<2;side++){const rightDir=side?-1:1;let tex;   // 판 오른쪽이 가리키는 쪽 (앞 = 축 +쪽 · 뒤 = 반대)
         if(kind==='m')tex=rightDir===dv?roadSignTex(R.name,'B',no-2,no+2):roadSignTex(R.name,'B',no+2,no-2);
         else{const target=kind==='s'?dv:-dv,kd=target===rightDir?'R':'L';tex=kind==='s'?roadSignTex(R.name,kd,1,NE):roadSignTex(R.name,kd,NE,1);}
-        const pl=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:tex,alphaTest:.5}));pl.position.set(0,3.1,0);pl.rotation.y=(h?0:-Math.PI/2)+(side?Math.PI:0);g2.add(pl);}
+        const pl=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:tex,alphaTest:.5}));pl.position.set(0,3.7,0);pl.rotation.y=(h?0:-Math.PI/2)+(side?Math.PI:0);g2.add(pl);}
       g2.position.set(x,y,z);deco.add(g2);}}
   // 터널 입구 : 열린 칸 → 터널 칸 바뀌는 곳
   for(const id in RR){const R=RR[id];if(!R.path)continue;const w=CV(R).length?1:R.w,tn=R.path.map(p=>{const r=roads.get(key(...p));return!!(r&&r.id===R.id&&r.tn);});

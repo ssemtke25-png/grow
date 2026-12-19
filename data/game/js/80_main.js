@@ -10,7 +10,7 @@ const clockEl=document.getElementById('clock');let lastNight=null;
 function dayLight(){const h=(gameMin/60)%24;const t=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;   // 0 밤 · 1 낮
   // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
   const lk=Math.max(0,Math.min(1,(.45-t)/.3))*(roads.size?1:0);   // 가로등 켜진 정도
-  hemi.intensity=.3+.2*t+.14*lk;roadMatA.emissive.setRGB(.15*lk,.11*lk,.05*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.72+.28*t,.78+.22*t,1);amb.intensity=.1+.02*t;sun.intensity=.7*t;scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
+  hemi.intensity=.3+.2*t+.14*lk;roadMatA.emissive.setRGB(.15*lk,.11*lk,.05*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.72+.28*t,.78+.22*t,1);amb.intensity=.1+.16*t;sun.intensity=.62*t;scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
   // 달 : 저녁 6시 동쪽에서 떠서 아침 6시 서쪽으로 짐
   const ma=((h-18+24)%24)/12*Math.PI,up=Math.sin(ma);moon.visible=up>-.05&&t<.9;moonL.intensity=Math.max(0,up)*.45*(1-t);
   if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
