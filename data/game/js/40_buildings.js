@@ -105,37 +105,43 @@ function mergeModel(m){m.updateMatrixWorld(true);const inv=new THREE.Matrix4().c
 // ════════════════════════════════════════════════════════════════
 const CHK=24,chunks=new Map(),chunkRoot=new THREE.Group();scene.add(chunkRoot);let chunkT=0,lodT=0;const smallObjs=[];
 const chunkKey=o=>Math.floor(o.i0/CHK)+','+Math.floor(o.j0/CHK);
-function markChunk(o){const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;chunkT=0;}
+function markChunk(o){if(o)o.cc=null;const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;chunkT=0;}
 function unchunk(o){if(o.chunked){o.chunked=false;o.g.visible=true;}markChunk(o);}
 // 0.7 : 구역 덩어리 창문 재질 (창문마다 lit 값 0/1 로 밤 불빛 켜고 끔)
 const winMC=winM.clone();winMC.onBeforeCompile=sh=>{sh.vertexShader='attribute float lit;\nvarying float vLit;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vLit=lit;');
   sh.fragmentShader='varying float vLit;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n  totalEmissiveRadiance*=vLit;');};
-function rebuildChunks(){for(const c of chunks.values()){if(!c.dirty)continue;c.dirty=false;
+// 1.1.1 : 끊김 줄이기 — 건물마다 합친 모양을 기억해 두고(o.cc), 바뀐 건물만 새로 만듦 · 고칠 구역은 한 장면에 하나씩
+function bakeBld(o){const by=o.g.position.y,bulb=o.m.userData.bulb,vc=[],win=[];
+  o.g.traverse(m=>{if(!m.isMesh)return;const mt=m.material;
+    const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;if(!plain)return;
+    const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);
+    if(mt.userData.win){win.push(geo);return;}
+    if(!geo.attributes.color){const cc=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3),py=geo.attributes.position.array;for(let q=0;q<n;q++){const ao=.6+.4*Math.min(1,Math.max(0,(py[q*3+1]-by)/2.4));ca[q*3]=cc.r*ao;ca[q*3+1]=cc.g*ao;ca[q*3+2]=cc.b*ao;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}   // 0.8 : 아래쪽을 살짝 어둡게 (땅에 붙은 느낌)
+    vc.push(geo);});
+  const cat=(L,col)=>{let n=0;for(const q of L)n+=q.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),C=col?new Float32Array(n*3):null;let at=0;
+    for(const q of L){P.set(q.attributes.position.array,at*3);if(q.attributes.normal)N.set(q.attributes.normal.array,at*3);if(C)C.set(q.attributes.color.array,at*3);at+=q.attributes.position.count;q.dispose();}return{P,N,C,n};};
+  const W=cat(win,false),bx=Math.max(1,Math.floor(W.n/36)),rk=[...Array(bx).keys()].sort((a,b)=>hashStr(o.uid+'w'+a)-hashStr(o.uid+'w'+b)),rank=new Array(bx);rk.forEach((b,q)=>rank[b]=q);
+  return{vc:cat(vc,true),win:W,bx,rank};}
+function rebuildOne(c){c.dirty=false;
     if(c.g){chunkRoot.remove(c.g);c.g.traverse(m=>{if(m.userData.cg)m.geometry.dispose();});c.g=null;}
-    for(const s of c.small){const i=smallObjs.indexOf(s);if(i>=0)smallObjs.splice(i,1);}c.small=[];
-    const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length)continue;
-    const g=new THREE.Group(),vc=[],win=[];
-    for(const o of L){o.g.visible=true;o.g.updateMatrixWorld(true);const bulb=o.m.userData.bulb;
+    if(c.small.length){const rm=new Set(c.small);for(let i=smallObjs.length-1;i>=0;i--)if(rm.has(smallObjs[i]))smallObjs.splice(i,1);}c.small=[];
+    const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length)return;
+    const g=new THREE.Group();
+    for(const o of L){o.g.visible=true;o.g.updateMatrixWorld(true);if(!o.cc)o.cc=bakeBld(o);const bulb=o.m.userData.bulb;
       o.g.traverse(m=>{if(!m.isMesh)return;const mt=m.material;
-        const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;
-        if(plain){let geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);
-          for(const a of Object.keys(geo.attributes))if(a!=='position'&&a!=='normal'&&a!=='color')geo.deleteAttribute(a);
-          if(mt.userData.win){geo.deleteAttribute('color');geo.userData.o=o;win.push(geo);return;}
-          if(!geo.attributes.color){const cc=mt.color,n=geo.attributes.position.count,ca=new Float32Array(n*3),py=geo.attributes.position.array,by=o.g.position.y;for(let q=0;q<n;q++){const ao=.6+.4*Math.min(1,Math.max(0,(py[q*3+1]-by)/2.4));ca[q*3]=cc.r*ao;ca[q*3+1]=cc.g*ao;ca[q*3+2]=cc.b*ao;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}   // 0.8 : 아래쪽을 살짝 어둡게 (땅에 붙은 느낌)
-          vc.push(geo);}
-        else{const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
-          const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb};c.small.push(s);smallObjs.push(s);}});
+        const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;if(plain)return;
+        const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
+        const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb};c.small.push(s);smallObjs.push(s);});
       o.g.visible=false;o.chunked=true;}
-    for(const[L2,mat]of[[vc,VCM],[win,winM]]){if(!L2.length)continue;let n=0;for(const q of L2)n+=q.attributes.position.count;
-      const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=mat===VCM?new Float32Array(n*3):null;let at=0;
-      const segs=new Map();
-      for(const q of L2){const o=q.userData.o;if(o){const sg=segs.get(o);if(sg)sg.count+=q.attributes.position.count;else segs.set(o,{start:at,count:q.attributes.position.count});}
-        P.set(q.attributes.position.array,at*3);if(q.attributes.normal)N.set(q.attributes.normal.array,at*3);if(Cc)Cc.set(q.attributes.color.array,at*3);at+=q.attributes.position.count;q.dispose();}
-      const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));out.computeBoundingSphere();
-      if(mat===winM){const la=new THREE.BufferAttribute(new Float32Array(n).fill(1),1);out.setAttribute('lit',la);   // 0.7 : 창문마다 불 켜고 끄기
-        for(const[o,sg]of segs){const bx=Math.max(1,Math.floor(sg.count/36)),rk=[...Array(bx).keys()].sort((a,b)=>hashStr(o.uid+'w'+a)-hashStr(o.uid+'w'+b)),rank=new Array(bx);rk.forEach((b,q)=>rank[b]=q);o.winSeg={attr:la,start:sg.start,boxes:bx,rank,on:-1};}}
-      const mesh=new THREE.Mesh(out,mat===winM?winMC:mat);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
+    for(const isW of[false,true]){let n=0;for(const o of L)n+=(isW?o.cc.win:o.cc.vc).n;if(!n)continue;
+      const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=isW?null:new Float32Array(n*3),la=isW?new THREE.BufferAttribute(new Float32Array(n).fill(1),1):null;let at=0;
+      for(const o of L){const q=isW?o.cc.win:o.cc.vc;if(!q.n)continue;P.set(q.P,at*3);N.set(q.N,at*3);if(Cc)Cc.set(q.C,at*3);
+        if(isW)o.winSeg={attr:la,start:at,boxes:o.cc.bx,rank:o.cc.rank,on:-1};at+=q.n;}   // 0.7 : 창문마다 불 켜고 끄기
+      const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));if(la)out.setAttribute('lit',la);out.computeBoundingSphere();
+      const mesh=new THREE.Mesh(out,isW?winMC:VCM);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
     c.g=g;chunkRoot.add(g);}
-  lodT=1;if(typeof lightTick==='function')lightTick(true);}
+function rebuildChunks(){let did=0;const t0=performance.now();
+  for(const c of chunks.values()){if(!c.dirty)continue;if(did&&!LOADING&&c.g&&performance.now()-t0>4)continue;rebuildOne(c);did++;}   // 처음 만드는 구역·불러올 때는 한꺼번에, 놀면서 고칠 때는 4ms 넘으면 다음 장면으로
+  if(did){lodT=1;if(typeof lightTick==='function')lightTick(true);}}
 function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
   lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}
