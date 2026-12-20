@@ -86,7 +86,7 @@ save=DIAG.wrap("save",save);
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
     let base=hr&&!hr.tn?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
-    if(DEMO&&window.growRoadSurface){const h=window.growRoadSurface(hero.position.x,hero.position.z);if(h!==null)base=Math.max(base,h);}
+    if(DEMO&&window.growRoadSurface){const h=window.growRoadSurface(hero.position.x,hero.position.z);if(h!==null)base=Math.max(base,h+.18);}
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
     hero.position.y=ny;if(window.growSpriteTick)growSpriteTick(dt,mv>.05);}

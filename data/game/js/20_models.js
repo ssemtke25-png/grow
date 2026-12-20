@@ -122,7 +122,6 @@ box(dc,13,.32,2.1,'#425d6b',0,4.43,5.1);roof(dc,13.8,3.0,1.1,0,4.61,5.1,'#526777
 box(dc,8,.22,4.5,'#c3b7a0',0,.72,8);txtPlane(dc,'경상북도청',5.8,1,'#244c69','#fff',0,5.7,3.65);
 box(dc,40,.20,13,'#bcbbae',0,.12,14);
 for(const x of [-16,16]){treeAt(dc,x,15,1.6,'#698c65');treeAt(dc,x,9,1.25,'#78986a');}
-cyl(dc,2.8,3.0,.30,'#c2b9aa',0,.35,16,24);cyl(dc,2.55,2.55,.06,'#6aa7b6',0,.53,16,24);cyl(dc,.19,.30,.90,'#e6decf',0,.95,16,12);
 const [du,dv]=pixOf(DOCHEONG.lat,DOCHEONG.lon),[dX,dZ]=fromPix(du,dv);
 dc.position.set(dX,groundAt(dX,dZ)+.2,dZ);scene.add(dc);
 const pad=new THREE.Mesh(new THREE.CylinderGeometry(26,30,4,40),M('#c9c4b2'));pad.position.set(dX,dc.position.y-2.05,dZ+3);pad.receiveShadow=true;scene.add(pad);
