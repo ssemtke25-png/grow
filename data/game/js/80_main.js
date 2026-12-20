@@ -60,7 +60,8 @@ if(DEMO){const s=window.DEMO_DATA;bTour.style.display='';document.body.classList
   if(s.cam){controls.target.set(...s.cam.t);camera.position.set(...s.cam.p);}if(s.hero&&hero)hero.position.set(s.hero[0],groundAt(s.hero[0],s.hero[1]),s.hero[1]);
   document.querySelector('#top h1').textContent='도청신도시 꾸미기 · 본보기 마을';toast('본보기 마을이에요 · 둘러보기를 누르면 카메라가 마을을 돌아요 (바꾼 것은 저장 안 됨)');}
 const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0,infoT=0;
-(function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;
+save=DIAG.wrap("save",save);
+(function loop(now){requestAnimationFrame(loop);DIAG.begin(now);const dt=Math.min(.05,(now-last)/1000);last=now;
   gameMin+=dt*1000/DAY_MS*1440*speed;dayLight();edgePan(dt);chunkTick(dt);
   if(tour){const a=dt*.12,ox=camera.position.x-controls.target.x,oz=camera.position.z-controls.target.z;camera.position.x=controls.target.x+ox*Math.cos(a)-oz*Math.sin(a);camera.position.z=controls.target.z+ox*Math.sin(a)+oz*Math.cos(a);}   // 둘러보기 : 천천히 한 바퀴
   saveT+=dt;if(saveT>10){saveT=0;save();}
@@ -103,6 +104,7 @@ const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=perfo
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
   controls.update();FX.render();
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.05&&v3.y<.8&&v3.y>-.8)?'block':'none';
+  DIAG.end();
 })(last);
 document.getElementById('ver').textContent=`${GAME_V}판`;
 window.__ready=true;
