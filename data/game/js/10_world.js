@@ -27,7 +27,7 @@ const water={lines:wl.map(l=>({w:l.w,pts:l.pts.map(([a,b])=>pixOf(a,b))})),polys
 const TEX=2048,tc=document.createElement('canvas');tc.width=tc.height=TEX;const tg=tc.getContext('2d');
 const img=tg.createImageData(TEX,TEX),dd=img.data,sc=W/TEX,mpp=sizeX/W;
 function col(h,sl){const t=(h-minH)/Math.max(1,maxH-minH),u=Math.max(0,Math.min(1,(t-.25)/.6)),e=u*u*(3-2*u);   // 1.1.0 : 얼룩 없는 밝은 잔디 (높을수록 조금 진한 초록 · 비탈은 살짝만 어둡게)
-  const c=[146-46*e,204-54*e,100-22*e],k=Math.max(.86,1-sl*.5);return c.map(v=>v*k);}
+  const c=[151-45*e,184-42*e,119-30*e],k=Math.max(.86,1-sl*.5);return c.map(v=>v*k);}
 for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){const u=x*sc,v=y*sc,h=hAtPix(u,v);
   const ddx=(hAtPix(u+1,v)-hAtPix(u-1,v))/(2*mpp),ddz=(hAtPix(u,v+1)-hAtPix(u,v-1))/(2*mpp);const c=col(h,Math.hypot(ddx,ddz)),o=(y*TEX+x)*4;dd[o]=c[0];dd[o+1]=c[1];dd[o+2]=c[2];dd[o+3]=255;}
 tg.putImageData(img,0,0);
@@ -40,7 +40,7 @@ const isWaterPix=(u,v)=>{const x=Math.max(0,Math.min(TEX-1,Math.round(u*k2))),y=
 // ── 3. 장면 · 지형 ──
 const canvas=document.getElementById('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;
-const scene=new THREE.Scene();const SKY_D=new THREE.Color('#cfe3f2'),SKY_N=new THREE.Color('#1c2742');scene.background=SKY_D.clone();scene.fog=new THREE.Fog('#cfe3f2',700,2600);
+const scene=new THREE.Scene();const SKY_D=new THREE.Color('#dce8ed'),SKY_N=new THREE.Color('#1c2742');scene.background=SKY_D.clone();scene.fog=new THREE.Fog('#dce8ed',700,2600);
 const camera=new THREE.PerspectiveCamera(45,1,.5,6000);const SKY_NIGHT=new THREE.Color('#24345c');
 const hemi=new THREE.HemisphereLight('#ffffff','#7a8a60',.5),amb=new THREE.AmbientLight('#ffffff',.12);scene.add(hemi,amb);
 const sun=new THREE.DirectionalLight('#fff6e0',.75);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;sun.shadow.normalBias=.05;   // 0.7 : 그림자 얼룩(깨진 타일) 막기

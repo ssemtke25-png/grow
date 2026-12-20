@@ -4,13 +4,16 @@
 // ════════════════════════════════════════════════════════════════
 //  1. 화면 품질 : 낮음(그림자 끔 · 가볍게) · 보통 · 높음(선명하게 · 부드러운 그림자)
 // ════════════════════════════════════════════════════════════════
-let QUAL=localStorage.getItem('grow_q')||'mid';
+const QUALITY_NAMES={low:'행정망',mid:'일반',high:'고품질',ultra:'최고품질'};
+let QUAL=(()=>{try{const q=localStorage.getItem('grow_q120');return QUALITY_NAMES[q]?q:'low';}catch(e){return 'low';}})();
 const FX={render(){renderer.render(scene,camera);},resize(){}};
-function setQuality(q){QUAL=q;try{localStorage.setItem('grow_q',q);}catch(e){}
-  renderer.shadowMap.enabled=q!=='low';renderer.shadowMap.type=q==='high'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap;sun.castShadow=q!=='low';
-  sun.shadow.mapSize.set(q==='high'?4096:2048,q==='high'?4096:2048);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
-  scene.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m))m.needsUpdate=true;});
-  renderer.setPixelRatio(q==='low'?1:q==='mid'?Math.min(1.5,devicePixelRatio):Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false);}
+function setQuality(q){if(!QUALITY_NAMES[q])q='low';QUAL=q;try{localStorage.setItem('grow_q120',q);}catch(e){}
+ const p={low:[.85,0,1200,3800],mid:[1,1024,1400,4200],high:[1.25,2048,1700,4700],ultra:[1.5,4096,2000,5200]}[q];
+ renderer.shadowMap.enabled=!!p[1];sun.castShadow=!!p[1];renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ sun.shadow.mapSize.set(p[1]||1024,p[1]||1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
+ scene.fog.near=p[2];scene.fog.far=p[3];scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});
+ renderer.setPixelRatio(Math.min(p[0],devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false);
+}
 function fxTick(){}
 
 // ════════════════════════════════════════════════════════════════
@@ -93,4 +96,4 @@ function bgmTick(dt){if(!BGM||!audio())return;bgmT-=dt;if(bgmT>0)return;const h=
   const f=PENTA[(hashN(q*7+Math.floor(gameMin/96))>>>0)%PENTA.length];tone(f,t,1.2,'sine',.05);if(q%4===0)tone(f/2,t,1.6,'triangle',.035);}
 function soundTick(dt){ambTick(dt);bgmTick(dt);}
 
-function fxFrame(dt,now){fxTick();skyTick(dt);sparkTick(dt,now);soundTick(dt);}
+function fxFrame(dt,now){fxTick();skyTick(dt);spark.visible=QUAL!=='low';if(spark.visible)sparkTick(dt,now);soundTick(dt);}
