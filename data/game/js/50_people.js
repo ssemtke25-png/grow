@@ -140,11 +140,15 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
     h.people=makePeople(h);for(const r of h.people){RES.push(r);RES_ID.set(r.id,r);}}
   // 일자리 : 길로 갈 수 있는 가장 가까운 빈자리
   const order=RES.map(r=>[hashStr(r.id+'j'),r]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
-  const jobCandidates=new Map();
+  // 1.2.5: keep one ordered candidate list per home for this rebuild.
+  // Vacancies only decrease during assignment, so a cursor never skips a future vacancy.
+  const jobCandidates=new Map(),jobsByComponent=new Map();
+  for(const w of WORKS){const c=ROAD_COMPONENT[w.door];let list=jobsByComponent.get(c);if(!list)jobsByComponent.set(c,list=[]);list.push(w);}
   for(const r of order){
-    if(r.kind==='work'){let candidates=jobCandidates.get(r.home);if(!candidates){candidates=WORKS.filter(w=>reach(r.home,w)).map(w=>[d2(r.home,w),w]).sort((a,b)=>a[0]-b[0]);if(jobCandidates.size>=64)jobCandidates.delete(jobCandidates.keys().next().value);jobCandidates.set(r.home,candidates);}const entry=candidates.find(([,w])=>w.staff.length<B[w.k].job),best=entry?entry[1]:null;
+    if(r.kind==='work'){let candidates=jobCandidates.get(r.home);if(!candidates){const list=(jobsByComponent.get(ROAD_COMPONENT[r.home.door])||[]).filter(w=>w.staff.length<B[w.k].job).map(w=>[d2(r.home,w),w]).sort((a,b)=>a[0]-b[0]);candidates={list,i:0};jobCandidates.set(r.home,candidates);}const list=candidates.list;while(candidates.i<list.length&&list[candidates.i][1].staff.length>=B[list[candidates.i][1].k].job)candidates.i++;const best=candidates.i<list.length?list[candidates.i][1]:null;
       if(best){r.work=best;r.role=best.roles[best.staff.length];best.staff.push(r);}}
     if(r.kind==='baby'||r.kind==='elem'||r.kind==='middle'||r.kind==='high'){const s=r.home.near[r.kind==='baby'?'daycare':r.kind][0];if(s&&(r.kind!=='baby'||r.age>=1)){r.school=s;s.pupils++;}}}
+  jobCandidates.clear();
   // 기분 : 집 만족도 ± 내 사정
   let vac=0,seek=0;for(const w of WORKS)vac+=B[w.k].job-w.staff.length;
   const vf=Math.min(1,320/Math.max(1,RES.length));const wf=Math.min(1,WSHOW/Math.max(1,RES.length));   // 1.0.6 : 사람이 많으면 화면엔 일부만 걸어 다님 (숫자는 그대로)
