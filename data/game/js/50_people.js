@@ -277,7 +277,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
     if(!pathReady(s.T)||!s.T.p)continue;const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
-      y=surfY(x,z),sw=Math.sin(dist*5)*.6;
+      y=surfY(x,z),sw=Math.sin(dist*5)*.6;if(!growWalkSafe(x,z,r))continue;
     _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.setScalar(r.sc));
     wPose(nd,r,sw);
     if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[Math.floor(r.R*UMB.length)]));}   // 비 오면 알록달록 우산
@@ -300,8 +300,8 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
 // 0.7 : 차 한 대 그리기 (주민 차 · 일하는 차 공통) · 문 앞 점 빼고 · 신호 앞에서 섬 · 늦어진 만큼 따라잡기
 const drawnCars=[];
 let PBUD=0;const pathReady=T=>{if(T._p!==undefined||!('a' in T||'from' in T))return true;if(performance.now()>PBUD)return false;T.p;return true;};   // 0.7.3 : 한 프레임에 길 계산은 4ms 까지만 · 나머지는 다음 프레임에
-function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=polyAt(v,dd,0);   // 0.8.1 : 다 온 차는 바로 들어감 (길 위에 멈춰 서 있던 것)
-  if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;else if(dG>0&&inZone(q.x,q.z))T.dl+=dG*.45;   // 어린이 보호구역 : 천천히   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
+function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=growTrafficPose(T,v,dd,dG);if(!q)return nc;   // 0.8.1 : 다 온 차는 바로 들어감 (길 위에 멈춰 서 있던 것)
+     // 어린이 보호구역 : 천천히   // 신호 앞에서 섬 (앞차 뒤에 줄 섬)
   const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.72));
   cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(col));drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;}
 function pickCar(px2,py){let best=null,bd=30;for(const w of drawnCars){v3.set(w.x,w.y+.6,w.z).project(camera);if(v3.z>1)continue;

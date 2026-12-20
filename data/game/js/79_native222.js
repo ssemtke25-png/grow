@@ -139,7 +139,9 @@ if(i===8||i===9){for(let x of [-12,-8,-4]){b(G,x,1.65,-.6,3.5,2.8,1.3);van(x,2,C
 if(i===8){wing(12,-6,4,5,5);sign('119',0,6,.22,4,2,'#e73221')}
 else{dot(Y,0,7,0,2,2.15,.46);dot(C,0,7,.35,1.65,1.8,.38);sign('★',0,7,.78,1.8,1.7,'#234db8')}}
 return scene;}
-const mapping={conv:'convenience',cafe:'cafe',rest:'restaurant',pharm:'pharmacy',hair:'salon',mall:'mall',mart:'market',hmart:'market',office:'office',officetel:'mixed',hotel:'mixed'};
+Object.assign(B,{bakery:{...B.cafe,n:'빵집',ic:'🥐'},department:{...B.mart,n:'백화점',ic:'🏬',w:5,d:4,job:45},cinema:{...B.mart,n:'영화관',ic:'🎬',w:4,d:3,job:20},flowerShop:{...B.cafe,n:'꽃집',ic:'🌷'},bookShop:{...B.cafe,n:'서점',ic:'📚'}});
+ for(const k of ['bakery','department','cinema','flowerShop','bookShop'])MAKE[k]=MAKE.cafe;
+ const mapping={bakery:'bakery',department:'department',cinema:'cinema',flowerShop:'flower',bookShop:'book',conv:'convenience',cafe:'cafe',rest:'restaurant',pharm:'pharmacy',hair:'salon',mall:'mall',mart:'market',hmart:'market',office:'office',officetel:'mixed',hotel:'mixed'};
 const allowed=new Set(['house','villa','aptL','aptH',...Object.keys(civicMap),...Object.keys(mapping)]);
 function nativeModel(k,v){
  const key=k+'|'+v;if(cache.has(key))return cache.get(key).clone(true);
@@ -147,7 +149,7 @@ function nativeModel(k,v){
  else if(k==='villa')g=villa(0,0,v);
  else if(k==='aptL'||k==='aptH')g=apartmentLot(0,0,13,14,k==='aptH');
  else if(k in civicMap)g=civic(k);
- else {let type=mapping[k];g=commercialLot(0,0,['mall','mart','hmart','office','officetel','hotel'].includes(k)?14:7,['mall','mart','hmart','office','officetel','hotel'].includes(k)?12:6,type);}
+ else {let type=mapping[k];g=commercialLot(0,0,['mall','mart','hmart','office','officetel','hotel','department','cinema'].includes(k)?14:7,['mall','mart','hmart','office','officetel','hotel','department','cinema'].includes(k)?12:6,type);}
  // Scale only to the original lot; preserve navigation, terrain and the building footprint.
  const bb=new THREE.Box3().setFromObject(g),size=bb.getSize(new THREE.Vector3()),sx=(B[k].w*CS-.18)/size.x,sz=(B[k].d*CS-.18)/size.z;
  const wrap=new THREE.Group();g.scale.set(sx,Math.min(sx,sz)*(k.startsWith('apt')?1.5:1.10),sz);
@@ -193,7 +195,7 @@ const imgs=heroArt.map(row=>row.map(src=>{const im=new Image();im.src=src;return
 let gender=0;try{gender=+(localStorage.getItem('grow_sprite_gender')||0)===1?1:0;}catch(e){}
 const cv=document.createElement('canvas');cv.width=cv.height=512;const ctx=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
 let sprite,paintKey="",phase=0,brake=0,was=false,large=false;
-const attach=()=>{if(!hero)return;if(sprite&&sprite.parent===hero)return;hero.traverse(o=>{if(o.isMesh)o.visible=false;});sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.center.set(.5,0);sprite.scale.set(4.6,4.6,1);hero.add(sprite);hero.scale.setScalar(large?2.3:1);};
+const attach=()=>{if(!hero)return;if(sprite&&sprite.parent===hero)return;hero.traverse(o=>{if(o.isMesh)o.visible=false;});sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.center.set(.5,0);sprite.scale.set(6.8,6.8,1);hero.add(sprite);hero.scale.setScalar(large?2.3:1);};
 const oldChoose=choose;choose=function(k){oldChoose(k);attach();};
 const control=document.createElement('button');control.id='bSpriteGender';control.textContent=gender?'여아':'남아';control.title='주인공 남녀 변경';control.onclick=()=>{gender=1-gender;control.textContent=gender?'여아':'남아';try{localStorage.setItem('grow_sprite_gender',gender)}catch(e){}};document.getElementById('bWho').after(control);
 const sizeBtn=document.createElement('button');sizeBtn.textContent='크게';sizeBtn.title='M · 주인공 크기 변경';function resizeHero(){if(!hero||PLAY.on)return;large=!large;hero.scale.setScalar(large?2.3:1);sizeBtn.textContent=large?'작게':'크게';}sizeBtn.onclick=resizeHero;control.after(sizeBtn);
@@ -206,7 +208,7 @@ window.growSpriteTick=function(dt,moving){
  ctx.save();ctx.translate(256,501);if(side)ctx.scale((sn>=0?1:-1)*(gender?1:-1),1);if(brake>0)ctx.rotate((side?1:.35)*-.12*brake/.23);
  ctx.translate(0,moving?-Math.abs(Math.sin(phase))*9:0);
  if(moving){let cut=Math.round(im.height*.75),mid=Math.round(im.width*(side?.57:.5)),k=h/im.height;
- for(let j=0;j<2;j++){let sx=j?mid:0,sw=j?im.width-mid:mid;ctx.save();ctx.translate(mid*k-w/2,cut*k-h);ctx.rotate(Math.sin(phase)*.23*(j?1:-1));ctx.drawImage(im,sx,cut,sw,im.height-cut,(sx-mid)*k,0,sw*k,(im.height-cut)*k);ctx.restore();}
+ for(let j=0;j<2;j++){let sx=j?mid:0,sw=j?im.width-mid:mid;ctx.save();const stride=Math.sin(phase)*(j?1:-1);ctx.translate((sx+sw*.5)*k-w/2,cut*k-h);if(side){ctx.rotate(stride*.31);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,0,sw*k,(im.height-cut)*k);}else{const lift=Math.max(0,stride)*h*.055;ctx.scale(1,1+stride*.12);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,-lift,sw*k,(im.height-cut)*k);}ctx.restore();}
  ctx.drawImage(im,0,0,im.width,cut,-w/2,-h,w,cut*k);
  }else ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();tex.needsUpdate=true;
 };

@@ -107,8 +107,22 @@ function getModel(k){
 
 // ── 7. 도청 ──
 const dc=new THREE.Group();
-box(dc,34,1.2,16,'#d9d2c3',0,.6,0);box(dc,26,3.2,9,'#f2efe8',0,2.8,0);roof(dc,30,12,3.2,0,4.4,0);
-box(dc,9,2.6,7,'#f2efe8',-17,2.5,2);roof(dc,11,9,2.4,-17,3.8,2);box(dc,9,2.6,7,'#f2efe8',17,2.5,2);roof(dc,11,9,2.4,17,3.8,2);box(dc,40,.2,12,'#b9b4a6',0,.1,14);
+// 2.3.0 — Korean civic landmark, tiled stepped roofs, central courtyard and colonnade.
+box(dc,43,.6,22,'#c4b9a7',0,.3,0);
+for(const [x,z,w,d,h] of [[0,-2,19,11,6.2],[-15,-1,11,10,4.2],[15,-1,11,10,4.2]]){
+ box(dc,w,h,d,'#ede6d7',x,.6+h/2,z);
+ for(let f=0;f<Math.floor(h/1.55);f++){let y=1.35+f*1.55;for(let side of [-1,1])for(let k=-Math.floor(w/3);k<=Math.floor(w/3);k++){box(dc,1.15,.90,.08,'#527b91',x+k*1.4,y,z+side*(d/2+.05));}
+ box(dc,w+.16,.16,d+.16,'#c4ac93',x,y+.65,z);}
+ box(dc,w+.8,.30,d+.8,'#435c69',x,h+.74,z);roof(dc,w+1.8,d+1.6,2.0,x,h+.89,z,'#475967');
+ box(dc,w*.54,.25,d*.53,'#435c69',x,h+2.85,z);
+ for(const k of [-1,1]){box(dc,.22,h*.8,.28,'#e0cfb4',x+k*w*.38,h*.47+.6,z+d/2+.13);}
+}
+for(const x of [-5,-2.5,0,2.5,5])cyl(dc,.28,.36,3.8,'#e4dac9',x,2.45,4.8,8);
+box(dc,13,.32,2.1,'#425d6b',0,4.43,5.1);roof(dc,13.8,3.0,1.1,0,4.61,5.1,'#526777');
+box(dc,8,.22,4.5,'#c3b7a0',0,.72,8);txtPlane(dc,'경상북도청',5.8,1,'#244c69','#fff',0,5.7,3.65);
+box(dc,40,.20,13,'#bcbbae',0,.12,14);
+for(const x of [-16,16]){treeAt(dc,x,15,1.6,'#698c65');treeAt(dc,x,9,1.25,'#78986a');}
+cyl(dc,2.8,3.0,.30,'#c2b9aa',0,.35,16,24);cyl(dc,2.55,2.55,.06,'#6aa7b6',0,.53,16,24);cyl(dc,.19,.30,.90,'#e6decf',0,.95,16,12);
 const [du,dv]=pixOf(DOCHEONG.lat,DOCHEONG.lon),[dX,dZ]=fromPix(du,dv);
 dc.position.set(dX,groundAt(dX,dZ)+.2,dZ);scene.add(dc);
 const pad=new THREE.Mesh(new THREE.CylinderGeometry(26,30,4,40),M('#c9c4b2'));pad.position.set(dX,dc.position.y-2.05,dZ+3);pad.receiveShadow=true;scene.add(pad);

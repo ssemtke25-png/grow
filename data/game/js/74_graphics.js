@@ -25,5 +25,5 @@
  // Color-only changes to existing materials; retain address/sign materials and geometry.
  const palette={'#5f9a4a':'#83a965','#3f8f3f':'#67995e','#6a4a32':'#9b795b','#ff6f91':'#e99cab','#f2c400':'#e7c66b'};
  for(const [a,b] of Object.entries(palette))if(Mc[a])Mc[a].color.set(b);
- ROADCOL.alley=[.62,.63,.62];ROADCOL.street=[.43,.46,.49];ROADCOL.blvd=[.43,.46,.49];SIDECOL[0]=.83;SIDECOL[1]=.80;SIDECOL[2]=.75;
+ ROADCOL.alley=[.25,.28,.30];ROADCOL.street=[.19,.23,.26];ROADCOL.blvd=[.19,.23,.26];SIDECOL[0]=.84;SIDECOL[1]=.78;SIDECOL[2]=.69;
 })();

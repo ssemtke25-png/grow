@@ -64,7 +64,7 @@ function siteFor(o){const b=B[o.k];if(b.deco)return;const[w,d]=dims(o.k,o.rot),W
 function buildAnim(b,dt){const slow=!!b.site;b.t=Math.min(1,b.t+dt*(slow?.75:2.5));const e=1-Math.pow(1-b.t,3);
   if(slow){b.g.scale.set(1,Math.max(.02,e),1);b.site.jib.rotation.y=Math.sin(b.t*6)*1.2;if(b.t>=1){scene.remove(b.site.g);b.site=null;puff(b.g.position.x,b.g.position.y,b.g.position.z,6);}}
   else b.g.scale.setScalar(e*(b.t<1?1+.08*Math.sin(b.t*Math.PI):1));
-  if(b.t>=1){b.g.scale.setScalar(1);markChunk(b);}}
+  if(b.t>=1){b.g.scale.setScalar(1);setPlate(b);markChunk(b);}}
 
 // ════════════════════════════════════════════════════════════════
 //  6. 소리 (만들어 내는 소리 · 파일 없음) : 효과음(짓기·길·승격·단추) · 새소리·풀벌레·빗소리 · 배경음악(오르골)

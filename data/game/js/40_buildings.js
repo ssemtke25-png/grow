@@ -60,10 +60,19 @@ function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[
     g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,88);g.font='bold 62px sans-serif';g.fillText(String(no),128,146);}
   else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);g.font='bold 58px sans-serif';g.fillText(String(no),128,86);}
   return plateTexC[k]=new THREE.CanvasTexture(cv);}
-function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
+function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
   if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
-  const f=frontInfo(o.k),g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(1.25,pent?.97:.62),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
-  if(f.wall)pm.position.set(f.x,1.25,f.z);else{cyl(g,.05,.05,1.6,'#8a96a6',f.x,.8,f.z,5);pm.position.set(f.x,1.65,f.z+.05);}
+  const g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(.88,pent?.69:.44),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
+  // Use the actual access side; raycast the built model, not a generic bounding box.
+  const [ww,dd]=dims(o.k,o.rot),cx0=o.g.position.x,cz0=o.g.position.z;let best=null;
+  for(const [i,j] of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const r=roads.get(key(i,j));if(!r||r.id!==ad.road.id||r.tn)continue;const dx=cx(i)-cx0,dz=cz(j)-cz0;const nx=Math.abs(dx/ww)>Math.abs(dz/dd)?Math.sign(dx):0,nz=nx?0:Math.sign(dz);best={nx,nz};break;}
+  if(!best){const [nx,nz]=FRONT[o.rot];best={nx,nz};}
+  const {nx,nz}=best,angle=Math.atan2(nx,nz),edge=nx?ww*CS/2:dd*CS/2,span=(nx?dd:ww)*CS/2,side=Math.max(.1,Math.min(span-.5,span*.43));
+  o.g.updateMatrixWorld(true);const origin=new THREE.Vector3(cx0+nx*(edge+.3)+nz*side,o.g.position.y+o.m.position.y+1.15,cz0+nz*(edge+.3)-nx*side);
+  const ray=new THREE.Raycaster(origin,new THREE.Vector3(-nx,0,-nz),0,edge*1.7),hit=ray.intersectObject(o.m,true).find(h=>h.object.isMesh);
+  const pt=hit?hit.point.clone().add(new THREE.Vector3(nx*.065,0,nz*.065)):new THREE.Vector3(cx0+nx*(edge-.27)+nz*side,o.g.position.y+o.m.position.y+1.12,cz0+nz*(edge-.27)-nx*side);
+  if(!hit){const pl=o.m.worldToLocal(pt.clone());cyl(g,.035,.045,1.1,'#8a96a6',pl.x,pl.y-.55,pl.z,6);}
+  pm.position.copy(o.m.worldToLocal(pt));pm.rotation.y=angle+o.rot*Math.PI/2;
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
 let perfBatch=false,perfPending=false;
 function refreshAll(){if(LOADING)return;if(perfBatch){perfPending=true;return;}perfPending=false;   // 불러오는 동안은 건물마다 다시 세지 않고 끝나고 한 번만

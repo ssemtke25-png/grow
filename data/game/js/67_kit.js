@@ -61,8 +61,7 @@ if(KIT_ON){const wheelG=(w)=>{const L=[];for(const[x,y,z,r,t]of w){const c=new T
     KC[t]={a,b,pa,pb,n:0,pn:0};}
   const typeOf=ref=>{if(ref.svc){const k=ref.svc.kind;return k==='택시'?'taxi':k==='택배차'?'delivery':k==='화물차'?'truck':k==='관광버스'?'van':KPRIV[(hashStr(String(ref.svc.t)+k)>>>0)%KPRIV.length];}
     const r=ref.r;if(r){if(r.ct==null)r.ct=KPRIV[(hashStr(r.id+'ct')>>>0)%KPRIV.length];return r.ct;}return 'sedan';};
-  carDraw=function(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=polyAt(v,dd,0);
-    if(dG>0&&dd<v.len-1&&carStop(q))T.dl+=dG;else if(dG>0&&inZone(q.x,q.z))T.dl+=dG*.45;
+  carDraw=function(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const q=growTrafficPose(T,v,dd,dG);if(!q)return nc;
     const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.setScalar(.86));
     const K=KC[typeOf(ref)];if(K.n<CMAX){K.a.setMatrixAt(K.n,_r);K.b.setMatrixAt(K.n,_r);K.a.setColorAt(K.n,_c.set(col));K.n++;}
     drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;};

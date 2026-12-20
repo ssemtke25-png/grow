@@ -23,7 +23,7 @@ function cellBridge(i,j){return isWater(cx(i),cz(j))||isWater(cx(i)-.8,cz(j))||i
 // 1.0.3 : 회전교차로 가운데 섬 안으로 지나가는 곧은 길 칸 = 그리지도 · 다니지도 않음 (섬은 풀밭 그대로)
 let ISL=new Set();function islandCells(){ISL=new Set();for(const R of Object.values(RR))for(const c of CV(R)){if(!c.ring)continue;const[x,z,r]=c.ring,rin=r-R.w*CS/2-.3;
     for(const[k,q]of roads){if(q.id===R.id)continue;const[i,j]=k.split(',').map(Number);if(Math.hypot(cx(i)-x,cz(j)-z)<rin)ISL.add(k);}}}
-function rebuildRoads(){islandCells();
+function rebuildRoads(){islandCells();growSignUsed.clear();
   while(roadGroup.children.length){const m=roadGroup.children.pop();m.geometry&&m.geometry.dispose();}
   indexRoads();
   if(!roads.size){for(const m of[lPole,lArm,lBulb,lGlow])m.count=0;refreshAll();return;}
@@ -65,7 +65,7 @@ function rebuildRoads(){islandCells();
     if(cvv.ring){const[x,z,r]=cvv.ring,isl=new THREE.Mesh(new THREE.CylinderGeometry(r-hw-.15,r-hw,.35,32),M('#6fa35a'));isl.position.set(x,groundAt(x,z)+.18,z);isl.receiveShadow=true;deco.add(isl);
       const t=new THREE.Group();treeAt(t,0,0,1.3,'#3f8f3f',R.id);t.userData.med=1;t.position.set(x,groundAt(x,z)+.35,z);deco.add(t);}}
   for(const id in RR){const R=RR[id];if(R.type!=='blvd'||!R.path)continue;
-    R.path.forEach(([i,j],n)=>{const r0=roads.get(key(i,j));if(!r0||r0.tn||r0.cv)return;const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
+    R.path.forEach(([i,j],n)=>{const r0=roads.get(key(i,j));if(!r0||r0.tn||r0.cv)return;for(let a=-1;a<=R.w;a++)for(let b=-1;b<=R.w;b++){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id&&!q.tn)return;}const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
       const y=Math.max(roadY(i,j,x,z),groundAt(x,z)+.14);const md=new THREE.Mesh(new THREE.BoxGeometry(h?CS:.7,.3,h?.7:CS),M('#6fa35a'));md.position.set(x,y+.15,z);deco.add(md);
       if(n%3===0){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f',R.id);t.position.set(x,y+.3,z);deco.add(t);}});}
   // 도로명판 : 길 시작·끝 칸 안 가장자리에 세움 (건물과 안 겹침) · 시작 「1→」 · 끝 「←끝번호」
@@ -73,7 +73,7 @@ function rebuildRoads(){islandCells();
     for(const end of[0]){const s=end?pts.length-1:0,p=pts[s],q=pts[end?s-1:1];let tx=(q[0]-p[0])*(end?-1:1),tz=(q[1]-p[1])*(end?-1:1);const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
       const c=roads.get(key(...cellOf(p[0],p[1])));if(!c||c.tn)continue;const nx=-tz,nz=tx,x=p[0]+nx*(hw-.3),z=p[1]+nz*(hw-.3),sw=Math.min(3.3,Math.max(2.4,2*hw-.4)),g2=new THREE.Group();
       cyl(g2,.09,.09,4,'#8a96a6',0,2,0,6);const sg=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:roadSignTex(R.name,'R',1,2*L+2),side:THREE.DoubleSide,alphaTest:.5}));
-      sg.position.set(-nx*(sw/2-.1),3.7,-nz*(sw/2-.1));sg.rotation.y=Math.atan2(tx,tz);g2.add(sg);g2.position.set(x,roadY(...cellOf(x,z),x,z)-.12,z);deco.add(g2);}}
+      sg.position.set(-nx*(sw/2-.1),3.7,-nz*(sw/2-.1));sg.rotation.y=Math.atan2(tx,tz);g2.add(sg);g2.position.set(x,roadY(...cellOf(x,z),x,z)-.12,z);if(growSignSafe(x,z,R.id))deco.add(g2);}}
   for(const id in RR){const R=RR[id];if(!R.name||!R.path||!R.path.length||CV(R).some(c=>c.ring))continue;const w=R.w,L=R.path.length-1;
     // 0.9 : 길 시작·끝 = 한 방향용 (시작 「1→끝번호」 · 끝 「1←끝번호」) · 중간 교차로 = 양방향용 (왼쪽 직전 번호 · 오른쪽 직후 번호) · 판은 길과 나란히, 앞뒤 두 장
     const NE=2*L+2,spots=[[0,'s'],[L,'e']];if(!L)spots.pop();
@@ -86,7 +86,7 @@ function rebuildRoads(){islandCells();
         if(kind==='m')tex=rightDir===dv?roadSignTex(R.name,'B',no-2,no+2):roadSignTex(R.name,'B',no+2,no-2);
         else{const target=kind==='s'?dv:-dv,kd=target===rightDir?'R':'L';tex=kind==='s'?roadSignTex(R.name,kd,1,NE):roadSignTex(R.name,kd,NE,1);}
         const pl=new THREE.Mesh(new THREE.PlaneGeometry(sw,sw/4),new THREE.MeshBasicMaterial({map:tex,alphaTest:.5}));pl.position.set(0,3.7,0);pl.rotation.y=(h?0:-Math.PI/2)+(side?Math.PI:0);g2.add(pl);}
-      g2.position.set(x,y,z);deco.add(g2);}}
+      const alt=growSignSite(R,n,h);if(alt){g2.position.set(alt.x,roadY(...cellOf(alt.x,alt.z),alt.x,alt.z)+.10,alt.z);deco.add(g2);}}}
   // 터널 입구 : 열린 칸 → 터널 칸 바뀌는 곳
   for(const id in RR){const R=RR[id];if(!R.path)continue;const w=CV(R).length?1:R.w,tn=R.path.map(p=>{const r=roads.get(key(...p));return!!(r&&r.id===R.id&&r.tn);});
     for(let n=1;n<R.path.length;n++){if(tn[n]===tn[n-1])continue;const o=tn[n]?n-1:n,t=tn[n]?n:n-1,[oi,oj]=R.path[o],dx=R.path[t][0]-oi,dz=R.path[t][1]-oj;
@@ -373,7 +373,7 @@ function cvPad(pts,hw,col,ok,jn,ends,dy=.012){const P=[],C=[],I=[];let n=0;const
 
 // 1.3.0 preview: shared curb faces and lane paint, existing road reservation unchanged.
 function growRoadFinish(){
- const P=[],C=[],I=[]; const curb=[.58,.55,.49],yellow=[.95,.67,.08],white=[.88,.88,.84];
+ const P=[],C=[],I=[]; const curb=[.70,.67,.61],yellow=[1,.72,.12],white=[.96,.96,.90];
  const active=(i,j)=>{const k=key(i,j),r=roads.get(k);return r&&!r.tn&&!ISL.has(k)?r:null;};
  const quad=(a,b,c,d,col)=>{const n=P.length/3;P.push(...a,...b,...c,...d);for(let k=0;k<4;k++)C.push(...col);I.push(n,n+1,n+2,n,n+2,n+3);};
  const h=(x,z)=>roadY(...cellOf(x,z),x,z);
@@ -389,7 +389,7 @@ function growRoadFinish(){
   for(let n=1;n<R.path.length-1;n++){const [i,j]=R.path[n],r=active(i,j);if(!r||r.id!==R.id||r.cv||r.cw||crossing.has(key(i,j)))continue;const a=R.path[n-1],b=R.path[n+1],dx=b[0]-a[0],dz=b[1]-a[1];if(dx&&dz)continue;const l=Math.hypot(dx,dz);if(!l)continue;const tx=dx/l,tz=dz/l,x=(i+.5)*CS+(tz?hw-CS/2:0),z=(j+.5)*CS+(tx?hw-CS/2:0);
    let junction=false;for(let p=-1;p<=R.w&&!junction;p++)for(let q=-1;q<=R.w;q++){const t=active(i+p,j+q);if(t&&t.id!==R.id){junction=true;break;}}if(junction)continue;
    const line=(off,len,w,col)=>paint(x-tz*off-tx*len/2,z+tx*off-tz*len/2,x-tz*off+tx*len/2,z+tx*off+tz*len/2,w,col);
-   if(R.type==='street')line(0,CS,.065,yellow);else{for(const sd of [-1,1]){line(sd*.42,CS,.055,yellow);line(sd*(hw-SIDEW+.35)/2,CS*.55,.055,white);}}
+   if(R.type==='street'){line(0,CS,.065,yellow);for(const sd of [-1,1])line(sd*(hw-SIDEW-.12),CS,.045,white);}else{for(const sd of [-1,1]){line(sd*.42,CS,.055,yellow);line(sd*(hw-SIDEW+.35)/2,CS*.55,.055,white);line(sd*(hw-SIDEW-.12),CS,.045,white);}}
   }
  }
  for(const [R,cv] of CVL()){const pts=curvePts(cv),hw=R.w*CS/2,jn=cvJunction(R,cv,pts,hw);
@@ -401,3 +401,11 @@ function growRoadFinish(){
  }
  if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,roadMatB);m.receiveShadow=true;roadGroup.add(m);}
 }
+
+const growSignUsed=new Set();
+function growSignSafe(x,z,id){
+ const r=roads.get(key(...cellOf(x,z)));if(!r||r.id!==id||r.tn||r.br||r.cw||ISL.has(key(...cellOf(x,z))))return false;
+ let edge=false;for(const [dx,dz] of [[.46,0],[-.46,0],[0,.46],[0,-.46]]){const k=key(...cellOf(x+dx,z+dz));if(!roads.has(k)&&!ISL.has(k))edge=true;}
+ if(!edge)return false;const k=Math.round(x/2)+','+Math.round(z/2);if(growSignUsed.has(k))return false;growSignUsed.add(k);return true;
+}
+function growSignSite(R,n,h){const w=R.w;for(const step of [0,1,-1,2,-2,3,-3,4,-4]){const p=R.path[n+step];if(!p)continue;const [i,j]=p;for(const sd of [0,1]){const x=h?cx(i):(i+(sd?w:0))*CS+(sd?-.20:.20),z=h?(j+(sd?w:0))*CS+(sd?-.20:.20):cz(j);if(growSignSafe(x,z,R.id))return{x,z};}}return null;}

@@ -53,7 +53,7 @@ function seasonTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
   const winter=month===12||month<=2;snowing=winter&&hashN(d*13+5)%3===0&&h>=5&&h<20;
   if(snowing&&snowSaid!==d){snowSaid=d;news('하얀 눈이 내려요. 길 미끄러우니 조심!','❄');}
   const gm=dt*1000/DAY_MS*1440*speed;snowAcc=Math.max(0,Math.min(.6,snowAcc+(snowing?gm/240:-gm/(winter?900:120))));
-  const day=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;land.material.emissive.setRGB(1,1,1);land.material.emissiveIntensity=snowAcc*.45*(.25+.75*day);
+  const day=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;land.material.emissive.setRGB(.62,.70,.80);land.material.emissiveIntensity=snowAcc*.13*(.18+.82*day);
   flakes.visible=snowing;if(snowing){flakes.position.set(controls.target.x,controls.target.y-10,controls.target.z);const a=flG.attributes.position.array;
     for(let n=0;n<FL;n++){a[n*3+1]-=dt*(4+(n%5));a[n*3]+=Math.sin(n+gameMin*.05)*dt*.6;if(a[n*3+1]<0)a[n*3+1]+=70;}flG.attributes.position.needsUpdate=true;}}
 
