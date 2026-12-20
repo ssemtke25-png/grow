@@ -1,20 +1,7 @@
 // ════════════════════════════════════════════════════════════════
 // 69. 캐릭터 돌아가기 · 시작 고르기 6가지 · 주민 되어 보기 (1.0.9)
 // ════════════════════════════════════════════════════════════════
-{const st=document.createElement('style');st.textContent=`
-#pickBack{display:none;margin-top:4px;font-family:'Jua',sans-serif;font-size:18px;padding:8px 28px;border:3px solid #c9a46a;border-radius:12px;background:#fffdf5;color:#6b4220;cursor:pointer}
-#pickBack:hover{border-color:#6fb34a}.card.cur{border-color:#6fb34a!important}.card .now{display:block;font-size:13px;color:#2f9a4a;margin-top:2px}
-#start .in{max-height:92vh;overflow:auto}#start button{padding:10px 12px}
-#bPlay.on{background:#6fb34a;color:#fff}@media (max-width:1400px){#top button{padding-left:9px!important;padding-right:9px!important}}
-#playHud{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);z-index:6;display:none;align-items:center;gap:14px;background:rgba(255,250,236,.94);border:2px solid #c9a46a;border-radius:12px;padding:6px 10px 6px 16px;color:#4a2e12;box-shadow:0 2px 8px rgba(0,0,0,.15)}
-#playHud b{font-family:'Jua',sans-serif;font-size:22px;font-weight:normal}#playHud small{font-size:13px;color:#7a5a3a}#playHud button{font-family:'Jua',sans-serif;font-size:16px;border:2px solid #c9a46a;border-radius:10px;background:#fff;padding:5px 14px;cursor:pointer;color:#6b4220}
-#playPick{position:fixed;inset:0;z-index:30;background:rgba(40,30,20,.45);display:none;align-items:center;justify-content:center}
-#playPick .in{background:#fffaf0;border:3px solid #c9a46a;border-radius:14px;padding:20px 24px;max-width:720px;width:92vw}
-#playPick h2{margin:0 0 4px;font-family:'Jua',sans-serif;font-weight:normal;color:#6b4220}#playPick p{margin:0 0 12px;color:#7a5a3a;font-size:14px}
-#playPick .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}#playPick .row button{flex:1 1 130px;display:flex;align-items:center;gap:8px;padding:10px;border:2px solid #e0cfae;border-radius:10px;background:#fff;cursor:pointer;font-size:15px;color:#4a2e12}
-#playPick .row button:hover{border-color:#6fb34a}#playPick .row i{display:inline-block;width:20px;height:20px;border-radius:5px;border:1px solid rgba(0,0,0,.25)}
-#playPick .x{float:right;border:0;background:none;font-size:15px;color:#7a5a3a;cursor:pointer}
-body.playing #bar,body.playing #strip,body.playing #tut,body.playing #info,body.playing #mode,body.playing #skRci{display:none!important}`;document.head.appendChild(st);}
+
 
 // ── 1. 캐릭터 바꾸기 : 「돌아가기」 · 지금 캐릭터 표시 · Esc ──
 {const pk=document.getElementById('pick'),bk=document.createElement('button');bk.id='pickBack';bk.textContent='돌아가기';pk.appendChild(bk);

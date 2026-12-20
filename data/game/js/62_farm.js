@@ -194,8 +194,7 @@ addEventListener('keydown',e=>{if(e.code!=='KeyE'||e.target.tagName==='INPUT'||!
 function farmSave(){const p={},a={};for(const o of built){if(isFarm(o)&&o.fm&&o.fm.c)p[`${o.k},${o.i0},${o.j0}`]=o.fm;if(RANCHK[o.k]&&o.an&&o.an.n)a[`${o.k},${o.i0},${o.j0}`]=o.an;}return{g:FARM.gold,i:FARM.inv,x:FARM.dex,p,a};}
 function farmLoad(s){if(!s)return;FARM.gold=s.g??300;FARM.inv=s.i||{};FARM.dex=s.x||{};for(const o of built){const f=s.p&&s.p[`${o.k},${o.i0},${o.j0}`];if(f&&isFarm(o)){o.fm=f;farmDraw(o);}const an=s.a&&s.a[`${o.k},${o.i0},${o.j0}`];if(an&&RANCHK[o.k]){o.an=an;ranchDraw(o);}}}
 // 스타일
-{const st=document.createElement('style');st.textContent=`.fm .seeds{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:4px 0}.fm .seeds button{text-align:left;padding:5px 6px;font-size:14px;border:1px solid #c9ced6;background:#fff;cursor:pointer}
-.fm .seeds button small{display:block;color:#666;font-size:11px}.fm .seeds button:disabled{opacity:.45;cursor:default}.fm .seeds button:not(:disabled):hover{background:#eef6e8}.fm{border-bottom:1px solid #ddd;padding-bottom:6px;margin-bottom:6px}`;document.head.appendChild(st);}
+
 // 옮기기 : 심어 둔 작물도 같이 옮김 · 동전 소리
 {const _mv=moveBuilt;moveBuilt=function(o){FARM.moving=o.fm&&o.fm.c?{k:o.k,fm:o.fm}:null;_mv(o);};
  const _ab2=addBuilt;addBuilt=function(k,i0,j0,rot,anim){const o=_ab2(k,i0,j0,rot,anim);if(o&&FARM.moving&&FARM.moving.k===k&&!LOADING){o.fm=FARM.moving.fm;FARM.moving=null;farmDraw(o);}return o;};

@@ -93,7 +93,7 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 <div class="secondary"><button data-panel="settings"><span class="glyph" aria-hidden="true">⚙</span>환경설정</button><button data-panel="help"><span class="glyph" aria-hidden="true">ⓘ</span>게임 안내</button></div>
 <button class="education" data-panel="education">교육 체험<span>준비 중 ›</span></button>
 </nav>
-<footer class="footer"><span>GROW 2.5.3</span><span>경북형 도시건설</span></footer>
+<footer class="footer"><span>GROW 2.5.4</span><span>경북형 도시건설</span></footer>
 </section>
 <section class="right" aria-label="도시 배경">
 <div class="review">도청신도시</div>
@@ -103,20 +103,23 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="close" aria-label="닫기">×</button></div><div class="dialog-content" id="dialogContent"></div></dialog>
 <script>
 const dialog=document.querySelector('#dialog'),title=document.querySelector('#dialogTitle'),content=document.querySelector('#dialogContent');
-const live='./index.html';
+const entry=new URLSearchParams(location.search);
+const demoRoute='./index.html?demo'+(entry.get('demo')==='full'?'=full':'')+'&enter=1';
+const playRoute='./index.html?play&enter=1'+(entry.has('test')?'&test':'');
 let scene='day',pan=false,quality='low';try{quality=localStorage.getItem('grow_q120')||'low'}catch(e){}
 function setScene(s){scene=s;document.querySelectorAll('.photo').forEach(p=>p.classList.toggle('active',p.id===s));document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===s));const selector=document.querySelector('#timeSelect');if(selector)selector.value=s;}
 document.querySelectorAll('[data-scene]').forEach(b=>b.addEventListener('click',()=>setScene(b.dataset.scene)));
 const panels={
-resume:{t:'이어하기',h:'<p>저장된 도시를 이어서 플레이합니다.</p><div class="confirm"><a class="cta" href="./index.html?play">게임 시작</a></div>'},
+resume:{t:'이어하기',h:'<p>저장된 도시를 이어서 플레이합니다.</p><div class="confirm"><a class="cta" href="./index.html?play&enter=1">게임 시작</a></div>'},
 new:{t:'새로운 도시 만들기',h:'<p>현재 자동 저장 도시를 백업한 뒤 새 도시를 시작합니다. 기존 저장 슬롯은 유지됩니다.</p><div class="confirm"><button class="cta" id="startNew">새 도시 시작</button></div>'},
-demo:{t:'데모 도시 둘러보기',h:'<p>도청과 천년숲, 농촌마을을 둘러보세요.</p><div class="confirm"><a class="cta" href="./index.html?demo">데모 시작</a></div>'},
+demo:{t:'데모 도시 둘러보기',h:'<p>도청과 천년숲, 농촌마을을 둘러보세요.</p><div class="confirm"><a class="cta" href="./index.html?demo&enter=1">데모 시작</a></div>'},
 education:{t:'교육 체험',h:'<p>도로명주소, 건물번호판, 도시계획, 지적측량과 지적재조사 체험을 위한 메뉴입니다.</p><p class="muted">교육 콘텐츠는 추후 구현 예정입니다.</p>'},
 help:{t:'게임 안내',h:'<h3>도시 탐험</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 이동 · 마우스 드래그 회전 · 휠 확대/축소 · <kbd>M</kbd> 크기 전환</p><h3>건설과 관리</h3><p>왼쪽 건설·도로·시설물 메뉴에서 원하는 시설을 골라 배치합니다. 더보기에서 전광판 및 그래픽 설정을 확인할 수 있습니다.</p><h3>제작 및 출처</h3><p>GROW · 경북형 도시건설. 게임의 자체 렌더링 장면을 사용한 메인화면입니다.</p>'},
 settings:{t:'환경설정',h:()=>'<div class="setting"><label for="timeSelect">배경 시간대</label><select id="timeSelect"><option value="day">낮</option><option value="dusk">노을</option><option value="night">밤</option></select></div><div class="setting"><label for="panInput">배경 카메라 움직임</label><input id="panInput" type="checkbox" '+(pan?'checked':'')+'></div><div class="setting"><label for="qualitySelect">그래픽 품질</label><select id="qualitySelect"><option value="low">저사양 · 기본</option><option value="mid">중간</option><option value="high">높음</option><option value="ultra">최고 품질</option></select></div><p class="muted">그래픽 품질은 다음 게임 실행에 적용됩니다.</p><div class="confirm"><button class="cta" id="saveSettings">확인</button></div>'}
 };
 function openPanel(id){const panel=panels[id];title.textContent=panel.t;content.innerHTML=typeof panel.h==='function'?panel.h():panel.h;
- if(id==='new'){content.querySelector('#startNew').onclick=()=>{if(!confirm('현재 도시를 백업하고 새 게임을 시작할까요?'))return;try{const old=localStorage.getItem('grow_v3');if(old){const key='grow_backup_before_new_'+Date.now();localStorage.setItem(key,old);if(localStorage.getItem(key)!==old)throw Error('backup');const blob=new Blob([old],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GROW_backup.json';a.click();}localStorage.removeItem('grow_v3');location.href='./index.html?play';}catch(e){alert('백업 실패: 기존 도시는 유지됩니다.')}};}if(id==='settings'){const t=content.querySelector('#timeSelect'),c=content.querySelector('#panInput'),q=content.querySelector('#qualitySelect');t.value=scene;q.value=quality;t.onchange=()=>setScene(t.value);c.onchange=()=>{pan=c.checked;document.querySelector('#scene').classList.toggle('pan',pan)};q.onchange=()=>{quality=q.value;try{localStorage.setItem('grow_q120',quality)}catch(e){}};content.querySelector('#saveSettings').onclick=()=>dialog.close()}
+ if(id==='demo')content.querySelector('a.cta').href=demoRoute;if(id==='resume')content.querySelector('a.cta').href=playRoute;
+ if(id==='new'){content.querySelector('#startNew').onclick=()=>{if(!confirm('현재 도시를 백업하고 새 게임을 시작할까요?'))return;try{const old=localStorage.getItem('grow_v3');if(old){const key='grow_backup_before_new_'+Date.now();localStorage.setItem(key,old);if(localStorage.getItem(key)!==old)throw Error('backup');const blob=new Blob([old],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='GROW_backup.json';a.click();}localStorage.removeItem('grow_v3');localStorage.removeItem('grow_started');localStorage.removeItem('grow_tut');location.href=playRoute;}catch(e){alert('백업 실패: 기존 도시는 유지됩니다.')}};}if(id==='settings'){const t=content.querySelector('#timeSelect'),c=content.querySelector('#panInput'),q=content.querySelector('#qualitySelect');t.value=scene;q.value=quality;t.onchange=()=>setScene(t.value);c.onchange=()=>{pan=c.checked;document.querySelector('#scene').classList.toggle('pan',pan)};q.onchange=()=>{quality=q.value;try{localStorage.setItem('grow_q120',quality)}catch(e){}};content.querySelector('#saveSettings').onclick=()=>dialog.close()}
  dialog.showModal();
 }
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));

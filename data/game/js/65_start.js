@@ -5,18 +5,7 @@
 //   처음 해보기 : 화면 왼쪽 위에 할 일 하나씩 (다 하면 사라짐 · 접기 · 그만 보기)
 // ════════════════════════════════════════════════════════════════
 const ST_KEY='grow_started';
-{const st=document.createElement('style');st.textContent=`
-#start{position:fixed;inset:0;background:rgba(26,43,76,.55);z-index:30;display:none;align-items:center;justify-content:center}
-#start .in{background:#fff;padding:26px 30px;max-width:760px;width:92vw}
-#start h2{margin:0 0 4px;color:#1a2b4c;font-size:24px}#start p{margin:0 0 16px;color:#5a6b85}
-#start button{display:flex;gap:16px;align-items:center;width:100%;text-align:left;padding:14px 12px;border:0;border-top:1px solid #e1e5ea;background:#fff;cursor:pointer;font-size:16px;color:#1a2b4c}
-#start button:hover{background:#f1f6ff}#start button i{font-style:normal;font-size:34px;width:46px;text-align:center}#start button b{display:block;font-size:18px}#start button small{color:#5a6b85;font-size:14px}
-#tut{position:fixed;left:12px;top:64px;z-index:4;background:rgba(255,255,255,.96);border-left:5px solid #2fbf4f;padding:10px 14px 10px 12px;max-width:360px;box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;font-size:15px;color:#1a2b4c}
-#tut .hd{display:flex;align-items:center;gap:8px;font-size:13px;color:#5a6b85}#tut .hd span{flex:1}#tut .hd button{border:0;background:none;cursor:pointer;color:#5a6b85;font-size:13px;padding:2px 4px}
-#tut .now{font-size:17px;font-weight:bold;margin:6px 0 2px;line-height:1.45}#tut .sub{font-size:13px;color:#5a6b85;line-height:1.5}
-#tut ol{margin:8px 0 0;padding-left:20px;font-size:13px;color:#5a6b85}#tut ol li.ok{color:#2f9a4a;text-decoration:line-through}#tut ol li.cur{color:#1a2b4c;font-weight:bold}
-#tut.mini .now,#tut.mini .sub,#tut.mini ol{display:none}
-#bar button.hint{animation:hint 1s infinite}@keyframes hint{0%,100%{box-shadow:inset 0 0 0 0 #f2c400}50%{box-shadow:inset 0 0 0 4px #f2c400}}`;document.head.appendChild(st);}
+
 
 // ── 시작 고르기 ──
 const startEl=document.createElement('div');startEl.id='start';startEl.innerHTML=`<div class="in"><h2>어떻게 시작할까요?</h2><p>나중에 💾 저장 창에서 언제든 새로 시작할 수 있어요</p>

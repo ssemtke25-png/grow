@@ -6,11 +6,7 @@
 // ════════════════════════════════════════════════════════════════
 const TEST_ON=(()=>{const q=new URLSearchParams(location.search);return DEMO||q.has('test');})();
 if(TEST_ON){
-  {const st=document.createElement('style');st.textContent=`
-#perf{position:fixed;left:12px;top:64px;z-index:5;background:rgba(255,250,236,.95);border:2px solid #c9a46a;border-radius:10px;padding:8px 12px;font-size:13px;color:#4a2e12;min-width:210px;line-height:1.6}
-#perf b{font-family:'Jua',sans-serif;font-weight:normal;font-size:20px}#perf .g{color:#2f9a4a}#perf .y{color:#c98a10}#perf .r{color:#c0392b}
-#perf .bt{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}#perf button{font-size:13px;border:1px solid #c9a46a;border-radius:7px;background:#fff;padding:3px 8px;cursor:pointer;color:#4a2e12}#perf button.on{background:#6fb34a;color:#fff}
-#perf .log{margin-top:4px;font-size:12px;color:#7a5a3a;max-width:240px}`;document.head.appendChild(st);}
+  
   document.body.insertAdjacentHTML('beforeend',`<button id="pfOpen" style="position:fixed;left:12px;top:64px;z-index:6;padding:8px;border:1px solid #c9a46a;border-radius:8px;background:#fff8e8">성능 테스트</button><div id="perf" style="display:none;top:104px"><div><b id="pfF">-</b> 장/초 <small>(FPS)</small></div><div id="pfT"></div>
 <div class="bt"><button id="pf50">+50채</button><button id="pf200">+200채</button><button id="pfAuto">자동 늘리기</button><button id="pfStop">중지</button><button id="pfCopy">결과 복사</button></div><div class="log" id="pfLog">초당 30장 넘으면 매끄러움 · 20장 아래면 끊겨 보여요</div></div>`);
   

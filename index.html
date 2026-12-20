@@ -1,102 +1,26 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<script>if(!location.search)location.replace("./menu.html");</script>
+<script>
+const entryQuery=new URLSearchParams(location.search);
+const gameEntry=entryQuery.get('enter')==='1'&&(entryQuery.has('demo')||entryQuery.has('play'));
+if(!gameEntry){
+  entryQuery.delete('enter');
+  location.replace('./menu.html'+(entryQuery.size?'?'+entryQuery.toString():''));
+}
+</script>
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<style>
-  html,body{margin:0;height:100%;overflow:hidden;background:#cfe3f2;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
-  #c{position:fixed;inset:0;display:block;width:100%;height:100%}
-  button{font:inherit;font-size:15px;padding:7px 12px;border:1px solid #1a2b4c;background:#fff;color:#1a2b4c;cursor:pointer}
-  button.on{background:#1a2b4c;color:#fff}
-  button:disabled{opacity:.4;cursor:default}
-  /* 위 상황판 */
-  #top{position:fixed;left:0;right:0;top:0;padding:8px 14px;display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.94);border-bottom:1px solid #c9d3df;z-index:3;flex-wrap:nowrap;white-space:nowrap}
-  #top h1{margin:0;font-size:19px;color:#1a2b4c;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}#top>*:not(h1){flex-shrink:0}   /* 1.0.6 : 넓은 화면에서도 오른쪽 단추가 잘리지 않게 → 제목이 줄어듦 */
-  .stat{font-size:15px;color:#1a2b4c;white-space:nowrap}.stat b{font-size:17px}
-  #bar button i{font-style:normal;margin-right:4px}@media (max-width:1450px){#bar button{display:flex;flex-direction:column;align-items:center;font-size:12px;padding:4px 9px;line-height:1.25}#bar button i{margin:0;font-size:17px}}@media (max-width:1100px){#bar{left:8px!important;transform:none!important}#bar button{padding:4px 6px;font-size:11px}}
-  #info.wide{width:400px}#info.wide .bd{max-height:62vh;overflow-y:auto}#info h4{margin:10px 0 4px;font-size:14px;color:#1a2b4c;border-bottom:1px solid #c9d3df;padding-bottom:2px}.gsum{font-size:15px;padding:4px 0}.opts{display:flex;flex-wrap:wrap;gap:4px}.opts button{min-width:44px}#sLv small.go{color:#c0392b;font-weight:bold}
-  #clock{font-size:15px;color:#1a2b4c;white-space:nowrap}#clock small{color:#5a6b85;font-size:12px}@media (max-width:1300px){#clock small{display:none}}
-  .sp{flex:1}
-  #speed button{padding:5px 10px;font-size:14px}@media (max-width:1150px){#speed button{padding:5px 5px;font-size:13px}#speed button[data-s="2"]{display:none}}
-  /* 아래 짓기 메뉴 */
-  #bar{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);z-index:3;display:flex;background:#1a2b4c}
-  #bar button{border:0;border-right:1px solid #33456a;background:#1a2b4c;color:#fff;font-size:15px;padding:9px 13px;white-space:nowrap}
-  #bar button:last-child{border-right:0}
-  #bar button.on{background:#f2c400;color:#1a2b4c}
-  #strip{position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:3;display:none;gap:0;background:#fff;border:1px solid #1a2b4c;max-width:96vw;overflow-x:auto}
-  .cd{width:118px;flex:0 0 auto;padding:8px 8px 9px;border-right:1px solid #e1e6ee;cursor:pointer;text-align:center;background:#fff}
-  .cd:last-child{border-right:0}
-  .cd:hover,.cd.on{background:#eef3fa}
-  .cd.lock{opacity:.45;cursor:default}.cd.lock:hover{background:#fff}
-  #lvup{position:fixed;left:50%;top:32%;transform:translate(-50%,-50%);background:#1a2b4c;color:#fff;padding:18px 30px;font-size:17px;z-index:7;display:none;text-align:center;line-height:1.7;max-width:84vw;cursor:pointer}
-  #lvup b{font-size:22px;color:#f2c400}#lvup .nw{font-size:14.5px;margin-top:4px}
-  .cd i{display:block;font-style:normal;font-size:30px;line-height:1.2}
-  .cd b{display:block;font-size:14.5px;color:#1a2b4c;margin-top:2px}
-  .cd small{display:block;font-size:12px;color:#555;margin-top:2px;line-height:1.35}
-  #tools{position:fixed;right:14px;bottom:30px;z-index:3;display:flex;gap:6px}
-  #tools button{font-size:16px;padding:9px 12px}
-  #news.tv::before{content:'📺 새싹방송 뉴스 │ ';color:#1f4ea3;font-weight:bold}
-  #news{position:fixed;left:12px;bottom:80px;z-index:3;display:none;background:rgba(255,255,255,.95);border-left:4px solid #1a2b4c;padding:6px 12px;font-size:14px;max-width:34vw;cursor:pointer;line-height:1.5}
-  #info .slotb{display:flex;gap:6px;margin:2px 0 8px}#info .slotb button{flex:1;padding:5px;font-size:13.5px}
-  @media (max-width:1100px){#news{display:none!important}}
-  #bDig.on{background:#d6202b;border-color:#d6202b;color:#fff}
-  /* 정보창 */
-  #info{position:fixed;right:14px;top:62px;width:290px;z-index:4;background:#fff;border:1px solid #1a2b4c;display:none;font-size:15px;color:#222}
-  #info h3{margin:0;padding:10px 14px;background:#1a2b4c;color:#fff;font-size:17px;display:flex;align-items:center}
-  #info h3 span{flex:1}
-  #info h3 button{border:0;background:none;color:#fff;font-size:18px;padding:0 4px}
-  #info .bd{padding:10px 14px;line-height:1.7;max-height:calc(100vh - 300px);overflow-y:auto}
-  #info .sub{margin-top:8px;font-size:13.5px;color:#1a2b4c;font-weight:bold;border-bottom:2px solid #1a2b4c}
-  #info .ppl button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #eef1f5;background:none;padding:5px 2px;font-size:14.5px}
-  #info .ppl button:hover{background:#eef3fa}
-  #info .ppl small{color:#555;font-size:12.5px}
-  .wbar{height:7px;background:#eef1f5;margin:1px 0 6px}.wbar i{display:block;height:100%;background:#f2a400}
-  #info .why{font-size:13.5px;color:#444;line-height:1.55;margin-top:4px}
-  #info .row{display:flex;justify-content:space-between;border-bottom:1px solid #eef1f5}
-  #info .row:last-child{border-bottom:0}
-  #info .act{display:flex;gap:6px;padding:0 14px 12px}
-  #info .act button{flex:1 1 auto;white-space:nowrap;font-size:14px;padding:7px 8px}
-  #info .act{flex-wrap:wrap}
-  #info input{font:inherit;font-size:16px;width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #1a2b4c;margin:4px 0}
-  #info .sug button{font-size:13.5px;padding:4px 8px;margin:3px 4px 0 0}
-  .warn{color:#d6202b;font-weight:bold}
-  #msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #c9d3df;padding:18px 24px;font-size:17px;color:#1a2b4c;z-index:9;text-align:center;line-height:1.6}
-  #foot{position:fixed;left:0;right:0;bottom:0;padding:4px 14px;font-size:11.5px;color:#444;background:rgba(255,255,255,.85);z-index:2;display:flex;gap:16px;align-items:center}
-  #foot .fl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #foot .fr{flex:0 0 auto;white-space:nowrap;text-align:right;color:#333}
-  @media (max-width:900px){#foot .fl{display:none}#foot .fr{flex:1;white-space:normal}}
-  .lab{position:fixed;z-index:2;pointer-events:none;background:#1a2b4c;color:#fff;font-size:14px;padding:3px 8px;white-space:nowrap;transform:translate(-50%,-140%)}
-  #toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:#1a2b4c;color:#fff;padding:8px 16px;font-size:16px;z-index:6;display:block;visibility:hidden;opacity:0;pointer-events:none}#toast.on{visibility:visible;opacity:1}
-  #mode{position:fixed;left:50%;bottom:126px;transform:translateX(-50%);z-index:4;display:none;gap:8px;align-items:center;background:rgba(255,255,255,.96);border:1px solid #1a2b4c;padding:7px 10px;white-space:nowrap}
-  #mode span{font-size:14.5px;color:#1a2b4c;margin-right:4px}
-  #pick{position:fixed;inset:0;z-index:8;background:rgba(232,240,248,.97);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px}
-  #pick h2{margin:0;font-size:26px;color:#1a2b4c}#pick p{margin:0;font-size:16px;color:#333}
-  #cards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
-  .card{width:180px;background:#fff;border:2px solid #c9d3df;padding:10px;text-align:center;cursor:pointer}.card:hover{border-color:#1a2b4c}
-  .card img{width:160px;height:160px;display:block;margin:0 auto}.card b{display:block;font-size:19px;color:#1a2b4c}.card span{font-size:13.5px;color:#444;line-height:1.5}
-  #joy{position:fixed;left:18px;bottom:110px;width:120px;height:120px;border-radius:50%;background:rgba(26,43,76,.15);border:2px solid rgba(26,43,76,.35);z-index:3;touch-action:none}
-  #knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(26,43,76,.6)}
-  @media (max-width:1500px){#sVac{display:none}#sLv small{font-size:11.5px}}
-  @media (max-width:1500px){body.demo #top .lt{display:none}}
-  @media (max-width:1150px){body.demo #bWho{display:none}}
-  @media (max-width:1500px){#sCar{display:none}}
-  @media (max-width:1150px){#sBus{display:none}#top .lt{display:none}#top{gap:8px}}
-  @media (max-width:1800px){body.demo #top h1{display:none}}
-  @media (max-width:1500px){#top h1{display:none}#top{gap:9px}#top button{padding:6px 9px;font-size:14px}}
-  @media (max-width:760px){#top{flex-wrap:wrap}#top h1{display:none}.stat,#clock{font-size:13px}.stat b{font-size:14px}#bar button{font-size:13px;padding:8px 8px}.cd{width:96px}.cd i{font-size:24px}
-    #info{left:8px;right:8px;width:auto;top:auto;bottom:118px}#info .bd{max-height:38vh}.card{width:104px;padding:6px}.card img{width:90px;height:90px}.card span{display:none}}
-  @media (hover:hover) and (pointer:fine){#joy{display:none}}
-@media (min-width:761px) and (max-width:1600px){#top{gap:5px!important;padding:6px 9px!important}#top button{padding:5px 7px!important;font-size:13px!important;gap:3px!important}#top .stat,#clock{font-size:13px!important}#top .stat b{font-size:15px!important}#top #clock{min-width:0!important}#top #clock small,#top #sVac{display:none!important}#top #speed button{padding:4px 5px!important;width:28px!important;height:28px!important}#top .lt{display:none!important}}
-</style>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a2b4c"><link rel="icon" href="data/game/icon-192.png">
+<link rel="stylesheet" href="game-ui.css?v=2.5.4">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
-<body>
+<body class="booting">
+<div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
 <canvas id="c"></canvas>
 <div id="top">
-  <h1>도청신도시 꾸미기</h1>
+  <h1>GROW<span style="color:#78ad70">●</span><small>경북형 도시건설</small></h1>
   <span class="stat" id="sLv"></span>
   <span class="stat">👪 <b id="sPop">0</b>명</span>
   <span class="stat">💼 <b id="sJob">0</b> 일자리 <small id="sVac"></small></span>
@@ -129,11 +53,14 @@
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=2.5.3"></script>
+<script src="data/game/js/00_data.js?v=2.5.4"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
-  const showErr=t=>{msg.style.display='block';msg.innerHTML=t;};
+  if(!gameEntry)return;
+  const showErr=t=>{document.getElementById('bootStatus').textContent=t.replace(/<[^>]*>/g,' ');document.getElementById('bootProgress').hidden=true;document.getElementById('bootScreen').classList.add('failed');};
+  if(typeof THREE==='undefined'||typeof GAME_FILES==='undefined'){showErr('게임 파일을 열지 못했어요. 새로고침하거나 메인화면으로 돌아가 주세요.');return;}
+  try{
   addEventListener('error',e=>{if(!window.__ready)showErr('화면을 여는 중 문제가 생겼어요<br><small>'+(e.message||'')+' · '+String(e.filename||'').split('/').pop().split('?')[0]+' '+(e.lineno||'')+'줄</small>');});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});   // 바탕화면 앱 설치용
   if(DEMO){try{window.DEMO_DATA=await (await fetch(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})).json();}catch(e){showErr('본보기 마을 파일을 못 불러왔어요');return;}}
@@ -144,6 +71,11 @@
   if(Object.values(MODELS).some(m=>m.glb)){const Ld=new THREE.GLTFLoader();for(const[k,m]of Object.entries(MODELS))if(m.glb){try{glbCache[k]=await Ld.loadAsync(m.glb);}catch(e){}}}
   for(const f of GAME_FILES)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=`data/game/js/${f}.js?v=${GAME_V}`;s.onload=ok;
     s.onerror=()=>{showErr(`${f}.js 파일을 못 불러왔어요`);no(f);};document.body.appendChild(s);});
+  if(!window.__ready||!window.growUI252)throw new Error('게임 초기화가 끝나지 않았어요');
+  if(document.fonts)await Promise.race([Promise.all([document.fonts.load('16px Jua','한글'),document.fonts.load('16px "Gowun Dodum"','한글')]),new Promise(r=>setTimeout(r,1800))]);
+  if(window.growUI252)growUI252.updateCounts();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.remove('booting');document.getElementById('bootScreen').remove();}));
+  }catch(e){showErr('도시를 열지 못했어요: '+(e.message||e));}
 })();
 </script>
 </body>
