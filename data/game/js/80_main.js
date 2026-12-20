@@ -72,9 +72,9 @@ save=DIAG.wrap("save",save);
       const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x);
       const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?54:32)*mv*dt;   // 0.7 : 기본 1.5배로 달림
       const nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));
-      const rc=roads.get(key(...cellOf(nx,nz)));
+      const rc=roads.get(key(...cellOf(nx,nz)));const newRoad=DEMO&&window.growRoadSurface?window.growRoadSurface(nx,nz):null;
       const dk=dokdoH(nx,nz);if(dk===null){if(!hero.userData.wt||now-hero.userData.wt>2500){toast('바다예요 · 선착장으로 동도에 올라가요');hero.userData.wt=now;}}
-      else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
+      else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)||newRoad!==null){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-hero.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));hero.rotation.y+=da*Math.min(1,dt*12);walkT+=dt*15*mv;U0.run=Math.min(1,(U0.run||0)+dt*5);
     }else{walkT+=(Math.round(walkT/Math.PI)*Math.PI-walkT)*Math.min(1,dt*10);U0.run=Math.max(0,(U0.run||0)-dt*5);}   // 1.0.6 : 멈출 때 다리·몸 흔들림을 부드럽게 0으로 (전에는 걸음 값이 마구 바뀌어 화면이 떨렸음)
     const U=hero.userData;if(U.mixer)U.mixer.update(dt);
@@ -86,6 +86,7 @@ save=DIAG.wrap("save",save);
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
     let base=hr&&!hr.tn?(hr.br?hr.br:Math.max(groundAt(hero.position.x,hero.position.z),ground0(hero.position.x,hero.position.z)-.4)+.14):groundAt(hero.position.x,hero.position.z);
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
+    if(DEMO&&window.growRoadSurface){const h=window.growRoadSurface(hero.position.x,hero.position.z);if(h!==null)base=Math.max(base,h);}
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
     hero.position.y=ny;if(window.growSpriteTick)growSpriteTick(dt,mv>.05);}
