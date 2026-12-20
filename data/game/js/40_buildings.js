@@ -104,9 +104,9 @@ function mergeModel(m){m.updateMatrixWorld(true);const inv=new THREE.Matrix4().c
 //   · 건물 자체(o.g)는 숨겨 두고 누르기·허물기용으로만 씀 · 짓는 중·허무는 중·마우스 올린 건물은 따로 보임
 //   · 간판·번호판·전구는 따로 두되 멀리 있으면 안 그림
 // ════════════════════════════════════════════════════════════════
-const CHK=24,chunks=new Map(),chunkRoot=new THREE.Group();scene.add(chunkRoot);let chunkT=0,lodT=0;const smallObjs=[];
+const CHK=8,chunks=new Map(),chunkRoot=new THREE.Group();scene.add(chunkRoot);let chunkT=0,lodT=0;const smallObjs=[];
 const chunkKey=o=>Math.floor(o.i0/CHK)+','+Math.floor(o.j0/CHK);
-function markChunk(o){if(o)o.cc=null;const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;}
+function markChunk(o){if(o)o.cc=null;const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;const now=performance.now();c.firstDirty??=now;c.lastDirty=now;}
 function unchunk(o){if(o.chunked){o.chunked=false;o.g.visible=true;}markChunk(o);}
 // 0.7 : 구역 덩어리 창문 재질 (창문마다 lit 값 0/1 로 밤 불빛 켜고 끔)
 const winMC=winM.clone();winMC.onBeforeCompile=sh=>{sh.vertexShader='attribute float lit;\nvarying float vLit;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vLit=lit;');
@@ -123,7 +123,7 @@ function bakeBld(o){const by=o.g.position.y,bulb=o.m.userData.bulb,vc=[],win=[];
     for(const q of L){P.set(q.attributes.position.array,at*3);if(q.attributes.normal)N.set(q.attributes.normal.array,at*3);if(C)C.set(q.attributes.color.array,at*3);at+=q.attributes.position.count;q.dispose();}return{P,N,C,n};};
   const W=cat(win,false),bx=Math.max(1,Math.floor(W.n/36)),rk=[...Array(bx).keys()].sort((a,b)=>hashStr(o.uid+'w'+a)-hashStr(o.uid+'w'+b)),rank=new Array(bx);rk.forEach((b,q)=>rank[b]=q);
   return{vc:cat(vc,true),win:W,bx,rank};}
-function rebuildOne(c){c.dirty=false;
+function rebuildOne(c){c.dirty=false;c.firstDirty=null;c.lastDirty=null;
     if(c.g){chunkRoot.remove(c.g);c.g.traverse(m=>{if(m.userData.cg)m.geometry.dispose();});c.g=null;}
     if(c.small.length){const rm=new Set(c.small);for(let i=smallObjs.length-1;i>=0;i--)if(rm.has(smallObjs[i]))smallObjs.splice(i,1);}c.small=[];
     const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length)return;
@@ -143,8 +143,15 @@ function rebuildOne(c){c.dirty=false;
       const mesh=new THREE.Mesh(out,isW?winMC:VCM);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
     for(const [mt,list] of textured){const geo=mergeGeos(list);list.forEach(q=>q.dispose());if(geo){const mesh=new THREE.Mesh(geo,mt);mesh.userData.cg=1;mesh.receiveShadow=true;mesh.castShadow=true;g.add(mesh);}}
     c.g=g;chunkRoot.add(g);}
-function rebuildChunks(){let did=0;const t0=performance.now();
-  for(const c of chunks.values()){if(!c.dirty)continue;if(did&&!LOADING&&performance.now()-t0>4)break;rebuildOne(c);did++;}   // 처음 만드는 구역·불러올 때는 한꺼번에, 놀면서 고칠 때는 4ms 넘으면 다음 장면으로
+// Runtime: one small chunk per frame; retain original meshes until commit.
+const chunkPerf={count:0,max:0,total:0};
+function rebuildChunks(runtime=false){let did=0;const now=performance.now();
+  for(const c of chunks.values()){if(!c.dirty)continue;
+    if(runtime&&now-c.lastDirty<90&&now-c.firstDirty<450)continue;
+    const t=performance.now();rebuildOne(c);const ms=performance.now()-t;
+    chunkPerf.count++;chunkPerf.total+=ms;chunkPerf.max=Math.max(chunkPerf.max,ms);did++;
+    if(runtime)break;
+  }
   if(did){lodT=1;if(typeof lightTick==='function')lightTick(true);}}
-function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
+function chunkTick(dt){for(const c of chunks.values())if(c.dirty){rebuildChunks(true);break;}
   lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}
