@@ -248,7 +248,7 @@ const moodFace=m=>m>=80?'😄':m>=65?'🙂':m>=50?'😐':'😟';
 const addrText=o=>{const ad=addressOf(o);return ad?`${ad.name} ${ad.no}`:'주소 없음';};
 
 // 걷는 주민 그림 (한 번에 그리기 · 화면엔 일부만)
-const MAXW=420,wMat=()=>new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8});
+const MAXW=640,wMat=()=>new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.8});
 const wLeg=new THREE.InstancedMesh(new THREE.BoxGeometry(.2,.55,.22).translate(0,-.275,0),wMat(),MAXW*2),
   wBody=new THREE.InstancedMesh(new THREE.CylinderGeometry(.27,.33,.7,8).translate(0,.35,0),wMat(),MAXW),
   wHead=new THREE.InstancedMesh(new THREE.SphereGeometry(.36,12,9),new THREE.MeshStandardMaterial({color:'#f6d2b4',roughness:.8}),MAXW),
@@ -273,7 +273,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
   const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;drawnCars.length=0;mark.visible=false;const wet=WEATHER.rain;
   const SW=[];for(const r of RES){const s=stateOf(r,md);if(!s.T){if(s.place&&s.place.k==='pool')SW.push(r);continue;}
     if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2))nc=carDraw(s.T,s.f,r.cc,{r},nc,dG);continue;}   // 차로 가는 중
-    if(s.T.bus)continue;on++;if(r!==sr){if(!r.wv&&r!==watch)continue;if(nd>=MAXW-1)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
+    if(s.T.bus)continue;on++;if(r!==sr){if(nd>=({low:100,mid:220,high:400,ultra:600}[QUAL]||100)&&r!==watch)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
     if(!pathReady(s.T)||!s.T.p)continue;const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
