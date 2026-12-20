@@ -33,7 +33,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
   rebridgeAll();rebuildRoads();for(const[k,i0,j0,rot]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad)addBuilt(k,i0,j0,rot,false);if(s.t)gameMin=s.t;if(s.f&&typeof farmLoad==='function')farmLoad(s.f);if(typeof zoneLoad==='function')zoneLoad(s.z||'');}catch(e){console.warn(e);}finally{LOADING=false;}}
 
 // ── 21. 시작 ──
-function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
+function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
 setQuality(QUAL);load();ensureGate();refreshAll();rebuildChunks();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';

@@ -23,22 +23,23 @@ if(TEST_ON){
   function pfAdd1(){const ids=Object.values(RR).filter(R=>!R.gate&&R.path&&R.path.length>4).map(R=>R.id);if(!ids.length)return null;
     for(let q=0;q<4;q++){const k=pickK();if(!B[k])continue;const o=placeNear(k,[ids[Math.floor(Math.random()*ids.length)]]);if(o)return o;}return null;}
   const log=t=>{document.getElementById('pfLog').textContent=t;};
-  PF.q=0;PF.qn=0;PF.last=0;PF.fail=0;   // 1.1.1 : 한꺼번에 짓지 않고 한 장면에 한 채씩 (멈칫 없이)
+  PF.samples=[];PF.q=0;PF.qn=0;PF.last=0;PF.fail=0;   // 1.1.1 : 한꺼번에 짓지 않고 한 장면에 한 채씩 (멈칫 없이)
   const queue=n=>{PF.q+=n;PF.fail=0;log(`${PF.q}채 짓는 중…`);};
   document.getElementById('pf50').onclick=()=>queue(50);
   document.getElementById('pf200').onclick=()=>queue(200);
   document.getElementById('pfAuto').onclick=e=>{PF.auto=!PF.auto;if(!PF.auto)PF.q=0;PF.low=0;PF.autoT=0;e.target.classList.toggle('on',PF.auto);log(PF.auto?'10초마다 50채씩 늘려요 · 초당 20장 아래로 3번 떨어지면 멈춰요':'자동 늘리기를 멈췄어요');};
-  const stop=()=>{PF.auto=false;PF.q=0;document.getElementById('pfAuto').classList.remove('on');log('테스트 중지');};
+  const stop=()=>{PF.auto=false;PF.q=0;if(perfPending)refreshAll();document.getElementById('pfAuto').classList.remove('on');log('테스트 중지');};
   document.getElementById('pfOpen').onclick=()=>{const p=document.getElementById('perf');p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='none')stop();};
   document.getElementById('pfStop').onclick=stop;
   document.getElementById('pfCopy').onclick=()=>{const t='건물,주민,FPS,호출,삼각형\n'+PF.hist.join('\n');if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>prompt('결과 복사',t));else prompt('결과 복사',t);};
   document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();PF.last=0;PF.t=0;PF.fr=0;}});
-  {const _fx=fxFrame;fxFrame=function(dt,now){_fx(dt,now);if(document.hidden||document.getElementById("perf").style.display==="none"){PF.last=0;return;}
-    if(PF.q>0){PF.q--;if(pfAdd1()){PF.qn++;PF.fail=0;}else if(++PF.fail>=60){PF.q=0;PF.auto=false;document.getElementById("pfAuto").classList.remove("on");}if(PF.q===0){log(`${PF.fail>=60?"빈 부지 탐색 실패 · 중지 · ":""}${PF.qn}채 더 지었어요 · 지금 건물 ${built.length}채`);PF.qn=0;}}
-    PF.calls=renderer.info.render.calls;PF.tri=renderer.info.render.triangles;if(PF.last&&now>PF.last){PF.fr++;PF.t+=(now-PF.last)/1000;}PF.last=now;
-    if(PF.t>=1){PF.fps=PF.fr/PF.t;PF.fr=0;PF.t=0;PF.hist.push([built.length,RES.length,PF.fps.toFixed(1),PF.calls,PF.tri].join(","));if(PF.hist.length>3600)PF.hist.shift();const f=Math.round(PF.fps),el=document.getElementById('pfF');el.textContent=f;el.className=f>=30?'g':f>=20?'y':'r';
+  {const _fx=fxFrame;fxFrame=function(dt,now){_fx(dt,now);if(document.hidden||document.getElementById("perf").style.display==="none"){PF.last=0;if(perfPending)refreshAll();return;}
+    if(PF.q>0){PF.q--;let added;perfBatch=true;try{added=pfAdd1();}finally{perfBatch=false;}if(added){PF.qn++;PF.fail=0;}else if(++PF.fail>=60){PF.q=0;PF.auto=false;document.getElementById("pfAuto").classList.remove("on");}if(PF.q===0){log(`${PF.fail>=60?"빈 부지 탐색 실패 · 중지 · ":""}${PF.qn}채 더 지었어요 · 지금 건물 ${built.length}채`);PF.qn=0;}}
+    if(perfPending&&PF.q===0)refreshAll();
+    PF.calls=renderer.info.render.calls;PF.tri=renderer.info.render.triangles;if(PF.last&&now>PF.last){PF.samples.push(now-PF.last);PF.fr++;PF.t+=(now-PF.last)/1000;}PF.last=now;
+    if(PF.t>=1){PF.fps=PF.fr/PF.t;const times=PF.samples.splice(0).sort((a,b)=>a-b),p99=times[Math.max(0,Math.ceil(times.length*.99)-1)]||0,max=times.at(-1)||0;PF.fr=0;PF.t=0;PF.hist.push([built.length,RES.length,PF.fps.toFixed(1),PF.calls,PF.tri].join(","));if(PF.hist.length>3600)PF.hist.shift();const f=Math.round(PF.fps),el=document.getElementById('pfF');el.textContent=f;el.className=f>=30?'g':f>=20?'y':'r';
       const walk=typeof drawn!=='undefined'?drawn.length:0,car=typeof drawnCars!=='undefined'?drawnCars.length:0;
-      document.getElementById('pfT').innerHTML=`건물 ${built.length.toLocaleString()}채 · 주민 ${RES.length.toLocaleString()}명<br>걷는 사람 ${walk} · 차 ${car}<br>그리기 ${PF.calls.toLocaleString()}번 · 삼각형 ${(PF.tri/1000).toFixed(0)}천 개`;
+      document.getElementById('pfT').innerHTML=`건물 ${built.length.toLocaleString()}채 · 주민 ${RES.length.toLocaleString()}명<br>걷는 사람 ${walk} · 차 ${car}<br>그리기 ${PF.calls.toLocaleString()}번 · 삼각형 ${(PF.tri/1000).toFixed(0)}천 개<br>프레임 p99 ${p99.toFixed(1)}ms · 최대 ${max.toFixed(1)}ms`;
       if(PF.auto){PF.autoT+=1;if(f<20)PF.low++;else PF.low=0;
         if(PF.low>=3){PF.auto=false;PF.q=0;document.getElementById('pfAuto').classList.remove('on');log(`건물 ${built.length}채 · 주민 ${RES.length}명에서 초당 ${f}장으로 떨어져 멈췄어요`);}
         else if(PF.autoT>=10&&PF.q===0){PF.autoT=0;queue(50);}}}};}

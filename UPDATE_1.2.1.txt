@@ -1,0 +1,1 @@
+Experimental patch for 1.2.0. JS syntax checked. Browser FPS not verified. Batch refresh applies to demo stress test only. Full incremental simulation and building LOD not implemented.

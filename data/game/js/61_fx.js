@@ -8,11 +8,11 @@ const QUALITY_NAMES={low:'행정망',mid:'일반',high:'고품질',ultra:'최고
 let QUAL=(()=>{try{const q=localStorage.getItem('grow_q120');return QUALITY_NAMES[q]?q:'low';}catch(e){return 'low';}})();
 const FX={render(){renderer.render(scene,camera);},resize(){}};
 function setQuality(q){if(!QUALITY_NAMES[q])q='low';QUAL=q;try{localStorage.setItem('grow_q120',q);}catch(e){}
- const p={low:[.85,0,1200,3800],mid:[1,1024,1400,4200],high:[1.25,2048,1700,4700],ultra:[1.5,4096,2000,5200]}[q];
+ const p={low:[1,0,1200,3800],mid:[1,1024,1400,4200],high:[1.25,2048,1700,4700],ultra:[1.5,4096,2000,5200]}[q];
  renderer.shadowMap.enabled=!!p[1];sun.castShadow=!!p[1];renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  sun.shadow.mapSize.set(p[1]||1024,p[1]||1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null;}
  scene.fog.near=p[2];scene.fog.far=p[3];scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true;});
- renderer.setPixelRatio(Math.min(p[0],devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false);
+ renderer.setPixelRatio(Math.min(p[0],devicePixelRatio));renderer.setSize(innerWidth,innerHeight,true);
 }
 function fxTick(){}
 

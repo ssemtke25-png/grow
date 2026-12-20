@@ -65,7 +65,8 @@ function setPlate(o){const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&
   const f=frontInfo(o.k),g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(1.25,pent?.97:.62),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
   if(f.wall)pm.position.set(f.x,1.25,f.z);else{cyl(g,.05,.05,1.6,'#8a96a6',f.x,.8,f.z,5);pm.position.set(f.x,1.65,f.z+.05);}
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
-function refreshAll(){if(LOADING)return;   // 불러오는 동안은 건물마다 다시 세지 않고 끝나고 한 번만
+let perfBatch=false,perfPending=false;
+function refreshAll(){if(LOADING)return;if(perfBatch){perfPending=true;return;}perfPending=false;   // 불러오는 동안은 건물마다 다시 세지 않고 끝나고 한 번만
   POP=0;JOB=0;let hs=0,hw=0;const svc=built.filter(o=>B[o.k].svc&&touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot)));
   for(const o of built){const b=B[o.k],ok=b.deco||touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot));o.road=ok;
     if(!b.deco){if(!ok&&!o.flag){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:noRoadTex,depthTest:false}));s.scale.set(4,1,1);s.renderOrder=9;o.flag=s;scene.add(s);}
