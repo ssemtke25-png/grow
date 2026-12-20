@@ -122,19 +122,14 @@ box(dc,13,.32,2.1,'#425d6b',0,4.43,5.1);roof(dc,13.8,3.0,1.1,0,4.61,5.1,'#526777
 box(dc,8,.22,4.5,'#c3b7a0',0,.72,8);txtPlane(dc,'경상북도청',5.8,1,'#244c69','#fff',0,5.7,3.65);
 box(dc,40,.20,13,'#bcbbae',0,.12,14);
 for(const x of [-16,16]){treeAt(dc,x,15,1.6,'#698c65');treeAt(dc,x,9,1.25,'#78986a');}
+// 도청 중앙 광장: 분수 없음.
 const [du,dv]=pixOf(DOCHEONG.lat,DOCHEONG.lon),[dX,dZ]=fromPix(du,dv);
 dc.position.set(dX,groundAt(dX,dZ)+.2,dZ);scene.add(dc);
 const pad=new THREE.Mesh(new THREE.CylinderGeometry(26,30,4,40),M('#c9c4b2'));pad.position.set(dX,dc.position.y-2.05,dZ+3);pad.receiveShadow=true;scene.add(pad);
 const nearDocheong=(x,z)=>Math.hypot(x-dX,z-(dZ+3))<32;
 
 // ── 8. 캐릭터 고르기 ──
-const shot=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});shot.setSize(256,256);
-const sScene=new THREE.Scene();sScene.add(new THREE.HemisphereLight('#ffffff','#999999',.9),new THREE.DirectionalLight('#ffffff',.6));
-const sCam=new THREE.PerspectiveCamera(30,1,.1,100);sCam.position.set(2.2,3.6,9.5);sCam.lookAt(0,2.4,0);
-const cards=document.getElementById('cards');
-for(const k in CH){const m=getModel(k);m.rotation.y=-.35;sScene.add(m);shot.render(sScene,sCam);const url=shot.domElement.toDataURL();sScene.remove(m);
-  const c=document.createElement('div');c.className='card';c.innerHTML=`<img src="${url}" alt=""><b>${CH[k].name}</b><span>${CH[k].desc}</span>`;c.onclick=()=>choose(k);cards.appendChild(c);}
-try{shot.dispose();shot.forceContextLoss();}catch(e){}   // 0.7.1 : 캐릭터 사진 다 찍으면 두 번째 그래픽 창 닫기 (화면 깨짐 줄이기)
+const cards=document.getElementById('cards'); // 2.5.1 스프라이트 선택 카드는 79_native222에서 준비
 let hero=null,follow=true;const bFollow=document.getElementById('bFollow');
 function choose(k){const p=hero?hero.position.clone():null,r=hero?hero.rotation.y:Math.PI;if(hero)scene.remove(hero);
   hero=getModel(k);scene.add(hero);if(p)hero.position.copy(p);else hero.position.set(dX+12,0,dZ+64);

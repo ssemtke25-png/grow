@@ -80,7 +80,12 @@ function farmNewDay(D){for(const o of built){if(!isFarm(o)||!o.fm||!o.fm.c)conti
     f.w=0;if(needsWater(o)&&o.k==='farmland'&&WX(D).rain)f.w=1;   // 비 오는 날 : 밭은 저절로 촉촉
     farmDraw(o);}}
 // 본보기 마을 : 바깥쪽 길가에 농사 마을 한 곳 (자라는 단계가 다 보이게)
-function demoFarm(){FARM.demoDone=1;const want=[['farmland','melon',2],['coop',null,{n:5,ready:4}],['dairy',null,{n:3,fed:2}],['greenhouse','strawberry',9],['apiary',null,{n:4,ready:3}],['farmland','pepper',1],['paddy','rice',4],['orchard','apple',9],['farmland','potato',3],['farmshop'],['orchard','grape',5]];
+function demoFarm(){FARM.demoDone=1;if(window.DEMO_DATA?.planningPreview?.layout==='새빛 신도시'){
+ // Populate the planned farms in place; do not insert new properties.
+ let n=0;for(const o of built){const choices={farmland:['melon','pepper','potato'],paddy:['rice'],orchard:['apple','grape'],greenhouse:['strawberry']}[o.k];
+ if(choices){const c=choices[n++%choices.length],C=CROPS[c],f=fmOf(o);if(C){f.c=c;f.age=C.tree?TREE_GROW:Math.max(0,C.d-1);f.ripe=!!C.tree;f.w=2;farmDraw(o);}}
+ if(RANCHK[o.k]){o.an={n:Math.min(4,ANIM[o.k].max),fed:2,ready:2};ranchDraw(o);}}
+ return;}const want=[['farmland','melon',2],['coop',null,{n:5,ready:4}],['dairy',null,{n:3,fed:2}],['greenhouse','strawberry',9],['apiary',null,{n:4,ready:3}],['farmland','pepper',1],['paddy','rice',4],['orchard','apple',9],['farmland','potato',3],['farmshop'],['orchard','grape',5]];
   const ids=Object.values(RR).filter(R=>R.path&&R.path.length>20&&R.type!=='alley').sort((a,b)=>{const c=R=>{const p=R.path[Math.floor(R.path.length/2)];return -Math.hypot(p[0],p[1]);};return c(a)-c(b);});
   for(const R of ids){const placed=[];for(const[k,c,st]of want){let o=null;for(let n=2;n<R.path.length-2&&!o;n++){const[pi,pj]=R.path[n];for(const[di,dj,rot]of[[0,-B[k].d,0],[0,R.w,2],[-B[k].w,0,1],[R.w,0,3]]){if(o)break;const i=pi+di,j=pj+dj;if(Math.hypot(i,j)<40)continue;if(!check(k,i,j,rot).bad)o=addBuilt(k,i,j,rot,false);}}
       if(o){placed.push(o);if(c){const C=CROPS[c],f=fmOf(o);f.c=c;if(C.tree){f.age=TREE_GROW;f.ripe=st>=9;}else{f.age=st>=9?C.d:Math.min(C.d-1,st);f.ripe=st>=9;}f.w=st===1?2:0;farmDraw(o);}if(RANCHK[k]&&st){o.an={n:st.n,fed:st.fed||0,ready:st.ready||0};ranchDraw(o);}}}

@@ -88,6 +88,7 @@
   @media (max-width:760px){#top{flex-wrap:wrap}#top h1{display:none}.stat,#clock{font-size:13px}.stat b{font-size:14px}#bar button{font-size:13px;padding:8px 8px}.cd{width:96px}.cd i{font-size:24px}
     #info{left:8px;right:8px;width:auto;top:auto;bottom:118px}#info .bd{max-height:38vh}.card{width:104px;padding:6px}.card img{width:90px;height:90px}.card span{display:none}}
   @media (hover:hover) and (pointer:fine){#joy{display:none}}
+@media (min-width:761px) and (max-width:1600px){#top{gap:5px!important;padding:6px 9px!important}#top button{padding:5px 7px!important;font-size:13px!important;gap:3px!important}#top .stat,#clock{font-size:13px!important}#top .stat b{font-size:15px!important}#top #clock{min-width:0!important}#top #clock small,#top #sVac{display:none!important}#top #speed button{padding:4px 5px!important;width:28px!important;height:28px!important}#top .lt{display:none!important}}
 </style>
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a2b4c"><link rel="icon" href="data/game/icon-192.png">
 </head>
@@ -127,7 +128,7 @@
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=2.5.0"></script>
+<script src="data/game/js/00_data.js?v=2.5.1"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
@@ -135,7 +136,6 @@
   addEventListener('error',e=>{if(!window.__ready)showErr('화면을 여는 중 문제가 생겼어요<br><small>'+(e.message||'')+' · '+String(e.filename||'').split('/').pop().split('?')[0]+' '+(e.lineno||'')+'줄</small>');});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});   // 바탕화면 앱 설치용
   if(DEMO){try{window.DEMO_DATA=await (await fetch(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})).json();}catch(e){showErr('본보기 마을 파일을 못 불러왔어요');return;}}
-  if(DEMO){const d=window.DEMO_DATA;window.GROW_SEED_ROADS=d.R||[];window.GROW_SEED_BUILDINGS=d.b||[];window.DEMO_DATA={...d,b:[],r:[],R:[],w:'',z:'',f:null};}
   try{window.META=await (await fetch(`data/game/${PLACE}.json`,{cache:'no-cache'})).json();}
   catch(e){showErr('지형 자료가 아직 없습니다.<br><small>「내 땅 키우기 지형 받기」를 한 번 돌려 주세요</small>');return;}
   try{window.DEM_IMG=await loadImg(`data/game/${PLACE}_dem.png`);}catch(e){showErr('지형 자료를 열지 못했습니다.');return;}
