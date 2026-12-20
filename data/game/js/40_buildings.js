@@ -106,7 +106,7 @@ function mergeModel(m){m.updateMatrixWorld(true);const inv=new THREE.Matrix4().c
 // ════════════════════════════════════════════════════════════════
 const CHK=24,chunks=new Map(),chunkRoot=new THREE.Group();scene.add(chunkRoot);let chunkT=0,lodT=0;const smallObjs=[];
 const chunkKey=o=>Math.floor(o.i0/CHK)+','+Math.floor(o.j0/CHK);
-function markChunk(o){if(o)o.cc=null;const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;chunkT=0;}
+function markChunk(o){if(o)o.cc=null;const k=chunkKey(o);let c=chunks.get(k);if(!c){c={k,g:null,small:[]};chunks.set(k,c);}c.dirty=true;}
 function unchunk(o){if(o.chunked){o.chunked=false;o.g.visible=true;}markChunk(o);}
 // 0.7 : 구역 덩어리 창문 재질 (창문마다 lit 값 0/1 로 밤 불빛 켜고 끔)
 const winMC=winM.clone();winMC.onBeforeCompile=sh=>{sh.vertexShader='attribute float lit;\nvarying float vLit;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n  vLit=lit;');
@@ -144,7 +144,7 @@ function rebuildOne(c){c.dirty=false;
     for(const [mt,list] of textured){const geo=mergeGeos(list);list.forEach(q=>q.dispose());if(geo){const mesh=new THREE.Mesh(geo,mt);mesh.userData.cg=1;mesh.receiveShadow=true;mesh.castShadow=true;g.add(mesh);}}
     c.g=g;chunkRoot.add(g);}
 function rebuildChunks(){let did=0;const t0=performance.now();
-  for(const c of chunks.values()){if(!c.dirty)continue;if(did&&!LOADING&&c.g&&performance.now()-t0>4)continue;rebuildOne(c);did++;}   // 처음 만드는 구역·불러올 때는 한꺼번에, 놀면서 고칠 때는 4ms 넘으면 다음 장면으로
+  for(const c of chunks.values()){if(!c.dirty)continue;if(did&&!LOADING&&performance.now()-t0>4)break;rebuildOne(c);did++;}   // 처음 만드는 구역·불러올 때는 한꺼번에, 놀면서 고칠 때는 4ms 넘으면 다음 장면으로
   if(did){lodT=1;if(typeof lightTick==='function')lightTick(true);}}
 function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
   lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}

@@ -16,9 +16,10 @@ function rolesFor(k){const n=B[k].job,L=ROLES[k];if(!L)return Array(n).fill('직
   const items=[];rest.forEach((x,i)=>{for(let q=0;q<fl[i];q++)items.push([(q+.5)/fl[i],x[0]]);});items.sort((a,b)=>a[0]-b[0]);   // 반만 차도 골고루
   return [L[0][0],...items.map(x=>x[1])];}
 // 길 칸 번호 · 이웃 · 거리판(목적지에서 몇 칸) · 길 찾기
-let RI=new Map(),RC=[],NB=[];const FIELD=new Map(),PATH=new Map(),POLY=new Map();
+let RI=new Map(),RC=[],NB=[],ROAD_COMPONENT=new Int32Array(0);const FIELD=new Map(),PATH=new Map(),POLY=new Map();
 function indexRoads(){RI=new Map();RC=[];for(const k of roads.keys()){if(typeof ISL!=='undefined'&&ISL.has(k))continue;RI.set(k,RC.length);RC.push(k.split(',').map(Number));}
-  NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));FIELD.clear();PATH.clear();POLY.clear();PATHC.clear();CVP.clear();townDirty=true;}   // 0.9.3 : 길이 바뀌면 칸 번호도 바뀌므로 칸 길 기억도 지움 (예전 칸 번호로 건물을 뚫고 가던 것)
+  NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));ROAD_COMPONENT=new Int32Array(RC.length).fill(-1);const queue=new Int32Array(RC.length);let component=0;
+  for(let i=0;i<RC.length;i++){if(ROAD_COMPONENT[i]>=0)continue;let head=0,tail=0;queue[tail++]=i;ROAD_COMPONENT[i]=component;while(head<tail){for(const j of NB[queue[head++]])if(ROAD_COMPONENT[j]<0){ROAD_COMPONENT[j]=component;queue[tail++]=j;}}component++;}FIELD.clear();PATH.clear();POLY.clear();PATHC.clear();CVP.clear();townDirty=true;}   // 0.9.3 : 길이 바뀌면 칸 번호도 바뀌므로 칸 길 기억도 지움 (예전 칸 번호로 건물을 뚫고 가던 것)
 function fieldFor(c){let f=FIELD.get(c);if(f)return f;f=new Int32Array(RC.length).fill(-1);const q=new Int32Array(RC.length);let h=0,t=0;f[c]=0;q[t++]=c;
   while(h<t){const a=q[h++];for(const b of NB[a])if(f[b]<0){f[b]=f[a]+1;q[t++]=b;}}FIELD.set(c,f);return f;}
 const roadDist=(a,b)=>{if(a.door==null||b.door==null)return 1e9;const d=fieldFor(b.door)[a.door];return d<0?1e9:d*CS*1.1+2;};   // 0.7.1 : 길 따라 대략 거리 (빠름 · 실제 길은 지나갈 때 계산)
@@ -40,7 +41,7 @@ const d2=(a,b)=>(a.g.position.x-b.g.position.x)**2+(a.g.position.z-b.g.position.
 function doorOf(o){o.door=null;if(!o.road||B[o.k].deco)return;
   for(const[i,j]of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const n=RI.get(key(i,j));if(n===undefined||roads.get(key(i,j)).tn)continue;
     const x=cx(i),z=cz(j),dx=o.g.position.x-x,dz=o.g.position.z-z,l=Math.hypot(dx,dz)||1;o.door=n;o.doorPt=[x+dx/l*CS*.55,z+dz/l*CS*.55];return;}}
-const reach=(h,o)=>h.door!=null&&o.door!=null&&fieldFor(o.door)[h.door]>=0;
+const reach=(h,o)=>h.door!=null&&o.door!=null&&ROAD_COMPONENT[h.door]===ROAD_COMPONENT[o.door];
 // ════════════════════════════════════════════════════════════════
 //  0.9 길 다니는 규칙 : 길 가운데 선을 먼저 구하고 → 차는 오른쪽 차로 가운데 · 사람은 인도 가운데로 (서로 다른 길)
 //   · 가운데 선 : 길 칸을 따라가되 길 폭의 한가운데로 맞춤 (대로는 가운데 화단 선)
@@ -134,13 +135,14 @@ function buildTown(){townDirty=false;POLY.clear();planOf=-1;
   if(GATES.length)for(let n=homes.length-1;n>=0;n--){const h=homes[n];if(!GATES.some(G=>fieldFor(G.door)[h.door]>=0)){h.noGate=true;homes.splice(n,1);}}
   const CL={hosp:o=>o.k==='hospital',mart:o=>o.k==='mart'||o.k==='market'||o.k==='hmart',pool:o=>o.k==='pool',fun:o=>B[o.k].cat==='fun'||B[o.k].land,shop:o=>B[o.k].cat==='shop',admin:o=>o.k==='admin',daycare:o=>o.k==='daycare'||o.k==='kinder',elem:o=>o.k==='elem',middle:o=>o.k==='middle',high:o=>o.k==='high'};
   for(const c in CL){const f=CL[c];CL[c]=dest.filter(f);}   // 0.7.1 : 종류별 목록은 한 번만 · 집마다 가까운 6곳만 (길 바꿀 때 덜 멈춤)
-  for(const h of homes){const near=L=>{const S=L.map(o=>[d2(h,o),o]).sort((a,b)=>a[0]-b[0]),out=[];for(const[,o]of S){if(reach(h,o))out.push(o);if(out.length>=6)break;}return out;};
+  for(const h of homes){const near=L=>{const S=[];for(const o of L){if(!reach(h,o))continue;const d=d2(h,o);let i=S.length;while(i>0&&S[i-1][0]>d)i--;if(i<6){S.splice(i,0,[d,o]);if(S.length>6)S.pop();}}return S.map(x=>x[1]);};
     h.near={};for(const c in CL)h.near[c]=near(CL[c]);
     h.people=makePeople(h);for(const r of h.people){RES.push(r);RES_ID.set(r.id,r);}}
   // 일자리 : 길로 갈 수 있는 가장 가까운 빈자리
-  const order=RES.slice().sort((a,b)=>hashStr(a.id+'j')-hashStr(b.id+'j'));   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
+  const order=RES.map(r=>[hashStr(r.id+'j'),r]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
+  const jobCandidates=new Map();
   for(const r of order){
-    if(r.kind==='work'){let best=null,bd=1e18;for(const w of WORKS){if(w.staff.length>=B[w.k].job)continue;const d=d2(r.home,w);if(d<bd&&reach(r.home,w)){bd=d;best=w;}}
+    if(r.kind==='work'){let candidates=jobCandidates.get(r.home);if(!candidates){candidates=WORKS.filter(w=>reach(r.home,w)).map(w=>[d2(r.home,w),w]).sort((a,b)=>a[0]-b[0]);if(jobCandidates.size>=64)jobCandidates.delete(jobCandidates.keys().next().value);jobCandidates.set(r.home,candidates);}const entry=candidates.find(([,w])=>w.staff.length<B[w.k].job),best=entry?entry[1]:null;
       if(best){r.work=best;r.role=best.roles[best.staff.length];best.staff.push(r);}}
     if(r.kind==='baby'||r.kind==='elem'||r.kind==='middle'||r.kind==='high'){const s=r.home.near[r.kind==='baby'?'daycare':r.kind][0];if(s&&(r.kind!=='baby'||r.age>=1)){r.school=s;s.pupils++;}}}
   // 기분 : 집 만족도 ± 내 사정
