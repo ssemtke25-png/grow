@@ -63,7 +63,7 @@ let playCarM=null;
 //   차 : W/S 가속·브레이크 · A/D 핸들 · 마우스로 둘러봄 (마우스를 놓고 달리면 카메라가 천천히 차 뒤로 돌아옴)
 canvas.addEventListener('pointerdown',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=true;}},{capture:true});
 addEventListener('pointerup',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=false;}},{capture:true});
-canvas.addEventListener('wheel',e=>{if(!PLAY.on)return;e.preventDefault();e.stopImmediatePropagation();const off=camera.position.clone().sub(controls.target),f=e.deltaY>0?1.15:1/1.15,L=Math.max(2.2,Math.min(PLAY.car?40:30,off.length()*f));off.setLength(L);camera.position.copy(controls.target).add(off);},{capture:true,passive:false});
+canvas.addEventListener('wheel',e=>{if(!PLAY.on)return;e.preventDefault();e.stopImmediatePropagation();const off=camera.position.clone().sub(controls.target),f=e.deltaY>0?1.27:1/1.27,L=Math.max(2.2,Math.min(PLAY.car?40:30,off.length()*f));off.setLength(L);camera.position.copy(controls.target).add(off);},{capture:true,passive:false});
 function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='undefined'&&tour){tour=false;bTour.classList.remove('on');}watch=null;
   const box3=new THREE.Box3().setFromObject(hero),H=Math.max(.5,box3.max.y-box3.min.y)/hero.scale.y;PLAY.s0=hero.scale.x;
   PLAY.on=true;PLAY.car=p==='walk'?null:p;PLAY.h=hero.rotation.y;PLAY.v=0;PLAY.road='';PLAY.DYN.clear();PLAY.drag=0;

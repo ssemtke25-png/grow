@@ -70,7 +70,7 @@ save=DIAG.wrap("save",save);
     const mv=Math.min(1,Math.hypot(f,s));
     if(mv>.05){watch=null;if(!follow){follow=true;bFollow.classList.add('on');}
       const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x);
-      const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?36:19.5)*mv*dt;   // 0.7 : 기본 1.5배로 달림
+      const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?54:32)*mv*dt;   // 0.7 : 기본 1.5배로 달림
       const nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));
       const rc=roads.get(key(...cellOf(nx,nz)));
       const dk=dokdoH(nx,nz);if(dk===null){if(!hero.userData.wt||now-hero.userData.wt>2500){toast('바다예요 · 선착장으로 동도에 올라가요');hero.userData.wt=now;}}
@@ -88,14 +88,14 @@ save=DIAG.wrap("save",save);
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
-    hero.position.y=ny;}
+    hero.position.y=ny;if(window.growSpriteTick)growSpriteTick(dt,mv>.05);}
   {const tx=Math.round(controls.target.x/.5)*.5,tz=Math.round(controls.target.z/.5)*.5,ty=Math.round(controls.target.y/.5)*.5;sun.position.set(tx-90,ty+220,tz+150);sun.target.position.set(tx,ty,tz);}   // 그림자 떨림 막기 (칸에 맞춰 움직임)
   {const dd=camera.position.distanceTo(controls.target),nn=Math.max(.3,Math.min(4,dd*.025));if(Math.abs(nn-camera.near)>.05*camera.near){camera.near=nn;camera.updateProjectionMatrix();}}   // 멀리 볼수록 앞쪽 자르기 늘려 깜빡임 막기
   const cg=groundAt(camera.position.x,camera.position.z)+1.5;if(camera.position.y<cg)camera.position.y=cg;
   if(ghost)ghost.g.position.y=ghost.y0+1.1+Math.sin(now/300)*.3;
   for(const b of built)if(b.t<1)buildAnim(b,dt);   // 다 지어지면 구역 덩어리로
   for(let n=dying.length-1;n>=0;n--){const o=dying[n];o.dead+=dt*1.6;const t=Math.min(1,o.dead);o.g.scale.y=Math.max(.02,1-t);o.g.rotation.z=Math.sin(t*20)*.05*(1-t);o.g.position.y-=dt*.6;if(t>=1){scene.remove(o.g);dying.splice(n,1);}}
-  drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
+  if(PLAY.on&&window.growSpriteTick)growSpriteTick(dt,false);drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
   if(watch){const w=drawn.find(d=>d.r===watch);
     if(w){const dx=w.x-controls.target.x,dy=w.y+2-controls.target.y,dz=w.z-controls.target.z;controls.target.x+=dx;controls.target.y+=dy;controls.target.z+=dz;camera.position.x+=dx;camera.position.y+=dy;camera.position.z+=dz;}
     else{toast(`${watch.name} : ${nowText(watch)}`);watch=null;}}

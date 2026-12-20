@@ -25,7 +25,7 @@ function check(k,i0,j0,rot,skip){const hs=[];let bad='';
   const[w,d]=dims(k,rot),lo=hs.length?Math.min(...hs):0,hi=hs.length?Math.max(...hs):0;
   if(!bad&&(hi-lo)/(Math.max(w,d)*CS)>.32)bad='너무 비탈이에요';
   return{bad,lo,hi,x:(i0+w/2)*CS,z:(j0+d/2)*CS};}
-function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);varyModel(m,k,i0,j0);mergeModel(m);
+function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);varyModel(m,k,i0,j0);if(!m.userData.native222)mergeModel(m);
   if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M('#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시

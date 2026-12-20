@@ -109,7 +109,7 @@ function groundHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray
 function bldHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const hs=ray.intersectObjects(built.map(o=>o.g),true);return hs.length?hs[0].object.userData.bld||null:null;}
 let lastGround=null;
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost){rotGhost(e.deltaY>0?1:-1);return;}
-  const p=groundHit(e.clientX,e.clientY)||controls.target.clone(),f=e.deltaY>0?1.18:1/1.18,dist=camera.position.distanceTo(controls.target);
+  const p=groundHit(e.clientX,e.clientY)||controls.target.clone(),f=e.deltaY>0?1.32:1/1.32,dist=camera.position.distanceTo(controls.target);
   if((f<1&&dist<controls.minDistance+1)||(f>1&&dist>controls.maxDistance))return;
   camera.position.sub(p).multiplyScalar(f).add(p);controls.target.sub(p).multiplyScalar(f).add(p);
   if(follow&&hero&&p.distanceTo(hero.position)>20){follow=false;bFollow.classList.remove('on');}},{passive:false});
