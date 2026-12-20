@@ -195,9 +195,10 @@ const imgs=heroArt.map(row=>row.map(src=>{const im=new Image();im.src=src;return
 let gender=0;try{gender=+(localStorage.getItem('grow_sprite_gender')||0)===1?1:0;}catch(e){}
 const cv=document.createElement('canvas');cv.width=cv.height=512;const ctx=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;
 let sprite,paintKey="",phase=0,brake=0,was=false,large=false;
-const attach=()=>{if(!hero)return;if(sprite&&sprite.parent===hero)return;hero.traverse(o=>{if(o.isMesh)o.visible=false;});sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.center.set(.5,0);sprite.scale.set(6.8,6.8,1);hero.add(sprite);hero.scale.setScalar(large?2.3:1);};
+const attach=()=>{if(!hero)return;if(sprite&&sprite.parent===hero)return;hero.traverse(o=>{if(o.isMesh)o.visible=false;});sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));sprite.center.set(.5,0);sprite.scale.set(10.2,10.2,1);hero.add(sprite);hero.scale.setScalar(large?2.3:1);};
 const oldChoose=choose;choose=function(k){oldChoose(k);attach();};
 const control=document.createElement('button');control.id='bSpriteGender';control.textContent=gender?'여아':'남아';control.title='주인공 남녀 변경';control.onclick=()=>{gender=1-gender;control.textContent=gender?'여아':'남아';try{localStorage.setItem('grow_sprite_gender',gender)}catch(e){}};document.getElementById('bWho').after(control);
+document.getElementById('bWho').onclick=()=>{if(PLAY.on)return;const cards=document.getElementById('cards');cards.innerHTML='';for(let i=0;i<2;i++){const c=document.createElement('div');c.className='card';const im=document.createElement('img');im.src=heroArt[i][0];c.append(im);const b=document.createElement('b');b.textContent=i?'여아':'남아';c.append(b);c.onclick=()=>{gender=i;control.textContent=i?'여아':'남아';try{localStorage.setItem('grow_sprite_gender',i)}catch(e){}if(!hero)choose('juso');document.getElementById('pick').style.display='none';paintKey='';};cards.append(c);}document.getElementById('pick').style.display='flex';};
 const sizeBtn=document.createElement('button');sizeBtn.textContent='크게';sizeBtn.title='M · 주인공 크기 변경';function resizeHero(){if(!hero||PLAY.on)return;large=!large;hero.scale.setScalar(large?2.3:1);sizeBtn.textContent=large?'작게':'크게';}sizeBtn.onclick=resizeHero;control.after(sizeBtn);
 addEventListener('keydown',e=>{if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.code==='KeyM')resizeHero();if(e.code==='Space'&&hero&&!ghost&&!PLAY.on)hero.userData.jump=1;});
 window.growSpriteTick=function(dt,moving){
@@ -208,7 +209,7 @@ window.growSpriteTick=function(dt,moving){
  ctx.save();ctx.translate(256,501);if(side)ctx.scale((sn>=0?1:-1)*(gender?1:-1),1);if(brake>0)ctx.rotate((side?1:.35)*-.12*brake/.23);
  ctx.translate(0,moving?-Math.abs(Math.sin(phase))*9:0);
  if(moving){let cut=Math.round(im.height*.75),mid=Math.round(im.width*(side?.57:.5)),k=h/im.height;
- for(let j=0;j<2;j++){let sx=j?mid:0,sw=j?im.width-mid:mid;ctx.save();const stride=Math.sin(phase)*(j?1:-1);ctx.translate((sx+sw*.5)*k-w/2,cut*k-h);if(side){ctx.rotate(stride*.31);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,0,sw*k,(im.height-cut)*k);}else{const lift=Math.max(0,stride)*h*.055;ctx.scale(1,1+stride*.12);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,-lift,sw*k,(im.height-cut)*k);}ctx.restore();}
+ for(let j=0;j<2;j++){let sx=j?mid:0,sw=j?im.width-mid:mid;ctx.save();const stride=Math.sin(phase)*(j?1:-1);ctx.translate((sx+sw*.5)*k-w/2,cut*k-h);if(side){ctx.rotate(stride*.48);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,0,sw*k,(im.height-cut)*k);}else{const lift=Math.max(0,stride)*h*.055;ctx.scale(1,1+stride*.22);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,-lift,sw*k,(im.height-cut)*k);}ctx.restore();}
  ctx.drawImage(im,0,0,im.width,cut,-w/2,-h,w,cut*k);
  }else ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();tex.needsUpdate=true;
 };
