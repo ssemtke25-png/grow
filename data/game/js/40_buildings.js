@@ -126,10 +126,11 @@ function rebuildOne(c){c.dirty=false;
     if(c.g){chunkRoot.remove(c.g);c.g.traverse(m=>{if(m.userData.cg)m.geometry.dispose();});c.g=null;}
     if(c.small.length){const rm=new Set(c.small);for(let i=smallObjs.length-1;i>=0;i--)if(rm.has(smallObjs[i]))smallObjs.splice(i,1);}c.small=[];
     const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length)return;
-    const g=new THREE.Group();
+    const g=new THREE.Group(), textured=new Map();
     for(const o of L){o.g.visible=true;o.g.updateMatrixWorld(true);if(!o.cc)o.cc=bakeBld(o);const bulb=o.m.userData.bulb;
       o.g.traverse(m=>{if(!m.isMesh)return;const mt=m.material;
         const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;if(plain)return;
+        if(!Array.isArray(mt)&&mt.userData.growSurface){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);if(!textured.has(mt))textured.set(mt,[]);textured.get(mt).push(geo);return;}
         const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
         const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb};c.small.push(s);smallObjs.push(s);});
       o.g.visible=false;o.chunked=true;}
@@ -139,44 +140,10 @@ function rebuildOne(c){c.dirty=false;
         if(isW)o.winSeg={attr:la,start:at,boxes:o.cc.bx,rank:o.cc.rank,on:-1};at+=q.n;}   // 0.7 : 창문마다 불 켜고 끄기
       const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));if(la)out.setAttribute('lit',la);out.computeBoundingSphere();
       const mesh=new THREE.Mesh(out,isW?winMC:VCM);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
+    for(const [mt,list] of textured){const geo=mergeGeos(list);list.forEach(q=>q.dispose());if(geo){const mesh=new THREE.Mesh(geo,mt);mesh.userData.cg=1;mesh.receiveShadow=true;mesh.castShadow=true;g.add(mesh);}}
     c.g=g;chunkRoot.add(g);}
 function rebuildChunks(){let did=0;const t0=performance.now();
   for(const c of chunks.values()){if(!c.dirty)continue;if(did&&!LOADING&&c.g&&performance.now()-t0>4)continue;rebuildOne(c);did++;}   // 처음 만드는 구역·불러올 때는 한꺼번에, 놀면서 고칠 때는 4ms 넘으면 다음 장면으로
   if(did){lodT=1;if(typeof lightTick==='function')lightTick(true);}}
 function chunkTick(dt){let d=false;for(const c of chunks.values())if(c.dirty){d=true;break;}if(d){chunkT+=dt;if(chunkT>.25||LOADING)rebuildChunks();}
   lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}
-// ── 1.1.2+ 아파트·건물 기단 정리 패치 (40_buildings.js 끝부분에 추가) ──
-(function enhanceBuildingPodiums(){
-  const _makeBuilt = makeBuilt;
-  makeBuilt = function(k, i0, j0, rot){
-    const res = _makeBuilt(k, i0, j0, rot);
-    const b = B && B[k];
-    if (!b || b.deco) return res;
-
-    const isApt = /apt|tower|flat|condo|villa/i.test(k) || (b.pop && b.pop >= 30);
-    if (!isApt) return res;
-
-    const [w, d] = dims(k, rot);
-    const padH = 0.45;
-    const podium = new THREE.Mesh(
-      new THREE.BoxGeometry(w * CS * 0.94, padH, d * CS * 0.94),
-      M('#d8d0c1')
-    );
-    podium.position.set(0, padH * 0.5 - 0.15, 0);
-    podium.castShadow = podium.receiveShadow = true;
-    res.g.add(podium);
-
-    // 옥상 난간/화단 느낌의 얇은 크림 띠(실루엣 유지)
-    const box = new THREE.Box3().setFromObject(res.m);
-    if (isFinite(box.max.y) && box.max.y > 5) {
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(w * CS * 0.72, 0.22, d * CS * 0.72),
-        M('#ece6da')
-      );
-      cap.position.set(0, box.max.y + 0.08, 0);
-      res.g.add(cap);
-    }
-    return res;
-  };
-})();
-
