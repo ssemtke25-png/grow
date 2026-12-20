@@ -100,7 +100,9 @@ for(const [key,spec] of Object.entries(specs)){batches[key]=[0,1,2].map(level=>{
  const g=model(spec,level===2,level===0),stride=new T.InstancedBufferAttribute(new Float32Array(MAXW),1);g.setAttribute('stride',stride);
  const m=new T.InstancedMesh(g,material,MAXW);m.count=0;m.frustumCulled=false;m.castShadow=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);stride.setUsage(T.DynamicDrawUsage);scene.add(m);return {m,stride,n:0};
  });}
-function kindOf(r){
+const kindCache=new WeakMap();
+function kindOf(r){let k=kindCache.get(r);if(!k){k=classifyKind(r);kindCache.set(r,k);}return k;}
+function classifyKind(r){
  const id=hashStr(r.id),female=!!(id&1);
  if(r.age<18)return female?'girl':'boy';
  if(r.age>=65)return female?'grandma':'grandpa';

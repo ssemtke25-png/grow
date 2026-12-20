@@ -74,6 +74,12 @@ function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.de
   if(!hit){const pl=o.m.worldToLocal(pt.clone());cyl(g,.035,.045,1.1,'#8a96a6',pl.x,pl.y-.55,pl.z,6);}
   pm.position.copy(o.m.worldToLocal(pt));pm.rotation.y=angle+o.rot*Math.PI/2;
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
+// Runtime address/plate work is coalesced and sliced; initial city load stays synchronous.
+const platePending=new Set();
+function plateTick(){
+  const limit=performance.now()+(QUAL==='low'?1.5:4);
+  for(const o of platePending){platePending.delete(o);if(occ.get(key(o.i0,o.j0))===o)setPlate(o);if(performance.now()>=limit)break;}
+}
 let perfBatch=false,perfPending=false;
 function refreshAll(){if(LOADING)return;if(perfBatch){perfPending=true;return;}perfPending=false;   // 불러오는 동안은 건물마다 다시 세지 않고 끝나고 한 번만
   POP=0;JOB=0;let hs=0,hw=0;const svc=built.filter(o=>B[o.k].svc&&touchesRoad(ringCells(o.k,o.i0,o.j0,o.rot)));
@@ -85,7 +91,7 @@ function refreshAll(){if(LOADING)return;if(perfBatch){perfPending=true;return;}p
     if(b.pop){POP+=b.pop;let h=50;const got=new Set();
       for(const s of svc){const kd=SVC_KIND[s.k];if(got.has(kd))continue;if(Math.hypot(s.g.position.x-o.g.position.x,s.g.position.z-o.g.position.z)<=B[s.k].svc*CS){got.add(kd);h+=({쉼터:8,돌봄:5,문화:5,복지:5,교통:4})[kd]||9;}}
       o.hap=Math.min(100,h);o.got=[...got];hs+=o.hap*b.pop;hw+=b.pop;}}
-  for(const o of built)setPlate(o);
+  if(window.__ready){for(const o of built)platePending.add(o);}else{for(const o of built)setPlate(o);}
   noiseHit();hs=0;hw=0;for(const o of built){const b=B[o.k];if(b.pop&&o.road&&o.hap!=null){applyTier(o);hs+=o.hap*b.pop;hw+=b.pop;}}   // 0.7 : 공장 소음 · 좋아지는 집
   HAP=hw?Math.round(hs/hw):null;
   buildZones();updateLevel();
