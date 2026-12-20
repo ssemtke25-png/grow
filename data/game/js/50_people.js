@@ -207,9 +207,9 @@ let dayTask=null;
 function* daySteps(d,people){const date=GD(d),dow=date.dow,we=dow===0||dow===6,wet=dayRain(d),fest=dow===6?festivalSpot():null,summer=[6,7,8].includes(date.m)&&!wet,outCounts={},results=[];
   for(const r of people){const R=rng(hashStr(r.id)^Math.imul(d+1,2654435761)),h=r.home,nr=h.near,T=[];let at=h,end=0;
     const one=a=>a&&a.length?a[Math.floor(R()*Math.min(3,a.length))]:null;
-    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const L=roadDist(at,to);if(L>=1e9)return;const car=r.car&&L>14&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||(L/r.sp>12?R()<(wet?.9:.6):R()<(wet?.5:.15)));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
+    const go=(t,to,why,stay=0)=>{if(!to||to===at)return;t=Math.max(t,end+stay);if(t>22.5*60)return;const L=roadDist(at,to);if(L>=1e9)return;const car=r.car&&L>24&&(why==='출근'||why==='퇴근'||to.k==='gate'||at.k==='gate'||(L/r.sp>12?R()<(wet?.9:.6):R()<(wet?.5:.15)));   // 출퇴근 · 다른 도시 · 나들이도 차로 (비 오면 더)   // 차로 출퇴근 (가까우면 걸어감)
       const far=to.k==='gate'||at.k==='gate',wm=L/r.sp;let bus=false;
-      if(!car&&!far&&wm>25){if(OUTW.has(why))return;bus=true;}   // 1.0.6 : 걸어서 25분 넘게 먼 곳 : 나들이는 안 가고 · 출퇴근·등하교·축제는 버스 (화면엔 안 그림)
+      if(!car&&!far&&wm>38){if(OUTW.has(why))return;bus=true;}   // 1.0.6 : 걸어서 25분 넘게 먼 곳 : 나들이는 안 가고 · 출퇴근·등하교·축제는 버스 (화면엔 안 그림)
       const dur=bus?Math.min(60,8+L/2.5):Math.min(far?200:75,Math.max(3,L/(car?3:r.sp)));if(t+dur>1439)return;T.push({t,dur,a:at,to,why,car,bus,get p(){return this._p||(this._p=polyFor(this.a,this.to));}});end=t+dur;at=to;};
     const away=(t,why,stay)=>{if(!r.car)return false;const G=gateFor(h);if(!G)return false;const n0=T.length;go(t,G,why);if(T.length>n0){outCounts[why]=(outCounts[why]||0)+1;go(0,h,'집으로',stay);return true;}return false;};   // 0.7 : 마을에 없는 시설 → 다른 도시로
     if(r.age>=55&&R()<.08&&!we){if(nr.hosp&&nr.hosp.length)go(9*60+R()*120,nr.hosp[0],'병원 가기');else away(9*60+R()*120,'병원 가러 다른 도시로',150);go(0,h,'집으로',60);}
@@ -223,8 +223,8 @@ function* daySteps(d,people){const date=GD(d),dow=date.dow,we=dow===0||dow===6,w
       if(R()<.4&&nr.fun.length){go(o2,one(nr.fun),'놀러');go(0,h,'집으로',50+R()*60);}else go(o2,h,'하교');}
     else if(!we&&r.kind==='baby'&&r.school){go(8*60+30+R()*50,r.school,'어린이집 가기');go(16*60+R()*80,h,'집으로');}
     else if(r.age>=3){if(r.kind==='work'&&!r.work&&!we&&nr.admin.length&&R()<.4){go(9*60+30+R()*60,nr.admin[0],'일자리 알아보기');go(0,h,'집으로',40+R()*40);}
-      if(R()<(we?.5:.7))out(10*60+R()*120,we?'나들이':'산책');if(R()<(we?.35:.5))out(15*60+R()*100,'산책');}   // 1.0.6 : 주말 나들이 조금 줄임
-    if(r.age>=20&&R()<.12){go(20*60+R()*80,one(nr.shop),'잠깐 들르기');go(0,h,'집으로',15+R()*25);}
+      if(R()<(we?.78:.85))out(10*60+R()*120,we?'나들이':'산책');if(R()<(we?.65:.72))out(15*60+R()*100,'산책');}   // 1.0.6 : 주말 나들이 조금 줄임
+    if(r.age>=20&&R()<.28){go(20*60+R()*80,one(nr.shop),'잠깐 들르기');go(0,h,'집으로',15+R()*25);}
     results.push(T);yield;}
   return {results,outCounts};}
 function townRemovedDuringPlan(){const current=new Set(built);for(const o of dayTask.buildings)if(!current.has(o))return true;return false;}
@@ -273,7 +273,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
   const sr=sel&&sel.res;let on=0,nd=0,nc=0;drawn.length=0;drawnCars.length=0;mark.visible=false;const wet=WEATHER.rain;
   const SW=[];for(const r of RES){const s=stateOf(r,md);if(!s.T){if(s.place&&s.place.k==='pool')SW.push(r);continue;}
     if(s.T.car){if(nc<CMAX&&(r.vis||nc<CMAX/2))nc=carDraw(s.T,s.f,r.cc,{r},nc,dG);continue;}   // 차로 가는 중
-    if(s.T.bus)continue;on++;if(r!==sr){if(nd>=({low:100,mid:220,high:400,ultra:600}[QUAL]||100)&&r!==watch)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
+    if(s.T.bus)continue;on++;if(nd>=MAXW-1)continue;if(r!==sr){if(nd>=({low:120,mid:260,high:440,ultra:620}[QUAL]||100)&&r!==watch)continue;const A=(s.T.a||r.home).doorPt,Z=s.T.to.doorPt;if(!A||!Z)continue;const ax=A[0]+(Z[0]-A[0])*s.f-VC.x,az=A[1]+(Z[1]-A[1])*s.f-VC.z;if(ax*ax+az*az>VR2)continue;}   // 0.8 : 카메라 둘레 사람부터 그림
     if(!pathReady(s.T)||!s.T.p)continue;const p=s.T.p,dist=s.f*p.len;let n=1;while(n<p.cum.length-1&&p.cum[n]<dist)n++;
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
@@ -296,7 +296,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;PBU
   wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;cBody.count=cTop.count=nc;cBody.instanceMatrix.needsUpdate=cTop.instanceMatrix.needsUpdate=true;if(cBody.instanceColor)cBody.instanceColor.needsUpdate=true;
   if(nc!==carN){carN=nc;const e=document.getElementById('sCar');if(e)e.textContent=nc?`🚗 ${nc}대`:'';}
   for(const m of[wLeg,wBody,wHead,wHair]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
-  if(on!==walkN){walkN=on;document.getElementById('sWalk').textContent=on.toLocaleString();}}
+  window.growResidentCounts={population:RES.length,walking:on,rendered:nd};if(on!==walkN){walkN=on;document.getElementById('sWalk').textContent=on.toLocaleString();}}
 // 0.7 : 차 한 대 그리기 (주민 차 · 일하는 차 공통) · 문 앞 점 빼고 · 신호 앞에서 섬 · 늦어진 만큼 따라잡기
 const drawnCars=[];
 let PBUD=0;const pathReady=T=>{if(T._p!==undefined||!('a' in T||'from' in T))return true;if(performance.now()>PBUD)return false;T.p;return true;};   // 0.7.3 : 한 프레임에 길 계산은 4ms 까지만 · 나머지는 다음 프레임에

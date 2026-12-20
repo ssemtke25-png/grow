@@ -328,3 +328,15 @@ body.playing #growNav,body.playing #growBottom,body.playing #bar,body.playing #s
 @keyframes bootMove{from{transform:translateX(-100%)}to{transform:translateX(220%)}}
 body.booting>:not(#bootScreen){opacity:0!important;pointer-events:none!important}
 body.booting{background:#202429}
+
+/* 2.6.1 muted civic palette; preserve existing layout */
+:root{--grow-cream:#f8f5ee;--grow-line:#e8e3d9;--grow-ink:#404b53;--grow-shadow:0 3px 12px #29343f18}
+#top{background:#f8f5ee!important;border-color:#e8e3d9!important}
+#top .stat,#top #clock{background:transparent!important;border-color:transparent!important;border-radius:8px!important}
+#top .stat b,#top #clock b,#top .stat,#top #clock,#top button{color:var(--grow-ink)!important;text-shadow:none!important}
+#growNav button{background:var(--grow-cream)!important;border-color:var(--grow-line)!important;color:var(--grow-ink)!important;box-shadow:var(--grow-shadow)!important}
+#growNav button svg{padding:5px;box-sizing:content-box;border-radius:10px;width:25px;height:25px}
+#growNav [data-group=build] svg{background:#f0e4d6;color:#a47b58}#growNav [data-group=road] svg{background:#e1eaf1;color:#668ba8}#growNav [data-group=fac] svg{background:#e2ebe1;color:#628c73}#growNav [data-group=admin] svg{background:#f2ead8;color:#af9159}#growNav [data-group=city] svg{background:#eae5ef;color:#8b83a4}
+#growNav button.on,#bar button.on{background:#dce9de!important;border-color:#789d87!important}#bar button,#strip .cd,#growExtras button{background:var(--grow-cream)!important;border-color:var(--grow-line)!important;color:var(--grow-ink)!important}#strip .cd b,#growBottom b,#growBottom>span,#tools button{color:var(--grow-ink)!important}
+body.grow-night{--grow-cream:#29343f;--grow-line:#43515e;--grow-ink:#e2e6e9;--grow-shadow:0 3px 12px #10182044}
+body.grow-night #top{background:#29343f!important;border-color:#43515e!important}body.grow-night #growNav button.on,body.grow-night #bar button.on{background:#435a50!important}body.grow-night #info h3{background:#36434f!important}body.grow-night #info h3 #iT,body.grow-night #info h3 button,body.grow-night #info,body.grow-night #strip .cd small,body.grow-night #news{color:#e2e6e9!important}

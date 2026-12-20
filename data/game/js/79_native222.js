@@ -247,7 +247,7 @@ window.growSpriteTick=function(dt,requested){
  if(lastHero!==hero){lastHero=hero;lastX=P.x;lastZ=P.z;active=false;brakeT=0;eased=0;animT=0;paintKey='';}
  const dx=P.x-lastX,dz=P.z-lastZ;lastX=P.x;lastZ=P.z;
  const moved=Math.hypot(dx,dz),moving=!!(requested||PLAY.on)&&moved>Math.max(.006,dt*.10)&&moved<Math.max(8,dt*80)&&!(PLAY.on&&PLAY.car);
- if(active&&!moving)brakeT=.23;active=moving;if(moving){brakeT=0;animT+=dt*2.8;}else brakeT=Math.max(0,brakeT-dt);
+ if(active&&!moving)brakeT=.32;active=moving;if(moving){brakeT=0;animT+=dt*2.8;}else brakeT=Math.max(0,brakeT-dt);
  eased=THREE.MathUtils.lerp(eased,moving?1:0,Math.min(1,dt*13));
  const a=Math.atan2(camera.position.x-P.x,camera.position.z-P.z),rel=hero.rotation.y-a,sn=Math.sin(rel),cs=Math.cos(rel),side=Math.abs(sn)>.66;
  const jumping=!!hero.userData.jump&&!PLAY.on,run=moving||brakeT>0||eased>.10,view=side?(run?3:1):(cs>0?0:2);
@@ -257,7 +257,7 @@ window.growSpriteTick=function(dt,requested){
  hero.userData.growPose={view:side?(sn>0?'left':'right'):(cs>0?'front':'back'),moving,frame,stride,brake:brakeT,jumping};
  if(pk===paintKey)return;paintKey=pk;ctx.clearRect(0,0,512,512);
  const h=466,w=h*im.width/im.height,k=h/im.height;ctx.save();ctx.translate(256,498);if(side)ctx.scale((sn>=0?1:-1)*(gender?1:-1),1);
- if(brakeT>0)ctx.rotate((side?1:.25)*-.19*brakeT/.23);const bob=run?Math.abs(Math.sin(q))*6:0;ctx.translate(0,-bob);
+ if(brakeT>0)ctx.rotate((side?1:.25)*-.19*brakeT/.32);const bob=run?Math.abs(Math.sin(q))*6:0;ctx.translate(0,-bob);if(jumping){const j=Math.sin(Math.PI*Math.max(0,Math.min(1,hero.userData.jump)));ctx.scale(1-.05*j,1+.07*j);}
  ctx.scale(k,k);ctx.translate(-im.width/2,-im.height);
  if(view===3&&run){
   const D=poseData[gender].run;

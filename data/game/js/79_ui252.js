@@ -6,8 +6,9 @@ const el=id=>document.getElementById(id), make=(tag,props={})=>Object.assign(doc
 const groups={build:['zone','home','shop','work'],road:['road'],fac:['trans','pub','edu','fun','farm','water','deco','land']};
 const nav=make('div',{id:'growNav'});document.body.append(nav);
 const navData=[['build','dig','건설'],['road','road','도로'],['fac','fun','시설물'],['admin','pub','행정'],['city','town','도시정보']];
+const paths261={build:'<path d="M3 21V8l9-5 9 5v13M8 21v-5h8v5M8 10h2m4 0h2"/>',road:'<path d="M6 21 9 3m9 18L15 3M12 5v3m0 4v3m0 4v2"/>',fac:'<path d="M12 3 5 13h4l-5 6h16l-5-6h4L12 3Zm0 16v3"/>',admin:'<path d="m3 8 9-5 9 5H3Zm2 3v7m7-7v7m7-7v7M3 21h18"/>',city:'<path d="M4 20V4m0 16h17M8 16v-4m5 4V7m5 9V3"/>'};
 let navActive=null;
-for(const [k,ic,label] of navData){const b=make('button',{type:'button',title:label,innerHTML:skIcon(ic)+'<span>'+label+'</span>'});b.dataset.group=k;b.onclick=()=>chooseGroup(k);nav.append(b);}
+for(const [k,ic,label] of navData){const b=make('button',{type:'button',title:label,innerHTML:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths261[k]+'</svg><span>'+label+'</span>'});b.dataset.group=k;b.onclick=()=>chooseGroup(k);nav.append(b);}
 for(const b of bar.querySelectorAll('button')){const label=make('span',{textContent:b.dataset.n||b.title||b.dataset.c});b.append(label);}
 // Tutorial points to the new visible parent category, rather than the hidden original bar.
 const syncHints=()=>{const cat=bar.querySelector('button.hint')?.dataset.c;for(const b of nav.children)b.classList.toggle('hint',!!cat&&!!groups[b.dataset.group]?.includes(cat));};new MutationObserver(syncHints).observe(bar,{subtree:true,attributes:true,attributeFilter:['class']});syncHints();
