@@ -136,6 +136,21 @@ function prepareNear(CL){
 function nearestSix(h,c,change,cache){const prev=cache[c],reuse=change.prefix&&prev&&prev.list===change.old&&prev.door===h.door;
   const S=reuse?prev.best.slice():[],L=change.list;for(let n=reuse?change.old.length:0;n<L.length;n++){const o=L[n];if(!reach(h,o))continue;const d=d2(h,o);let i=S.length;while(i>0&&S[i-1][0]>d)i--;if(i<6){S.splice(i,0,[d,o]);if(S.length>6)S.pop();}}
   cache[c]={list:L,door:h.door,best:S};return S.map(x=>x[1]);}
+// 1.2.7: retain immutable distance ordering across residential-only changes.
+let jobRoad=null,jobWorks=[],jobDoors=[],jobOrderCache=new WeakMap(),jobPairs=0;
+function prepareJobOrder(works){
+  if(jobRoad!==RI||jobWorks.length!==works.length||works.some((w,i)=>w!==jobWorks[i]||w.door!==jobDoors[i])){
+    jobRoad=RI;jobWorks=works.slice();jobDoors=works.map(w=>w.door);jobOrderCache=new WeakMap();jobPairs=0;
+  }
+  // Reset bounded cache before a new rebuild, never during assignment.
+  if(jobPairs>=250000){jobOrderCache=new WeakMap();jobPairs=0;}
+}
+function orderedJobs(home,works){
+  const old=jobOrderCache.get(home);if(old&&old.door===home.door)return old.list;
+  const list=works.map(w=>[d2(home,w),w]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  if(jobPairs+list.length<=250000){jobOrderCache.set(home,{door:home.door,list});jobPairs+=list.length;}
+  return list;
+}
 function buildTown(){dayTask=null;townDirty=false;POLY.clear();planOf=-1;
   for(const o of built)doorOf(o);
   if(typeof buildZones==='function')buildZones();   // 0.9 : 문 위치가 정해진 뒤 어린이 보호구역
@@ -154,18 +169,18 @@ function buildTown(){dayTask=null;townDirty=false;POLY.clear();planOf=-1;
   const order=RES.map(r=>[hashStr(r.id+'j'),r]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);   // 순서 섞기 → 한 집 식구가 다 같은 가게로 몰리지 않게
   // 1.2.5: keep one ordered candidate list per home for this rebuild.
   // Vacancies only decrease during assignment, so a cursor never skips a future vacancy.
-  const jobCandidates=new Map(),jobsByComponent=new Map();
+  prepareJobOrder(WORKS);const jobCandidates=new Map(),jobsByComponent=new Map();
   for(const w of WORKS){const c=ROAD_COMPONENT[w.door];let list=jobsByComponent.get(c);if(!list)jobsByComponent.set(c,list=[]);list.push(w);}
   for(const r of order){
-    if(r.kind==='work'){let candidates=jobCandidates.get(r.home);if(!candidates){const list=(jobsByComponent.get(ROAD_COMPONENT[r.home.door])||[]).filter(w=>w.staff.length<B[w.k].job).map(w=>[d2(r.home,w),w]).sort((a,b)=>a[0]-b[0]);candidates={list,i:0};jobCandidates.set(r.home,candidates);}const list=candidates.list;while(candidates.i<list.length&&list[candidates.i][1].staff.length>=B[list[candidates.i][1].k].job)candidates.i++;const best=candidates.i<list.length?list[candidates.i][1]:null;
+    if(r.kind==='work'){let candidates=jobCandidates.get(r.home);if(!candidates){const list=orderedJobs(r.home,jobsByComponent.get(ROAD_COMPONENT[r.home.door])||[]);candidates={list,i:0};jobCandidates.set(r.home,candidates);}const list=candidates.list;while(candidates.i<list.length&&list[candidates.i].staff.length>=B[list[candidates.i].k].job)candidates.i++;const best=candidates.i<list.length?list[candidates.i]:null;
       if(best){r.work=best;r.role=best.roles[best.staff.length];best.staff.push(r);}}
     if(r.kind==='baby'||r.kind==='elem'||r.kind==='middle'||r.kind==='high'){const s=r.home.near[r.kind==='baby'?'daycare':r.kind][0];if(s&&(r.kind!=='baby'||r.age>=1)){r.school=s;s.pupils++;}}}
   jobCandidates.clear();
   // 기분 : 집 만족도 ± 내 사정
   let vac=0,seek=0;for(const w of WORKS)vac+=B[w.k].job-w.staff.length;
   const vf=Math.min(1,320/Math.max(1,RES.length));const wf=Math.min(1,WSHOW/Math.max(1,RES.length));   // 1.0.6 : 사람이 많으면 화면엔 일부만 걸어 다님 (숫자는 그대로)
-  for(const r of RES){let m=r.home.hap||50;const why=[],g=r.home.got||[];
-    if(r.kind==='work'){if(r.work){m+=5;why.push('일이 있어 든든해요');if(roadDist(r.home,r.work)>120){m-=6;why.push('일터가 좀 멀어요');}}else{seek++;m-=12;why.push('일자리를 찾고 있어요');}}
+  for(const r of RES){let m=r.home.hap||50;const why=[],g=r.home.got||[],farWork=r.work&&roadDist(r.home,r.work)>120;
+    if(r.kind==='work'){if(r.work){m+=5;why.push('일이 있어 든든해요');if(farWork){m-=6;why.push('일터가 좀 멀어요');}}else{seek++;m-=12;why.push('일자리를 찾고 있어요');}}
     if(r.kind==='elem'||r.kind==='middle'||r.kind==='high'){if(r.school)why.push('학교에 걸어서 다녀요');else{m-=8;why.push('다닐 학교가 없어요');}}
     if(r.kind==='baby'&&!r.school&&r.age>=1)why.push('가까운 어린이집이 있으면 좋겠어요');
     why.push(g.includes('쉼터')?'공원이 가까워 좋아요':'근처에 공원이 있으면 좋겠어요');
@@ -174,7 +189,7 @@ function buildTown(){dayTask=null;townDirty=false;POLY.clear();planOf=-1;
     const W=[],add=t=>{if(!W.includes(t))W.push(t);};
     if(r.kind==='work'&&!r.work)add('💼 일자리');if((r.kind==='elem'||r.kind==='middle'||r.kind==='high')&&!r.school)add({elem:'🏫 초등학교',middle:'🎒 중학교',high:'🎓 고등학교'}[r.kind]);
     if(r.kind==='baby'&&!r.school&&r.age>=1)add('🧸 어린이집');if(r.kind==='old'&&!g.includes('보건'))add('🏥 보건소');
-    if(r.work){if(roadDist(r.home,r.work)>120)add('🚶 가까운 일터');}
+    if(r.work){if(farWork)add('🚶 가까운 일터');}
     for(const[kd,t]of[['쉼터','🌳 공원'],['보건','🏥 보건소'],['치안','🚓 경찰서'],['소방','🚒 소방서'],['행정','🏛 행정복지센터'],['교통','🚏 버스정류장'],['문화','🎭 도서관·공연장'],['복지','🤝 사회복지관']])if(!g.includes(kd))add(t);
     const sh=r.home.near.shop[0];if(!sh||d2(r.home,sh)>(25*CS)**2)add('🏪 가까운 가게');
     r.wants=W;
