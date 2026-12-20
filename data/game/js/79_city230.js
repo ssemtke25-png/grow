@@ -1,8 +1,9 @@
 // Spatial traffic guard: stable previous positions plus current reservations. No global pairwise scan.
 const GT={prev:new Map(),grid:new Map(),frame:0,blocked:0,invalid:0,accepted:0};
-const gtKey=(x,z)=>Math.floor(x/2.5)+','+Math.floor(z/2.5);
+const GT_CELL=5;
+const gtKey=(x,z)=>Math.floor(x/GT_CELL)+','+Math.floor(z/GT_CELL);
 function gtInsert(o){const k=gtKey(o.x,o.z);let L=GT.grid.get(k);if(!L)GT.grid.set(k,L=[]);L.push(o);}
-function gtFree(q,id,rad=1.05){const ix=Math.floor(q.x/2.5),iz=Math.floor(q.z/2.5);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=GT.grid.get((ix+a)+','+(iz+b));if(!L)continue;for(const o of L)if(o.id!==id&&o.live&&Math.hypot(q.x-o.x,q.z-o.z)<rad+o.rad+.22)return false;}return true;}
+function gtFree(q,id,rad=1.05){const ix=Math.floor(q.x/GT_CELL),iz=Math.floor(q.z/GT_CELL);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=GT.grid.get((ix+a)+','+(iz+b));if(!L)continue;for(const o of L)if(o.id!==id&&o.live&&Math.hypot(q.x-o.x,q.z-o.z)<rad+o.rad+.22)return false;}return true;}
 // The original route generator remains in charge of the right-hand lane. Reject positions outside the actual carriageway.
 function gtLane(q){const r=roads.get(key(...cellOf(q.x,q.z)));if(!r||ISL.has(key(...cellOf(q.x,q.z))))return false;if(r.tn)return true;
  const R=RR[r.id];if(!R)return false;
@@ -13,23 +14,33 @@ function gtLane(q){const r=roads.get(key(...cellOf(q.x,q.z)));if(!r||ISL.has(key
  return join&&onRoad(q.x+.34,q.z)&&onRoad(q.x-.34,q.z)&&onRoad(q.x,q.z+.34)&&onRoad(q.x,q.z-.34);
 }
 function gtClaim(q,id,rad=1.05){const old=GT.prev.get(id);if(old)old.live=false;const o={id,x:q.x,z:q.z,rad,live:true,frame:GT.frame,q};GT.prev.set(id,o);gtInsert(o);return q;}
-function growTrafficPose(T,v,dd,dG){
+function growVehicleSize(q,K){
+ const r=roads.get(key(...cellOf(q.x,q.z))),R=r&&RR[r.id],w=R?.w||1;
+ if(!K)return {x:.86,y:.86,z:.86,rad:1.05};
+ if(!K.toyBounds){const a=K.a.geometry,b=K.b.geometry;a.computeBoundingBox();b.computeBoundingBox();K.toyBounds=a.boundingBox.clone().union(b.boundingBox).getSize(new THREE.Vector3());}
+ const b=K.toyBounds;
+ // Lane width is determined by the original network. Keep a small margin next to curbs.
+ const lane=Math.max(.46,(w*CS/2-SIDEW)*(w>=4?.56:1)-.12);
+ const x=Math.min(1.32,lane/Math.max(.01,b.x)),z=Math.min(w>=4?1.30:w>=2?1.13:.94,3.75/Math.max(.01,b.z));
+ return {x,y:1.18,z,rad:Math.max(1.05,Math.hypot(b.x*x,b.z*z)/2)};
+}
+function growTrafficPose(T,v,dd,dG,K){
  let prev=GT.prev.get(T),q=polyAt(v,dd,0);
  if(prev){const dist=Math.hypot(q.x-prev.x,q.z-prev.z);if(dist>Math.max(.4,dG*8)){const last=T.growDist??dd;dd=Math.min(dd,last+Math.max(.20,dG*8));q=polyAt(v,dd,0);}}
- const blocked=(dG>0&&carStop(q))||!gtFree(q,T)||!gtLane(q);
+ const size=growVehicleSize(q,K);q.toySize=size;const blocked=(dG>0&&carStop(q))||!gtFree(q,T,size.rad)||!gtLane(q);
  if(blocked){if(!gtLane(q))GT.invalid++;else GT.blocked++;
   if(dG>0)T.dl=(T.dl||0)+dG;
   if(prev&&gtLane(prev.q)){prev.frame=GT.frame;return prev.q;}return null;
  }
  if(dG>0&&inZone(q.x,q.z))T.dl+=dG*.45;
- T.growDist=dd;GT.accepted++;return gtClaim(q,T);
+ T.growDist=dd;GT.accepted++;return gtClaim(q,T,size.rad);
 }
-const gtDraw=drawWalkers;drawWalkers=function(now){GT.frame++;GT.grid.clear();for(const [id,o] of GT.prev){if(GT.frame-o.frame>2)GT.prev.delete(id);else gtInsert(o);}for(const p of drawn){if(p.r&&gtLane({x:p.x,z:p.z}))gtInsert({id:p.r,x:p.x,z:p.z,rad:.35,live:true,ped:true});}gtDraw(now);};
+const gtDraw=drawWalkers;drawWalkers=function(now){GT.frame++;GT.grid.clear();for(const [id,o] of GT.prev){if(GT.frame-o.frame>2)GT.prev.delete(id);else gtInsert(o);}for(const p of drawn){if(p.r&&gtLane({x:p.x,z:p.z}))gtInsert({id:p.r,x:p.x,z:p.z,rad:.40,live:true,ped:true});}gtDraw(now);};
 const gtBus=driveBuses;driveBuses=function(){gtBus();for(const b of BUSES){if(!b.m.visible)continue;const q={x:b.m.position.x,z:b.m.position.z,dx:Math.sin(b.m.rotation.y),dz:Math.cos(b.m.rotation.y)};const prev=GT.prev.get(b);if(gtLane(q)&&gtFree(q,b,1.55)){gtClaim(q,b,1.55);}else if(prev&&gtLane(prev.q)){b.m.position.set(prev.x,surfY(prev.x,prev.z),prev.z);b.m.rotation.y=Math.atan2(prev.q.dx,prev.q.dz);prev.frame=GT.frame;}else b.m.visible=false;}};
 const gtMover=moverTick;moverTick=function(){gtMover();for(const a of MOVERS){const q={x:a.m.position.x,z:a.m.position.z,dx:Math.sin(a.m.rotation.y),dz:Math.cos(a.m.rotation.y)};const prev=GT.prev.get(a);if(gtLane(q)&&gtFree(q,a,1.35)){a.m.visible=true;gtClaim(q,a,1.35);}else if(prev){a.m.position.set(prev.x,surfY(prev.x,prev.z),prev.z);prev.frame=GT.frame;}else a.m.visible=false;}};
 window.growTrafficStats=()=>({accepted:GT.accepted,blocked:GT.blocked,invalid:GT.invalid});
 
 function growWalkSafe(x,z,r){const q={x,z},k=key(...cellOf(x,z)),road=roads.get(k);if(!road||!gtLane(q))return true;
  if(!road.cw&&!SIGCELL.has(k)&&!MIDCW.some(s=>Math.hypot(s.x-x,s.z-z)<2.5))return false;
- const ix=Math.floor(x/2.5),iz=Math.floor(z/2.5);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=GT.grid.get((ix+a)+','+(iz+b))||[];for(const o of L)if(o.live&&!o.ped&&Math.hypot(x-o.x,z-o.z)<o.rad+.45)return false;}gtInsert({id:r,x,z,rad:.35,live:true,ped:true});return true;
+ const ix=Math.floor(x/GT_CELL),iz=Math.floor(z/GT_CELL);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const L=GT.grid.get((ix+a)+','+(iz+b))||[];for(const o of L)if(o.live&&!o.ped&&Math.hypot(x-o.x,z-o.z)<o.rad+.50)return false;}gtInsert({id:r,x,z,rad:.40,live:true,ped:true});return true;
 }

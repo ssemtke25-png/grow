@@ -304,11 +304,11 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
       y=surfY(x,z),sw=Math.sin(dist*5)*.6;if(!growWalkSafe(x,z,r))continue;
-    _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.set(r.sc,r.sc*1.12,r.sc));
+    _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.set(r.sc*1.18,r.sc*1.52,r.sc*1.18));
     wPose(nd,r,sw);
     if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[Math.floor(r.R*UMB.length)]));}   // 비 오면 알록달록 우산
     if(r.dog&&dist>1&&dist<p.len-1){const x2=x-dx*.75+dz*.3,z2=z-dz*.75-dx*.3;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(dx,dz),dist);}
-    drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc*1.12+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
+    drawn.push({r,x,y,z});if(r===sr){mark.position.set(x,y+2.2*r.sc*1.52+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
   // 0.8 : 수영장 안 주민 = 둥둥 떠서 헤엄치기 (몸을 눕히고 발차기)
   const tS=now/1000;for(const r of SW){if(nd>=MAXW-1)break;const o=r.home&&stateOf(r,md).place;const W=o&&o.m.userData.water;if(!W)continue;const hh=(hashStr(r.id+'sw')>>>0)/4294967296,hz=(hashStr(r.id+'sz')>>>0)/4294967296;
     const lx=W[0][0]+.3+hh*(W[0][1]-W[0][0]-.6)+Math.sin(tS*.4+hh*9)*.5,lz=W[1][0]+.3+hz*(W[1][1]-W[1][0]-.6)+Math.cos(tS*.35+hz*9)*.3;_v.set(lx,W[2],lz);o.m.localToWorld(_v);
@@ -332,7 +332,7 @@ function carDraw(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v
   cBody.setMatrixAt(nc,_r);cTop.setMatrixAt(nc,_r);cBody.setColorAt(nc,_c.set(col));drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;}
 function pickCar(px2,py){let best=null,bd=30;for(const w of drawnCars){v3.set(w.x,w.y+.6,w.z).project(camera);if(v3.z>1)continue;
   const d=Math.hypot((v3.x+1)/2*innerWidth-px2,(1-v3.y)/2*innerHeight-py);if(d<bd){bd=d;best=w;}}return best;}
-function pickWalker(px2,py){let best=null,bd=26;for(const w of drawn){v3.set(w.x,w.y+1.2*w.r.sc*1.12,w.z).project(camera);if(v3.z>1)continue;
+function pickWalker(px2,py){let best=null,bd=26;for(const w of drawn){v3.set(w.x,w.y+1.2*w.r.sc*1.52,w.z).project(camera);if(v3.z>1)continue;
   const d=Math.hypot((v3.x+1)/2*innerWidth-px2,(1-v3.y)/2*innerHeight-py);if(d<bd){bd=d;best=w.r;}}return best;}
 function lookAtPos(x,y,z){follow=false;bFollow.classList.remove('on');const off=camera.position.clone().sub(controls.target);if(off.length()>60)off.setLength(60);
   controls.target.set(x,y+2,z);camera.position.copy(controls.target).add(off);}
@@ -344,7 +344,7 @@ function buildBuses(){for(const b of BUSES)busGroup.remove(b.m);BUSES=[];const s
     const route=[d];let cur=d;while(left.length){left.sort((a,b)=>d2(cur,a)-d2(cur,b));cur=left.shift();route.push(cur);}route.push(d);
     const segs=[];let T=0;for(let n=0;n+1<route.length;n++){const p=polyFor(route[n],route[n+1]);if(!p)continue;segs.push({p,t0:T,dur:Math.max(1,p.len/BUS_SP),to:route[n+1]});T+=Math.max(1,p.len/BUS_SP)+BUS_STOP;}
     if(!segs.length)continue;const nb=Math.min(4,Math.max(1,Math.round(T/45)));
-    for(let k=0;k<nb;k++){const m=makeBus(k%2?'#2f6fd0':'#2f9a6a');m.scale.setScalar(.8);m.traverse(x=>x.userData.bus=1);busGroup.add(m);BUSES.push({m,segs,T,off:k*T/nb});}}
+    for(let k=0;k<nb;k++){const m=makeBus(k%2?'#2f6fd0':'#2f9a6a');m.scale.set(.8,1.10,.8);m.traverse(x=>x.userData.bus=1);busGroup.add(m);BUSES.push({m,segs,T,off:k*T/nb});}}
   const e=document.getElementById('sBus');if(e)e.textContent=BUSES.length?`🚌 버스 ${BUSES.length}대`:'';}
 function driveBuses(){const h=(gameMin/60)%24,run=h>=6&&h<23;
   for(const b of BUSES){b.m.visible=run;if(!run)continue;const t=((gameMin+b.off)%b.T+b.T)%b.T;let sg=b.segs[b.segs.length-1];for(const s of b.segs)if(t<s.t0+s.dur+BUS_STOP){sg=s;break;}

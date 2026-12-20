@@ -21,7 +21,7 @@ function group(g,x=0,z=0){let a=new T.Group();a.position.set(x,0,z);g.add(a);ret
 function box(g,x,y,z,w,h,d,c){let m=new T.Mesh(new T.BoxGeometry(1,1,1),typeof c==='string'?mat(c):c);m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m}
 window.growFacadeNight=function(night){for(const m of facades.values()){m.emissive.set(night?'#a88b62':'#000000');m.emissiveIntensity=night?.16:0;}};
 const makers={house,hanok,aptL:(g,x,z)=>apt(g,x,z,5,'101','#c8a47e'),aptH:(g,x,z)=>apt(g,x,z,12,'101','#9eaf9d')};
-function make(k,h){const g=new T.Group();g.userData.growStudio=k;const a=new T.Group();g.add(a);if(k==='aptL'||k==='aptH'){apt(a,0,0,k==='aptL'?5:12,String(101+(h%12)),['#c8a47e','#9eaf9d','#b6a0a0'][h%3]);a.scale.set(1.12,k==='aptL'?1.8:2.1,1.12);}else{makers[k](a,0,0);a.scale.set(.54,.82,.54);a.position.x=.15;a.position.z=-.12;}return g;}
+function make(k,h){const g=new T.Group();g.userData.growStudio=k;const a=new T.Group();g.add(a);if(k==='aptL'||k==='aptH'){apt(a,0,0,k==='aptL'?5:12,String(101+(h%12)),['#c8a47e','#9eaf9d','#b6a0a0'][h%3]);a.scale.set(1.12,k==='aptL'?1.8:2.1,1.12);}else{makers[k](a,0,0);if(k==='hanok'){a.scale.set(.55,1.04,.69);const c=new T.Box3().setFromObject(a).getCenter(new T.Vector3());a.position.x=-c.x;a.position.z=-c.z;}else{a.scale.set(.54,.82,.54);a.position.x=.15;a.position.z=-.12;}}return g;}
 for(const k of Object.keys(makers))MAKE[k]=()=>make(k,0);
 const previous=varyModel;varyModel=function(m,k,i,j){if(m.userData.growStudio===k){m.traverse(o=>{if(o.geometry)o.geometry.dispose()});m.clear();const fresh=make(k,hashStr(k+'v'+i+','+j)>>>0);m.add(fresh.children[0]);return;}previous(m,k,i,j);};
 })();
