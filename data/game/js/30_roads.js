@@ -10,7 +10,7 @@ const roads=new Map();             // 칸 → 길 칸
 const RR={};let nextRoad=1;        // 길 번호 → {id,name,type,w,path:[[i,j]...],parent}
 const occ=new Map();               // 칸 → 건물
 const roadGroup=new THREE.Group();scene.add(roadGroup);
-const ROADCOL={alley:[.62,.62,.6],street:[.34,.36,.39],blvd:[.34,.36,.39],bridge:[.55,.56,.58]};
+const ROADCOL={alley:[.30,.32,.34],street:[.30,.32,.34],blvd:[.30,.32,.34],bridge:[.55,.56,.58]};
 // 0.9.5 : 다리·비탈 칸은 네 모서리 높이를 이어서
 function roadY(i,j,x,z){const r=roads.get(key(i,j));if(r&&!r.tn&&(r.br||nearBr(i,j))){const u=Math.max(0,Math.min(1,x/CS-i)),v=Math.max(0,Math.min(1,z/CS-j)),X0=i*CS,Z0=j*CS;
     return (brY(X0,Z0)*(1-u)+brY(X0+CS,Z0)*u)*(1-v)+(brY(X0,Z0+CS)*(1-u)+brY(X0+CS,Z0+CS)*u)*v;}if(r&&r.tn)return groundAt(x,z)+.14;return Math.max(groundAt(x,z),ground0(x,z)-.4)+.14;}
@@ -35,7 +35,7 @@ function rebuildRoads(){islandCells();
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
   const m=new THREE.Mesh(g,roadMatA);m.receiveShadow=true;roadGroup.add(m);
   // 0.7 인도 : 길 칸 가장자리 중 바깥(길 아닌 쪽)에 연회색 띠 · 꺾인 안쪽 모서리도 채움
-  {const SP=[],SC=[],SI=[];let sn=0;const SW=SIDEW,yAt=(r,x,z)=>brY(x,z)+.05;
+  {const SP=[],SC=[],SI=[];let sn=0;const SW=SIDEW,yAt=(r,x,z)=>brY(x,z)+.11;
     const quad=(r,x0,z0,x1,z1)=>{for(const[x,z]of[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){SP.push(x,yAt(r,x,z),z);SC.push(...SIDECOL);}SI.push(sn,sn+2,sn+1,sn,sn+3,sn+2);sn+=4;};
     const isR=(i,j)=>{const k=key(i,j),q=roads.get(k);return!!q&&!q.tn&&!ISL.has(k);};
     for(const[k,r]of roads){if(r.tn)continue;const[i,j]=k.split(',').map(Number);if(r.cv)continue;if(ISL.has(k))continue;const X0=i*CS,X1=X0+CS,Z0=j*CS,Z1=Z0+CS;
@@ -60,7 +60,7 @@ function rebuildRoads(){islandCells();
     const jn=cvJunction(R,cvv,pts,hw),sw=jn.sw,endN=s=>!cvv.ring&&(s<5||s>pts.length-6),okS=s=>ok(s)&&!jn[s],okW=s=>ok(s)&&!sw[s];
     const cdy=R.type==='blvd'?.036:R.type==='alley'?.02:.028;   // 길 종류마다 높이를 살짝 달리해 겹친 곳이 깜빡이지(톱니) 않게
     ribbon(pts,hw,ROADCOL[R.type]||ROADCOL.street,cdy,ok,true);cvPad(pts,hw,ROADCOL[R.type]||ROADCOL.street,ok,jn,!cvv.ring,cdy-.008);
-    band(pts,hw-SIDEW,hw,SIDECOL,.07,s=>okW(s)&&!mouth(s,1));if(!cvv.ring)band(pts,-hw,-hw+SIDEW,SIDECOL,.07,s=>okW(s)&&!mouth(s,-1));
+    band(pts,hw-SIDEW,hw,SIDECOL,.11,s=>okW(s)&&!mouth(s,1));if(!cvv.ring)band(pts,-hw,-hw+SIDEW,SIDECOL,.11,s=>okW(s)&&!mouth(s,-1));
     if(R.type==='blvd'){ribbon(pts,.35,[.44,.64,.35],.3,s=>okS(s)&&!endN(s),false);for(let s=6;s<pts.length;s+=12)if(okS(s)&&!endN(s)){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f',R.id);t.userData.med=1;t.position.set(pts[s][0],roadY(...cellOf(pts[s][0],pts[s][1]),pts[s][0],pts[s][1])+.3,pts[s][1]);deco.add(t);}}
     if(cvv.ring){const[x,z,r]=cvv.ring,isl=new THREE.Mesh(new THREE.CylinderGeometry(r-hw-.15,r-hw,.35,32),M('#6fa35a'));isl.position.set(x,groundAt(x,z)+.18,z);isl.receiveShadow=true;deco.add(isl);
       const t=new THREE.Group();treeAt(t,0,0,1.3,'#3f8f3f',R.id);t.userData.med=1;t.position.set(x,groundAt(x,z)+.35,z);deco.add(t);}}
@@ -109,7 +109,7 @@ function rebuildRoads(){islandCells();
       const ang=h?(side?Math.PI/2:-Math.PI/2):(side?Math.PI:0),y=roadY(...cc,x,z)-.1;LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);
       lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x+Math.cos(ang)*.5,y+.2,z-Math.sin(ang)*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;});}
   for(const m of[lPole,lArm,lBulb,lGlow]){m.count=nl;m.instanceMatrix.needsUpdate=true;}
-  gateDeco(deco);buildSignals(deco);bakeDeco(deco);refreshAll();}
+  gateDeco(deco);buildSignals(deco);growRoadFinish();bakeDeco(deco);refreshAll();}
 // 자동 가로등 묶음 (한 번에 그리기)
 const LMAX=3000,UPL=new THREE.Vector3(0,1,0),lampBulbM=new THREE.MeshStandardMaterial({color:'#fff7d0',emissive:'#000000'});
 const lPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.08,3,6).translate(0,1.5,0),M('#5a6270'),LMAX),
@@ -185,7 +185,7 @@ function ribbon(pts,hw,col,dy,ok,isRoad){const P=[],C=[],I=[];
   const m=new THREE.Mesh(g,roadMatB);m.receiveShadow=true;roadGroup.add(m);}
 
 // 0.7 인도 띠 (곡선길 가장자리) : 가운데선에서 h0~h1 만큼 떨어진 띠
-const SIDEW=.42,SIDECOL=[.76,.75,.71];
+const SIDEW=.42,SIDECOL=[.76,.69,.58];
 function band(pts,h0,h1,col,dy,ok){const P=[],C=[],I=[];
   for(let s=0;s<pts.length;s++){const p=pts[s],q=pts[Math.min(pts.length-1,s+1)],o=pts[Math.max(0,s-1)];let tx=q[0]-o[0],tz=q[1]-o[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
     const cell=roads.get(key(...cellOf(p[0],p[1]))),yb=cell&&cell.br?cell.br:null;
@@ -370,91 +370,34 @@ function cvPad(pts,hw,col,ok,jn,ends,dy=.012){const P=[],C=[],I=[];let n=0;const
   if(!n)return;if(!cvPadMat){cvPadMat=roadMatB.clone();cvPadMat.polygonOffsetFactor=-2.5;cvPadMat.polygonOffsetUnits=-2.5;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
   const m=new THREE.Mesh(g,cvPadMat);m.receiveShadow=true;roadGroup.add(m);}
-// ── 1.1.2+ 도로·다리 미니어처 디테일 패치 (30_roads.js 끝부분에 추가) ──
-(function enhanceRoadsAndBridges(){
-  // 1) 단색 도로에 아주 은은한 모형 입자 텍스처 입히기
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = 128;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 128, 128);
-  for (let i = 0; i < 900; i++) {
-    const x = (i * 37) % 128, y = (i * 73) % 128;
-    const v = i % 2 ? 235 : 255;
-    ctx.fillStyle = `rgba(${v},${v},${v},0.14)`;
-    ctx.fillRect(x, y, 2, 2);
+
+// 1.3.0 preview: shared curb faces and lane paint, existing road reservation unchanged.
+function growRoadFinish(){
+ const P=[],C=[],I=[]; const curb=[.58,.55,.49],yellow=[.95,.67,.08],white=[.88,.88,.84];
+ const active=(i,j)=>{const k=key(i,j),r=roads.get(k);return r&&!r.tn&&!ISL.has(k)?r:null;};
+ const quad=(a,b,c,d,col)=>{const n=P.length/3;P.push(...a,...b,...c,...d);for(let k=0;k<4;k++)C.push(...col);I.push(n,n+1,n+2,n,n+2,n+3);};
+ const h=(x,z)=>roadY(...cellOf(x,z),x,z);
+ const face=(x,z,u,v)=>quad([x,h(x,z)+.025,z],[u,h(u,v)+.025,v],[u,h(u,v)+.11,v],[x,h(x,z)+.11,z],curb);
+ const paint=(x,z,u,v,w,col)=>{const l=Math.hypot(u-x,v-z);if(l<.001)return;const nx=-(v-z)/l*w/2,nz=(u-x)/l*w/2;const pt=(a,b)=>[a,h(a,b)+.065,b];quad(pt(x+nx,z+nz),pt(u+nx,v+nz),pt(u-nx,v-nz),pt(x-nx,z-nz),col);};
+ const crossing=new Set();for(const S of SIG)for(const [i,j] of S.app)crossing.add(key(i,j));
+ for(const m of MIDCW){for(const sd of [-1,1]){const x=m.x-m.tz*sd*(m.hw-SIDEW),z=m.z+m.tx*sd*(m.hw-SIDEW);crossing.add(key(...cellOf(x,z)));}}
+ for(const [k,r] of roads){if(r.tn||r.cv||ISL.has(k)||r.cw||crossing.has(k))continue;const [i,j]=k.split(',').map(Number),x=i*CS,z=j*CS,e=x+CS,f=z+CS;
+  if(!active(i-1,j))face(x+SIDEW,z,x+SIDEW,f);if(!active(i+1,j))face(e-SIDEW,z,e-SIDEW,f);
+  if(!active(i,j-1))face(x,z+SIDEW,e,z+SIDEW);if(!active(i,j+1))face(x,f-SIDEW,e,f-SIDEW);
+ }
+ for(const R of Object.values(RR)){if(R.type==='alley'||!R.path)continue;const hw=R.w*CS/2;
+  for(let n=1;n<R.path.length-1;n++){const [i,j]=R.path[n],r=active(i,j);if(!r||r.id!==R.id||r.cv||r.cw||crossing.has(key(i,j)))continue;const a=R.path[n-1],b=R.path[n+1],dx=b[0]-a[0],dz=b[1]-a[1];if(dx&&dz)continue;const l=Math.hypot(dx,dz);if(!l)continue;const tx=dx/l,tz=dz/l,x=(i+.5)*CS+(tz?hw-CS/2:0),z=(j+.5)*CS+(tx?hw-CS/2:0);
+   let junction=false;for(let p=-1;p<=R.w&&!junction;p++)for(let q=-1;q<=R.w;q++){const t=active(i+p,j+q);if(t&&t.id!==R.id){junction=true;break;}}if(junction)continue;
+   const line=(off,len,w,col)=>paint(x-tz*off-tx*len/2,z+tx*off-tz*len/2,x-tz*off+tx*len/2,z+tx*off+tz*len/2,w,col);
+   if(R.type==='street')line(0,CS,.065,yellow);else{for(const sd of [-1,1]){line(sd*.42,CS,.055,yellow);line(sd*(hw-SIDEW+.35)/2,CS*.55,.055,white);}}
   }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(18, 18);
-  roadMatA.map = tex;
-  roadMatB.map = tex;
-  roadMatA.roughness = 0.9;
-  roadMatB.roughness = 0.9;
-  roadMatA.needsUpdate = roadMatB.needsUpdate = true;
-
-  // 2) 다리 상판 두께·교각·양쪽 아기자기한 난간 보강
-  const _rebuildRoads = rebuildRoads;
-  rebuildRoads = function(){
-    _rebuildRoads();
-    const extra = new THREE.Group();
-    extra.name = 'bridgeToyDetail';
-    const deckMat = M('#d9d4c7');
-    const railMat = M('#f4efe4');
-    const pierMat = M('#8d95a0');
-
-    for (const [k, r] of roads) {
-      if (r.tn || !r.br || r.cv) continue;
-      const [i, j] = k.split(',').map(Number);
-      if (!cellBridge(i, j)) continue;
-      const x = cx(i), z = cz(j);
-      const y = roadY(i, j, x, z);
-      const gy = Math.min(groundAt(x, z), ground0(x, z) - 0.8);
-
-      // 상판 아래 턱(장난감 블록 두께감)
-      const slabH = Math.max(0.28, Math.min(0.9, (y - gy) * 0.45));
-      const slab = new THREE.Mesh(new THREE.BoxGeometry(CS * 0.98, slabH, CS * 0.98), deckMat);
-      slab.position.set(x, y - slabH * 0.5 - 0.04, z);
-      slab.castShadow = slab.receiveShadow = true;
-      extra.add(slab);
-
-      // 물속까지 내려가는 교각(2열)
-      if ((i + j) % 2 === 0 && y - gy > 0.4) {
-        const h = y - gy;
-        for (const sx of [-CS * 0.28, CS * 0.28]) {
-          const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.42, h, 8), pierMat);
-          pier.position.set(x + sx, gy + h * 0.5, z);
-          pier.castShadow = true;
-          extra.add(pier);
-        }
-      }
-
-      // 길과 이어지지 않은 바깥쪽 변에 난간 레일 + 기둥
-      const edgeCheck = [
-        [1, 0, 0, CS * 0.48, 0.16, CS],
-        [-1, 0, 0, -CS * 0.48, 0.16, CS],
-        [0, 1, CS, 0, CS * 0.48, 0.16],
-        [0, -1, CS, 0, -CS * 0.48, 0.16],
-      ];
-      for (let e = 0; e < edgeCheck.length; e++) {
-        const [di, dj, w, d] = edgeCheck[e];
-        if (roads.has(key(i + di, j + dj))) continue;
-        const rx = x + di * (CS * 0.47);
-        const rz = z + dj * (CS * 0.47);
-        const ry = roadY(i, j, rx, rz);
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(di ? 0.18 : CS * 0.96, 0.14, dj ? 0.18 : CS * 0.96), railMat);
-        rail.position.set(rx, ry + 0.55, rz);
-        extra.add(rail);
-        for (const t of [-0.35, 0, 0.35]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.58, 0.14), railMat);
-          post.position.set(rx + (di ? 0 : t * CS), ry + 0.29, rz + (dj ? 0 : t * CS));
-          extra.add(post);
-        }
-      }
-    }
-    if (extra.children.length) {
-      bakeDeco(extra);
-      roadGroup.add(extra);
-    }
-  };
-})();
+ }
+ for(const [R,cv] of CVL()){const pts=curvePts(cv),hw=R.w*CS/2,jn=cvJunction(R,cv,pts,hw);
+  const at=(n,off)=>{const p=pts[n],a=pts[Math.max(0,n-1)],b=pts[Math.min(pts.length-1,n+1)],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1;return[p[0]-dz/l*off,p[1]+dx/l*off];};
+  for(let n=1;n<pts.length;n++){if(jn[n]||jn[n-1]||jn.sw[n]||jn.sw[n-1])continue;const a=pts[n-1],b=pts[n],r=active(...cellOf(...b));if(!r||r.id!==R.id||r.cw||crossing.has(key(...cellOf(...b))))continue;
+   for(const sd of cv.ring?[1]:[-1,1]){const u=at(n-1,sd*(hw-SIDEW)),v=at(n,sd*(hw-SIDEW));if(crossing.has(key(...cellOf(...u)))||crossing.has(key(...cellOf(...v))))continue;face(...u,...v);}
+   if(!cv.ring&&R.type==='street')paint(...a,...b,.065,yellow);
+  }
+ }
+ if(I.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,roadMatB);m.receiveShadow=true;roadGroup.add(m);}
+}
