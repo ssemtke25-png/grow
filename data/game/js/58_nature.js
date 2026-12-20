@@ -35,15 +35,15 @@ function weatherTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,w=WX
 const AM=(g,c)=>new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),1);
 function inst(geo,c,n){const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),n);if(!c)m.setColorAt(0,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);return m;}
 // 강아지 (주민 따라 걸음 · 50_people 의 drawWalkers 에서 그림)
-const DOGMAX=200,dBody=inst(new THREE.BoxGeometry(.32,.26,.6).translate(0,.32,0),null,DOGMAX),dHead=inst(new THREE.BoxGeometry(.26,.26,.28).translate(0,.5,.36),null,DOGMAX),
-  dEar=inst(new THREE.BoxGeometry(.3,.12,.08).translate(0,.66,.32),'#3a2a20',DOGMAX),dTail=inst(new THREE.BoxGeometry(.06,.06,.25).translate(0,.45,-.38).rotateX(-.5),null,DOGMAX);
+const DOGMAX=200,dBody=inst(new THREE.SphereGeometry(.30,10,7).scale(.78,.78,1.28).translate(0,.32,0),null,DOGMAX),dHead=inst(new THREE.SphereGeometry(.23,10,7).translate(0,.49,.32),null,DOGMAX),
+  dEar=inst(new THREE.SphereGeometry(.18,8,6).scale(1.35,.52,.42).translate(0,.69,.30),'#3a2a20',DOGMAX),dTail=inst(new THREE.BoxGeometry(.06,.06,.25).translate(0,.45,-.38).rotateX(-.5),null,DOGMAX);
 const DOGC=['#c98a4b','#f2efe8','#3a2a20','#e0c08a','#8a6a4a'],DOGN=['콩이','초코','몽이','보리','두부','해피','뭉치','까미','별이','코코'];
 let dogN=0;const _dm=new THREE.Matrix4(),_dq=new THREE.Quaternion(),_dv=new THREE.Vector3(),_ds=new THREE.Vector3(1,1,1),_dc=new THREE.Color();
 function dogAt(r,x,y,z,ang,t){if(dogN>=DOGMAX)return;_dq.setFromAxisAngle(UP,ang);const b=Math.abs(Math.sin(t*9))*.08;_dm.compose(_dv.set(x,y+b,z),_dq,_ds);
   for(const m of[dBody,dHead,dEar,dTail])m.setMatrixAt(dogN,_dm);_dc.set(DOGC[r.dog%DOGC.length]);dBody.setColorAt(dogN,_dc);dHead.setColorAt(dogN,_dc);dTail.setColorAt(dogN,_dc);dogN++;}
 function dogsDone(){for(const m of[dBody,dHead,dEar,dTail]){m.count=dogN;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}dogN=0;}
 // 고양이 : 가게·시장·식당·집 앞 인도에 앉아 있다가 가끔 자리를 옮김
-const CATMAX=80,kBody=inst(new THREE.BoxGeometry(.3,.28,.5).translate(0,.2,0),null,CATMAX),kHead=inst(new THREE.BoxGeometry(.26,.24,.24).translate(0,.42,.24),null,CATMAX),
+const CATMAX=80,kBody=inst(new THREE.SphereGeometry(.25,10,7).scale(.75,.78,1.25).translate(0,.24,0),null,CATMAX),kHead=inst(new THREE.SphereGeometry(.21,10,7).translate(0,.42,.24),null,CATMAX),
   kEar=inst(new THREE.ConeGeometry(.07,.14,4).translate(.08,.6,.24),null,CATMAX),kEar2=inst(new THREE.ConeGeometry(.07,.14,4).translate(-.08,.6,.24),null,CATMAX),kTail=inst(new THREE.BoxGeometry(.05,.05,.4).rotateX(-.9).translate(0,.4,-.32),null,CATMAX);
 const CATC=['#f2a33a','#2b2b2b','#f4f1ea','#9aa0a8','#c98a4b'];let KITTY=[];
 function placeCats(){KITTY=[];const L=built.filter(o=>o.door!=null&&o.doorPt&&(['market','rest','conv','mart','cafe'].includes(o.k)||(B[o.k].pop&&hashStr(o.uid+'cat')%9===0)));

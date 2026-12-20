@@ -5,7 +5,7 @@ const SLOTS=3;let armed='';
 function townJSON(){if(DEMO)return JSON.stringify(window.DEMO_DATA);save();return localStorage.getItem('grow_v3')||'';}
 function slotGet(n){try{return JSON.parse(localStorage.getItem('grow_slot'+n)||'null');}catch(e){return null;}}
 function stamp(){const d=new Date(),p=v=>String(v).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;}
-function openTown(json){try{localStorage.setItem('grow_v3',json);}catch(e){toast('저장 공간이 모자라요');return;}location.href=location.pathname;}   // 내 마을로 열기 (?demo 떼고 다시 열기)
+function openTown(json){try{localStorage.setItem('grow_v3',json);}catch(e){toast('저장 공간이 모자라요');return;}location.href=location.pathname+'?play';}   // 내 마을로 열기 (?demo 떼고 다시 열기)
 function twice(id,fn,msg){if(armed===id){armed='';fn();}else{armed=id;toast(msg||'한 번 더 누르면 해요');setTimeout(()=>{if(armed===id)armed='';},4000);}}
 function renderSave(){iT.textContent='💾 마을 저장';let h='';
   if(DEMO)h+='<div class="why">지금은 본보기 마을이에요. 저장 칸에 넣거나 「내 마을로 가져오기」를 하면 이어서 꾸밀 수 있어요</div>';
@@ -29,7 +29,7 @@ function renderSave(){iT.textContent='💾 마을 저장';let h='';
   document.getElementById('svM').onclick=e=>{BGM=!BGM;localStorage.setItem('grow_bgm',BGM?'1':'0');if(BGM){audio();if(AC&&AC.state==='suspended')AC.resume();}e.target.textContent=BGM?'🎵 배경음악 켜짐':'🎵 배경음악 꺼짐';};
   document.getElementById('svLook').onclick=()=>showInfo({look:1});
   document.getElementById('svEdge').onclick=e=>{EDGE_ON=!EDGE_ON;localStorage.setItem('grow_edge',EDGE_ON?'1':'0');e.target.textContent=EDGE_ON?'🖱 화면 끝 이동 켜짐':'🖱 화면 끝 이동 꺼짐';};
-  const bn=document.getElementById('svNew');if(bn)bn.onclick=()=>twice('new',()=>{localStorage.removeItem('grow_v3');location.href=location.pathname;},'지금 마을을 지우고 새로 시작해요 · 한 번 더 누르세요');
+  const bn=document.getElementById('svNew');if(bn)bn.onclick=()=>twice('new',()=>{localStorage.removeItem('grow_v3');location.href=location.pathname+'?play';},'지금 마을을 지우고 새로 시작해요 · 한 번 더 누르세요');
   document.getElementById('svApp').onclick=async()=>{if(installEvt){installEvt.prompt();const r=await installEvt.userChoice;installEvt=null;toast(r.outcome==='accepted'?'바탕화면에 「내 땅 키우기」가 생겼어요':'설치를 안 했어요');}
     else toast('주소창 오른쪽 「앱 설치」 단추를 누르거나, 이미 설치돼 있어요 (크롬·엣지)');};}
 document.getElementById('bSave').onclick=()=>{if(sel&&sel.save){closeInfo();return;}stopAll();showInfo({save:1});};

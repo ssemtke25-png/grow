@@ -36,14 +36,14 @@ Object.assign(ROLES,{farmland:[['농장주'],['농부',1]],greenhouse:[['농장�
 const FARMK={farmland:1,greenhouse:1,paddy:1,orchard:1};
 
 Object.assign(MAKE,{
-  farmland(){const g=new THREE.Group();box(g,3.9,.12,3.9,'#8a6646',0,.06,0);for(const z of[-1.2,-.4,.4,1.2])box(g,3.4,.1,.42,'#9b7653',0,.16,z);
+  farmland(){const g=new THREE.Group();box(g,3.9,.12,3.9,'#92704e',0,.06,0);for(const z of [-1.72,1.72])box(g,3.65,.12,.22,'#9eb879',0,.13,z);for(const z of[-1.2,-.4,.4,1.2])box(g,3.4,.1,.42,'#9b7653',0,.16,z);
     for(const[x,z]of[[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9],[0,-1.9],[-1.9,0],[1.9,0]])box(g,.1,.5,.1,'#8b5a2b',x,.3,z);
     for(const[x,z,sx,sz]of[[0,-1.9,3.8,.05],[-1.9,0,.05,3.8],[1.9,0,.05,3.8]])box(g,sx,.06,sz,'#8b5a2b',x,.45,z);return g;},
   greenhouse(){const g=new THREE.Group();box(g,5.9,.12,3.9,'#8a6646',0,.06,0);for(const z of[-1.1,0,1.1])box(g,5.2,.1,.5,'#9b7653',0,.16,z);
     for(let q=0;q<5;q++){const x=-2.8+q*1.4;for(let a=0;a<=8;a++){const t=a/8*Math.PI,y=Math.sin(t)*1.8,z=Math.cos(t)*1.85;box(g,.06,.06,.06,'#d0d6dc',x,y+.1,z);}
       const r=new THREE.Mesh(new THREE.TorusGeometry(1.85,.04,4,16,Math.PI),M('#d0d6dc'));r.rotation.y=Math.PI/2;r.position.set(x,.1,0);g.add(r);}
     box(g,5.8,.06,.06,'#d0d6dc',0,1.9,0);return g;},
-  paddy(){const g=new THREE.Group();box(g,5.9,.1,5.9,'#7a6a4a',0,.05,0);box(g,5.4,.04,5.4,'#6fa7c2',0,.13,0);
+  paddy(){const g=new THREE.Group();box(g,5.9,.1,5.9,'#7a6a4a',0,.05,0);box(g,5.4,.04,5.4,'#83b6bc',0,.13,0);for(let q=0;q<5;q++)box(g,4.8,.012,.035,'#b8d6cc',0,.155,-2+q*.9);
     for(const[x,z,sx,sz]of[[0,-2.8,5.9,.3],[0,2.8,5.9,.3],[-2.8,0,.3,5.9],[2.8,0,.3,5.9]])box(g,sx,.22,sz,'#8c9a5a',x,.11,z);return g;},
   orchard(){const g=new THREE.Group();box(g,5.9,.1,5.9,'#86b86e',0,.05,0);for(let q=0;q<3;q++)box(g,5.2,.02,.5,'#a4875e',0,.11,-1.8+q*1.8);
     for(const[x,z]of[[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]])box(g,.12,.8,.12,'#8b5a2b',x,.4,z);
@@ -83,7 +83,7 @@ function farmNewDay(D){for(const o of built){if(!isFarm(o)||!o.fm||!o.fm.c)conti
 function demoFarm(){FARM.demoDone=1;if(window.DEMO_DATA?.planningPreview?.layout==='새빛 신도시'){
  // Populate the planned farms in place; do not insert new properties.
  let n=0;for(const o of built){const choices={farmland:['melon','pepper','potato'],paddy:['rice'],orchard:['apple','grape'],greenhouse:['strawberry']}[o.k];
- if(choices){const c=choices[n++%choices.length],C=CROPS[c],f=fmOf(o);if(C){f.c=c;f.age=C.tree?TREE_GROW:Math.max(0,C.d-1);f.ripe=!!C.tree;f.w=2;farmDraw(o);}}
+ if(choices){const c=choices[n++%choices.length],C=CROPS[c],f=fmOf(o);if(C){f.c=c;f.age=C.tree?TREE_GROW:Math.max(0,C.d-1);f.ripe=!!C.tree||n%2===0;if(f.ripe&&!C.tree)f.age=C.d;f.w=2;farmDraw(o);}}
  if(RANCHK[o.k]){o.an={n:Math.min(4,ANIM[o.k].max),fed:2,ready:2};ranchDraw(o);}}
  return;}const want=[['farmland','melon',2],['coop',null,{n:5,ready:4}],['dairy',null,{n:3,fed:2}],['greenhouse','strawberry',9],['apiary',null,{n:4,ready:3}],['farmland','pepper',1],['paddy','rice',4],['orchard','apple',9],['farmland','potato',3],['farmshop'],['orchard','grape',5]];
   const ids=Object.values(RR).filter(R=>R.path&&R.path.length>20&&R.type!=='alley').sort((a,b)=>{const c=R=>{const p=R.path[Math.floor(R.path.length/2)];return -Math.hypot(p[0],p[1]);};return c(a)-c(b);});
@@ -104,14 +104,14 @@ function plotSpots(o){if(o.k==='farmland'){const L=[];for(const z of[-1.2,-.4,.4
   if(o.k==='greenhouse'){const L=[];for(const z of[-1.1,0,1.1])for(let q=0;q<6;q++)L.push([-2.3+q*.92,z]);return L;}
   if(o.k==='paddy'){const L=[];for(let a=0;a<8;a++)for(let b=0;b<8;b++)L.push([-2.3+a*.66,-2.3+b*.66]);return L;}
   return[[-1.8,-1.8],[0,-1.8],[1.8,-1.8],[-1.8,1.4],[0,1.4],[1.8,1.4]];}
-function farmDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid);}if(!built.includes(o)||!isFarm(o))return;
+function farmDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);G.traverse(m=>{if(m.isMesh&&m.material===VCM)m.geometry.dispose();});FG.delete(o.uid);}if(!built.includes(o)||!isFarm(o))return;
   G=new THREE.Group();G.position.set(o.g.position.x,o.g.position.y+(o.m?o.m.position.y:0),o.g.position.z);G.rotation.y=-o.rot*Math.PI/2;FG.set(o.uid,G);farmG.add(G);
   const f=fmOf(o),C=f.c&&CROPS[f.c],s=stageOf(o),add=(geo,mat,x,y,z,sc=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.setScalar(sc);G.add(m);return m;};
   if(o.k==='greenhouse'){const c=new THREE.Mesh(new THREE.CylinderGeometry(1.85,1.85,5.8,14,1,true,0,Math.PI),coverM);c.rotation.z=Math.PI/2;c.rotation.x=-Math.PI/2;c.position.y=.1;c.renderOrder=2;G.add(c);}
   if(f.w&&needsWater(o)){const w=o.k==='farmland'?3.6:5.4,d=o.k==='farmland'?3.6:3.5;const p=new THREE.Mesh(new THREE.PlaneGeometry(w,d),wetM);p.rotation.x=-Math.PI/2;p.position.y=.215;G.add(p);}
   if(C){const leafM=M(o.k==='paddy'&&s===4?'#d9b44a':o.k==='paddy'?'#6fbf4a':'#4e9a3a'),frM=M(C.col);
     for(const[x,z]of plotSpots(o)){
-      if(C.tree){const big=f.age>=TREE_GROW,sc=big?1:.35+f.age/TREE_GROW*.5;add(FGEO.trunk,M('#7a5230'),x,.6*sc+.1,z,sc);add(FGEO.crown,M(f.c==='grape'?'#5f9a3c':'#4f9a45'),x,1.45*sc+.1,z,sc);
+      if(C.tree){const big=f.age>=TREE_GROW,sc=big?1:.35+f.age/TREE_GROW*.5;add(FGEO.trunk,M('#7a5230'),x,.6*sc+.1,z,sc);add(FGEO.crown,M(f.c==='grape'?'#5f9a3c':'#4f9a45'),x,1.45*sc+.1,z,sc);add(FGEO.crown,M('#79ad54'),x-.27*sc,1.72*sc+.1,z+.12*sc,sc*.66);
         if(s===4)for(let q=0;q<7;q++){const a=q*0.9,r=.62;add(FGEO.fruit,frM,x+Math.cos(a)*r,1.3+((q%3)-1)*.25,z+Math.sin(a)*r,1.3);}
         else if(big&&C.fruit.includes(fMon(fDay())))for(let q=0;q<5;q++)add(FGEO.flower,M('#ffffff'),x+Math.cos(q)*.7,1.6,z+Math.sin(q)*.7);continue;}
       if(o.k==='paddy'){if(s<1)continue;const h=s===1?.4:s===2?.7:1;for(const[a,b]of[[0,0],[.12,.05],[-.1,.08]]){const m=add(FGEO.blade,leafM,x+a,.15+.27*h,z+b);m.scale.set(1,h,1);}continue;}
@@ -120,7 +120,7 @@ function farmDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid);
       add(FGEO.leaf,leafM,x,y+.15,z,s===2?.7:1);
       if(s===3)add(FGEO.flower,M(f.c==='potato'?'#e8d9f5':'#ffffff'),x,y+.38,z);
       if(s===4){const big=f.c==='watermelon'||f.c==='melon'||f.c==='cabbage';if(f.c==='cabbage'||f.c==='spinach'||f.c==='lettuce')add(FGEO.leaf,frM,x,y+.2,z,1.15);else if(big)add(FGEO.fruit,frM,x+.15,y+.12,z+.15,2.2);else for(const[a2,b2]of[[.2,.1],[-.15,.18],[.05,-.21]])add(FGEO.fruit,frM,x+a2,y+.12,z+b2,1.1);}}}
-  farmSign(G,o,C?`${C.n}${C.tree&&f.age<TREE_GROW?' 묘목':''}`:({farmland:'빈 밭',greenhouse:'빈 하우스',paddy:'빈 논',orchard:'빈 과수원'})[o.k]);
+  mergeModel(G);farmSign(G,o,C?`${C.n}${C.tree&&f.age<TREE_GROW?' 묘목':''}`:({farmland:'빈 밭',greenhouse:'빈 하우스',paddy:'빈 논',orchard:'빈 과수원'})[o.k]);
   let bt=null;if(s===4)bt=C.ic;else if(needsWater(o)&&!f.w)bt='💧';else if(!f.c&&(o.k!=='farmland'||canPlant(o,'potato')===''||canPlant(o,'lettuce')===''||canPlant(o,'spinach')===''))bt='🌱';
   if(bt){const sp=new THREE.Sprite(bubble(bt));sp.scale.set(1.1,1.1,1);const by=o.k==='greenhouse'?2.8:o.k==='orchard'?3:1.8;sp.position.set(0,by,0);sp.renderOrder=5;G.add(sp);G.userData.bub=sp;G.userData.by=by;}}
 // 팻말 : 앞쪽 모서리에 나무 팻말 + 이름 (건물번호판 대신)
@@ -131,7 +131,7 @@ function farmDrawAll(){for(const[uid,G]of FG){farmG.remove(G);}FG.clear();for(co
 
 // 건물이 생기고 없어질 때 따라 그리기
 {const _ab=addBuilt;addBuilt=function(k,i0,j0,rot,anim){const o=_ab(k,i0,j0,rot,anim);if(o&&FARMK[k])farmDraw(o);return o;};
- const _rb=removeBuilt;removeBuilt=function(o){_rb(o);const G=FG.get(o&&o.uid);if(G){farmG.remove(G);FG.delete(o.uid);}};}
+ const _rb=removeBuilt;removeBuilt=function(o){_rb(o);const G=FG.get(o&&o.uid);if(G){farmG.remove(G);G.traverse(m=>{if(m.isMesh&&m.material===VCM)m.geometry.dispose();});FG.delete(o.uid);}};}
 
 // ── 마을지킴이 가까이? ──
 const fCenter=o=>o.g.position,heroNear=(o,r)=>hero&&Math.hypot(hero.position.x-fCenter(o).x,hero.position.z-fCenter(o).z)<(r||((Math.max(B[o.k].w,B[o.k].d)*CS)/2+3.5));
@@ -225,21 +225,21 @@ Object.assign(MAKE,{
 const anOf=o=>o.an||(o.an={n:0,fed:0,ready:0});
 const SPOTA={coop:[[-1.6,-.2,1.6,1.6]],dairy:[[-2.5,-.6,2.5,2.5]],apiary:[[0,0,0,0]]};
 const HIVEP=[[-.6,-.4],[.6,-.4],[-.6,.6],[.6,.6]];
-function ranchDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid);}if(!built.includes(o)||!RANCHK[o.k])return;
+function ranchDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);G.traverse(m=>{if(m.isMesh&&m.material===VCM)m.geometry.dispose();});FG.delete(o.uid);}if(!built.includes(o)||!RANCHK[o.k])return;
   G=new THREE.Group();G.position.set(o.g.position.x,o.g.position.y+(o.m?o.m.position.y:0),o.g.position.z);G.rotation.y=-o.rot*Math.PI/2;FG.set(o.uid,G);farmG.add(G);
   const a=anOf(o),A=ANIM[o.k],R=hashN;G.userData.anims=[];
   for(let q=0;q<a.n;q++){const m=new THREE.Group();
     // 0.9.7 : 몸 부분을 나눠 움직임 (머리·날개·다리·꼬리)
     const P={};const part=(px,py,pz)=>{const g=new THREE.Group();g.position.set(px,py,pz);m.add(g);return g;};
-    if(o.k==='coop'){const body=part(0,0,0);P.body=body;sph(body,.18,q%3===2?'#c8814a':'#ffffff',0,.2,0,1.2,1,1);sph(body,.07,q%3===2?'#a8653a':'#f4f4f4',-.2,.3,0,1,1.4,.6);
-      const hd=part(.15,.3,0);P.head=hd;sph(hd,.1,q%3===2?'#c8814a':'#ffffff',.02,.06,0);box(hd,.06,.07,.02,'#d6202b',.03,.18,0);box(hd,.03,.05,.02,'#d6202b',.1,-.02,0);
+    if(o.k==='coop'){const body=part(0,0,0);P.body=body;sph(body,.22,q%3===2?'#c8814a':'#fff8eb',0,.24,0,1.15,1,1);sph(body,.07,q%3===2?'#a8653a':'#f4f4f4',-.2,.3,0,1,1.4,.6);
+      const hd=part(.15,.3,0);P.head=hd;sph(hd,.135,q%3===2?'#c8814a':'#fff8eb',.02,.08,0);box(hd,.06,.07,.02,'#d6202b',.03,.18,0);box(hd,.03,.05,.02,'#d6202b',.1,-.02,0);
       const bk=new THREE.Mesh(new THREE.ConeGeometry(.03,.08,4),M('#f2a33a'));bk.rotation.z=-Math.PI/2;bk.position.set(.14,.06,0);hd.add(bk);box(hd,.02,.02,.02,'#222222',.08,.09,.06);box(hd,.02,.02,.02,'#222222',.08,.09,-.06);
       P.wl=part(0,.24,.17);box(P.wl,.22,.1,.03,q%3===2?'#b8713a':'#eeeeee',-.02,-.03,0);P.wr=part(0,.24,-.17);box(P.wr,.22,.1,.03,q%3===2?'#b8713a':'#eeeeee',-.02,-.03,0);
       P.l1=part(0,.1,.05);box(P.l1,.02,.12,.02,'#f2a33a',0,-.05,0);P.l2=part(0,.1,-.05);box(P.l2,.02,.12,.02,'#f2a33a',0,-.05,0);}
-    else if(o.k==='dairy'){const body=part(0,0,0);P.body=body;box(body,.9,.45,.42,'#ffffff',0,.55,0);box(body,.28,.2,.43,'#2b2b2b',-.15,.62,0);box(body,.2,.15,.43,'#2b2b2b',.25,.5,0);box(body,.16,.1,.2,'#f2c1c1',-.1,.3,0);
-      const hd=part(.45,.66,0);P.head=hd;box(hd,.28,.26,.26,'#ffffff',.12,.02,0);box(hd,.06,.1,.28,'#f2c1c1',.27,-.04,0);box(hd,.05,.05,.34,'#3a3a3a',.12,.16,0);box(hd,.03,.03,.03,'#222222',.24,.07,.1);box(hd,.03,.03,.03,'#222222',.24,.07,-.1);
+    else if(o.k==='dairy'){const body=part(0,0,0);P.body=body;const han=q%2===0,coat=han?'#c58a50':'#fff8eb';sph(body,.48,coat,0,.58,0,1.18,.68,.70);if(!han){sph(body,.22,'#403b38',-.16,.64,.19,1,.78,.38);sph(body,.18,'#403b38',.24,.54,-.22,1,.85,.35);}box(body,.16,.1,.2,'#f2c1c1',-.1,.3,0);
+      const hd=part(.45,.66,0);P.head=hd;sph(hd,.25,coat,.10,.04,0,1,.94,.95);sph(hd,.17,han?'#ead1a7':'#f2c1c1',.28,-.06,0,.65,.66,1.1);for(const side of [-1,1]){sph(hd,.11,coat,.05,.14,side*.24,.8,.55,1.25);sph(hd,.07,'#f5e2bd',.04,.27,side*.12,.65,1.3,.65);sph(hd,.025,'#513a30',.40,-.04,side*.065);}box(hd,.03,.03,.03,'#222222',.24,.07,.1);box(hd,.03,.03,.03,'#222222',.24,.07,-.1);
       P.tail=part(-.45,.72,0);box(P.tail,.04,.36,.04,'#ffffff',0,-.18,0);box(P.tail,.06,.08,.06,'#2b2b2b',0,-.38,0);
-      for(const[n,x,z]of[['l1',-.35,-.14],['l2',-.35,.14],['l3',.32,-.14],['l4',.32,.14]]){P[n]=part(x,.34,z);box(P[n],.08,.34,.08,'#ffffff',0,-.17,0);box(P[n],.09,.06,.09,'#3a3a3a',0,-.31,0);}}
+      for(const[n,x,z]of[['l1',-.35,-.14],['l2',-.35,.14],['l3',.32,-.14],['l4',.32,.14]]){P[n]=part(x,.34,z);sph(P[n],.10,coat,0,-.14,0,.7,1.6,.7);box(P[n],.09,.06,.09,'#3a3a3a',0,-.31,0);}}
     if(o.k!=='apiary'){const sp=SPOTA[o.k][0],x=sp[0]+(sp[2]-sp[0])*((R(o.uid*31+q*7)%100)/100),z=sp[1]+(sp[3]-sp[1])*((R(o.uid*17+q*13)%100)/100);m.position.set(x,0,z);G.add(m);
       G.userData.anims.push({m,P,x,z,tx:x,tz:z,sp:o.k==='coop'?.55:.28,box:sp,wait:Math.random()*2,act:'',at:0,ph:Math.random()*6,kind:o.k,bld:o});continue;}
     else{const[x,z]=HIVEP[q];box(m,.5,.5,.45,q%2?'#f4efe2':'#f2c400',0,.35,0);box(m,.56,.06,.5,'#8b5a2b',0,.62,0);box(m,.3,.04,.03,'#3a3a3a',0,.15,.24);m.position.set(x,0,z);G.add(m);
@@ -252,7 +252,7 @@ function ranchDraw(o){let G=FG.get(o.uid);if(G){farmG.remove(G);FG.delete(o.uid)
 //   마을지킴이가 가까이 오면 닭은 졸졸 따라오고 · 먹이를 주면 모두 먹이통으로 · 비 오면 집 쪽으로 · 밤엔 집 앞에 모여 앉음
 const HOMEP={coop:[-.9,-.2],dairy:[-1.2,-.6]},FEEDP={coop:[1.1,-1.0],dairy:[1.4,.4]};const _v3=new THREE.Vector3();
 function ranchTick(dt,now){const h=(gameMin/60)%24,night=h<6||h>=20,rain=WX(fDay()).rain,t=now/1000;
-  for(const[uid,G]of FG){const L=G.userData.anims;if(!L)continue;let hx=null,hz=null;
+  for(const[uid,G]of FG){const L=G.userData.anims;if(!L)continue;if(camera.position.distanceToSquared(G.position)>180*180)continue;let hx=null,hz=null;
     if(hero&&L.length&&!L[0].bee){_v3.copy(hero.position);G.worldToLocal(_v3);const b=L[0].box;if(_v3.x>b[0]-2&&_v3.x<b[2]+2&&_v3.z>b[1]-2&&_v3.z<b[3]+2){hx=_v3.x;hz=_v3.z;}}
     for(const a of L){if(a.bee){const tt=t*2+a.ph;a.m.position.set(a.cx+Math.cos(tt)*a.r,.9+Math.sin(tt*2.3)*.15,a.cz+Math.sin(tt)*a.r);a.m.rotation.y=-tt;if(night||rain)a.m.position.y=-5;continue;}
       const P=a.P,ck=a.kind==='coop',o=a.bld,an=o.an||{};
