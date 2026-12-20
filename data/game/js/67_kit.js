@@ -124,16 +124,6 @@ if(KN.bench){
 //    (휠체어·로봇·좀비 등은 뺌) · 어린이는 수염 없는 얼굴 옷만
 // ════════════════════════════════════════════════════════════════
 const PPL={};
-if(KIT_ON&&KIT.ppl){const P=KIT.ppl,KS=.72,tex=new THREE.TextureLoader().load(`data/game/models/kr_people.jpg?v=${GAME_V}`);tex.flipY=false;
-  const mat=new THREE.MeshStandardMaterial({map:tex,roughness:.85});
-  mat.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float skin;').replace('#include <uv_vertex>','#ifdef USE_UV\n  vUv=(uv+vec2(mod(skin,4.0),floor(skin/4.0+.01)))*.25;\n#endif');};
-  for(const name in P.parts){const d=P.parts[name],G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(d.p.map(v=>v*KS),3));G.setAttribute('uv',new THREE.Float32BufferAttribute(d.uv,2));G.setIndex(d.i);G.computeVertexNormals();
-    const sk=new THREE.InstancedBufferAttribute(new Float32Array(MAXW),1);G.setAttribute('skin',sk);const m=new THREE.InstancedMesh(G,mat,MAXW);m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);
-    PPL[name]={m,sk,pv:d.piv.map(v=>v*KS)};}
-  const ALL=P.skins.map((c,n)=>n),KID=P.kid,skinOf=r=>{const L=r.sc<.56?KID:ALL;return L[(hashStr(r.id+'skin')>>>0)%L.length];};
-  const POSE=[['leg-left',1],['leg-right',-1],['arm-left',-.8],['arm-right',.8],['torso',0],['head',0]];
-  wPose=function(nd,r,sw){if(r.skin==null)r.skin=skinOf(r);for(const[k,f]of POSE){const q=PPL[k];part(q.m,nd,q.pv[0],q.pv[1],q.pv[2],sw*f);q.sk.setX(nd,r.skin);}};
-  const _dw=drawWalkers;drawWalkers=function(now){_dw(now);const nd=wBody.count;wLeg.count=wBody.count=wHead.count=wHair.count=0;
-    for(const k in PPL){const q=PPL[k];q.m.count=nd;q.m.instanceMatrix.needsUpdate=true;q.sk.needsUpdate=true;}};}
+// 기존 블록형 주민 에셋은 사용하지 않음. 79_residents256에서 원본 둥근 모델 생성.
 // 모형 파일을 못 불러왔을 때도 새 꾸미기가 고장 나지 않게
 for(const k of['pine','bush','rock','hydrant'])if(!MAKE[k])MAKE[k]=function(){const g=new THREE.Group();treeAt(g,0,0,k==='pine'?1.2:.45);return g;};
