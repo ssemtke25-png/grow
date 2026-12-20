@@ -58,7 +58,7 @@ bTour.onclick=()=>{tour=!tour;bTour.classList.toggle('on',tour);if(tour){follow=
 canvas.addEventListener('pointerdown',()=>{if(tour){tour=false;bTour.classList.remove('on');}});
 if(DEMO){const s=window.DEMO_DATA;bTour.style.display='';document.body.classList.add('demo');follow=false;bFollow.classList.remove('on');
   if(s.cam){controls.target.set(...s.cam.t);camera.position.set(...s.cam.p);}if(s.hero&&hero)hero.position.set(s.hero[0],groundAt(s.hero[0],s.hero[1]),s.hero[1]);
-  document.querySelector('#top h1').textContent='도청신도시 꾸미기 · 본보기 마을';toast('본보기 마을이에요 · 둘러보기를 누르면 카메라가 마을을 돌아요 (바꾼 것은 저장 안 됨)');}
+  document.querySelector('#top h1').title='도청신도시 꾸미기 · 본보기 마을';toast('본보기 마을이에요 · 둘러보기를 누르면 카메라가 마을을 돌아요 (바꾼 것은 저장 안 됨)');}
 const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0,infoT=0;
 save=DIAG.wrap("save",save);
 (function loop(now){requestAnimationFrame(loop);DIAG.begin(now);const dt=Math.min(.05,(now-last)/1000);last=now;
@@ -85,6 +85,7 @@ save=DIAG.wrap("save",save);
     let jy2=0;if(U.jump){U.jump+=dt*3;const t=U.jump-1;jy2=Math.sin(Math.min(1,t)*Math.PI)*2;if(t>1)U.jump=0;}
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
     let base=hr&&!hr.tn?roadY(hi,hj,hero.position.x,hero.position.z)+.04:groundAt(hero.position.x,hero.position.z);
+    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest')base=Math.max(base,park.g.position.y+park.m.position.y+.26);
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}

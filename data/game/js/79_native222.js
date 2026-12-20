@@ -38,12 +38,26 @@ b(0xa6c48a,0,.06,0,w,.12,d);b(0xc8c3b6,0,.15,d/2-2,w-1,.15,3);for(let i=0;i<Math
 if(false){tower(-4.3,-7.5,10,true,101);tower(4.3,-7.5,12,true,102);tower(-4.3,1,9,true,103);tower(4.3,1,11,true,104);b(0xe1c9a8,0,.17,5.5,8,.18,3.6);b(0x84b6a2,0,.28,5.5,3.5,.2,2.6);b(0xe8ae77,-.8,.9,5.5,.8,1.2,.8);let slide=b(0xe8b15e,.1,.65,5.5,1.6,.15,.6);slide.rotation.z=-.5;for(let a of [-6.8,6.8])for(let zz of [-10,-3,5,8])plant(a,zz,.65);b(0xf5e4cd,-2.3,1.1,d/2-.3,.45,2,.45);b(0xf5e4cd,2.3,1.1,d/2-.3,.45,2,.45);b(0x92aaa1,0,2.1,d/2-.3,5.1,.45,.7);label('GROW 정원',0,2.1,d/2+.08,3.7);}
 else{tower(0,-2,complex?12:5,false,201);for(let a of [-4.5,4.5])for(let zz of [-4,0,2])plant(a,zz,.7);b(0xe5c9a2,0,.17,2.1,2,.16,3);label('GROW',0,2.25,.45,1.6);}return g;}const shopInfo={cafe:['구름 카페',0xe9a6b1,0x75b9ad],bakery:['햇살 빵집',0xf5c46e,0xc67b50],restaurant:['온기 식당',0xd77966,0x8b6953],convenience:['하루 마켓',0xa8d9c7,0x548fbd],flower:['꽃담',0xc4a6da,0xe9a1b9],fashion:['모아 옷집',0xe7a4c5,0x8e83c3],book:['숲 책방',0xb7c69a,0x9a7759],pharmacy:['푸른 약국',0xf2f2df,0x55a88b],salon:['봄 미용실',0xf1b8a0,0xb27db0],mall:['구름 쇼핑몰',0xf5d9b4,0x77b9bc],department:['루미 백화점',0xffe6c4,0xc9a26a],market:['마루 마트',0xf1cf85,0x79b5a0],cinema:['별빛 극장',0xb5a6d8,0xd57caa],office:['포레 오피스',0xe4e8dd,0x79a9b5],mixed:['GROW 스카이',0xffe6c9,0xc6a05e]};
 const ledPanels=[];
-function refreshLED(now){for(const p of ledPanels){if(document.hidden)continue;let i=Math.floor(now/6500)%p.ads.length;if(i===p.index)continue;p.index=i;let [bg,tag,main,sub]=p.ads[i],c=p.ctx;let grad=c.createLinearGradient(0,0,512,192);grad.addColorStop(0,bg);grad.addColorStop(1,'#172c48');c.fillStyle=grad;c.fillRect(0,0,512,192);c.fillStyle='#ffffff';c.textAlign='center';c.font='bold 22px sans-serif';c.fillText(tag,256,35,480);c.font='bold 43px sans-serif';c.fillText(main,256,105,480);c.font='24px sans-serif';c.fillText(sub,256,151,480);c.fillStyle='rgba(0,0,0,.13)';for(let y=0;y<192;y+=4)c.fillRect(0,y,512,1);p.tex.needsUpdate=true;}}
+const ledDefaults={
+ office:[['#126b83','경상북도 토지정보과','반듯한 경계, 행복한 이웃','지적재조사사업'],['#23765e','경상북도 토지정보과','쉽고 편리한 도로명주소','주소로 연결되는 일상']],
+ department:[['#a34c75','루미 백화점','WINTER SALE','빛나는 겨울 쇼핑'],['#247c70','루미 백화점','GIFT COLLECTION','특별한 선물'],['#b77a38','루미 백화점','LUMI FESTIVAL','즐거운 쇼핑의 순간']]
+};
+let ledAds=JSON.parse(JSON.stringify(ledDefaults));
+try{const saved=JSON.parse(localStorage.getItem('grow_led252')||'null');for(const k of Object.keys(ledDefaults))if(Array.isArray(saved?.[k])&&saved[k].length&&saved[k].length<=3&&saved[k].every(a=>Array.isArray(a)&&a.length===4&&/^#[0-9a-f]{6}$/i.test(a[0])&&a.slice(1).every(t=>typeof t==='string'&&t.length<=42)))ledAds[k]=saved[k];}catch(e){}
+function refreshLED(now,force=false){
+ for(const p of ledPanels){if(document.hidden&&!force)continue;const ads=ledAds[p.kind];let i=Math.floor(now/5500)%ads.length;if(i===p.index&&!force)continue;p.index=i;
+ const [bg,tag,main,sub]=ads[i],c=p.ctx;let grad=c.createLinearGradient(0,0,512,192);grad.addColorStop(0,bg);grad.addColorStop(1,'#172c48');c.fillStyle=grad;c.fillRect(0,0,512,192);
+ c.fillStyle='#ffffff';c.textAlign='center';c.font='bold 23px sans-serif';c.fillText(tag,256,34,480);c.font='bold 45px sans-serif';c.fillStyle='#fff8c9';c.fillText(main,256,110,484);c.font='25px sans-serif';c.fillStyle='#fff';c.fillText(sub,256,159,480);
+ c.fillStyle='rgba(0,0,0,.11)';for(let y=0;y<192;y+=4)c.fillRect(0,y,512,1);p.tex.needsUpdate=true;
+ }
+}
+window.growLED252={get:k=>ledAds[k].map(a=>a.slice()),set(k,ads){if(!ledDefaults[k]||!ads.length||ads.length>3)return false;ledAds[k]=ads.map(a=>[a[0],...a.slice(1).map(t=>String(t).slice(0,42))]);try{localStorage.setItem('grow_led252',JSON.stringify(ledAds));}catch(e){}refreshLED(performance.now(),true);return true;},reset(k){if(!ledDefaults[k])return;this.set(k,ledDefaults[k]);},panels:()=>ledPanels.map(p=>({kind:p.kind,index:p.index,version:p.tex.version}))};
 function commercialLot(x,z,w,d,k){const g=new THREE.Group();g.position.set(x,0,z);const [name,c,a]=shopInfo[k],cream=0xfff1dc,glass=0x6799ad;
 function b(c,x,y,z,w,h,d,r=.18){let m=new THREE.Mesh(r>.25?soft(w,h,d,r):roundedBox(w,h,d),mat(c));m.position.set(x,y,z);g.add(m);return m;}
 function ell(c,x,y,z,w,h,d){let m=new THREE.Mesh(ball,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
 function sign(t,x,y,z,w){let cv=document.createElement('canvas');cv.width=256;cv.height=64;let ctx=cv.getContext('2d');ctx.fillStyle='#fff2da';ctx.fillRect(0,0,256,64);ctx.fillStyle='#354c52';ctx.font='bold 32px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,128,32,244);let tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;let m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);g.add(m);}
-function led(x,y,z,w,h,ads){b(0x29343f,x,y,z-.10,w+.22,h+.22,.23,.12);let cv=document.createElement('canvas');cv.width=512;cv.height=192;let ctx=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,toneMapped:false}));m.position.set(x,y,z+.04);g.add(m);ledPanels.push({ctx,tex,ads,index:-1});}
+function led(x,y,z,w,h,ads){b(0x27323f,x,y,z-.12,w+.36,h+.36,.32,.12);let cv=document.createElement('canvas');cv.width=512;cv.height=192;let ctx=cv.getContext('2d'),tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;let mt=new THREE.MeshBasicMaterial({map:tex,toneMapped:false});mt.userData.growLED=true;let m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mt);m.position.set(x,y,z+.065);m.userData.growLEDKind=k;g.add(m);ledPanels.push({ctx,tex,kind:k,index:-1});refreshLED(performance.now(),true);}
+
 function plant(x,z,r=.4,y=0){b(0x99765b,x,y+r*.5,z,.12,r,.12);ell(0x84b67b,x,y+r*1.3,z,r,r,r);}
 function facade(y,ww,dd,shift=0){for(let j=-1;j<=1;j++){b(glass,shift+j*ww*.25,y,dd/2+.025,ww*.20,.68,.12);b(cream,shift+j*ww*.25,y-.39,dd/2+.11,ww*.22,.10,.25);}for(let side of [-1,1])b(glass,shift+side*(ww/2+.02),y,0,.12,.68,dd*.52);}
 b(0xb8c69c,0,.07,0,w,.14,d);b(0xd9cbb6,0,.15,0,w-.3,.12,d-.3);
@@ -67,9 +81,9 @@ else if(k==='salon'){body(2.65);roof(3);window(-1.1,1.2,1.6,1.5);door(.85);for(l
 else{body(2.4);roof(2.75);window(-1.2,1.2,1.5,1.5);door(.8);b(0xffb43d,0,2.3,F+.15,ww,.2,.2);b(0x27aa80,0,2.08,F+.15,ww,.18,.2);}
 sign(name,0,k==='fashion'||k==='book'?2.65:2.38,F+.26,ww*.60);
 }else if(k==='mixed'||k==='office'){let baseW=w-1.4,baseD=d-2.3; b(c,0,1.6,-.5,baseW,2.8,baseD,.85);b(a,0,2.85,-.5,baseW+.15,.35,baseD+.1,.16);for(let i=-2;i<=2;i++)b(glass,i*baseW*.17,1.45,baseD/2-.4,baseW*.14,1.8,.18);sign(name,0,2.5,baseD/2-.28,baseW*.55);let towers=k==='mixed'?2:1;for(let t=0;t<towers;t++){let xx=towers===2?(t?3.1:-3.1):0, floors=k==='mixed'?(t?17:21):12,ww=towers===2?5.3:8,dd=5.2;for(let j=0;j<floors;j++){let f=j>=floors-4?.76:1,shift=j>=floors-4?(t?.35:-.35):0,y=3.4+j*.94;b(j%4===0?cream:c,xx+shift,y,-.8,ww*f,.91,dd*f,.43);b(glass,xx+shift,y,-.8+dd*f/2+.025,ww*f*.78,.62,.13);for(let side of [-1,1])b(glass,xx+shift+side*ww*f/2,y,-.8,.13,.62,dd*f*.65);if(j%3===0)b(a,xx+shift,y-.38,-.8,ww*f+.28,.15,dd*f+.3,.07);if(k==='mixed'&&j%2===0)b(cream,xx+shift,y-.32,-.8+dd*f/2+.25,ww*f*.75,.15,.65,.07);}let top=3.4+(floors-1)*.94+.55;b(a,xx,top,-.8,ww*.78,.3,dd*.78,.14);b(0x95b785,xx,top+.2,-.8,ww*.65,.12,dd*.65);plant(xx,-.8,.5,top+.2);}
-if(k==='office'){led(0,15.05,1.35,5.7,2.05,[['#126b83','경상북도 토지정보과','반듯한 경계, 행복한 이웃','지적재조사사업'],['#23765e','경상북도 토지정보과','쉽고 편리한 도로명주소','주소로 연결되는 일상']]);}
+if(k==='office'){led(0,15.20,1.48,6.65,2.45,[['#126b83','경상북도 토지정보과','반듯한 경계, 행복한 이웃','지적재조사사업'],['#23765e','경상북도 토지정보과','쉽고 편리한 도로명주소','주소로 연결되는 일상']]);}
 if(k==='mixed'){b(cream,0,12,-.8,3.2,.65,1.9,.3);b(glass,0,12.45,-.8,3.2,.55,1.6,.22);ell(0x81bac7,0,.28,d/2-1.15,1.25,.13,.65);ell(cream,0,.48,d/2-1.15,.22,.35,.22);}
-}else if(k==='department'||k==='mall'){let ww=w-1.5,dd=d-2.5,dep=k==='department',gold=dep?0xd6a34f:0x23a6a1,iv=dep?0xffe8bd:0xffd3ab;for(let j=0;j<3;j++){let f=1-j*.13,y=1.15+j*1.65;b(iv,0,y,-.6,ww*f,1.6,dd*f,1.0);b(gold,0,y+.72,-.6,ww*f+.1,.18,dd*f+.1,.12);for(let i=-2;i<=2;i++)b(glass,i*ww*f*.16,y,-.6+dd*f/2+.04,ww*f*.13,1.12,.16,.14);}let dome=new THREE.Mesh(ball,mat(dep?0x78aebf:0x57b9c4));dome.position.set(0,5.15,-.6);dome.scale.set(ww*.29,1.65,dd*.32);g.add(dome);for(let side of [-1,1]){b(gold,side*ww*.18,2.15,dd/2-.4,.36,3.9,.38,.18);ell(iv,side*ww*.18,4.15,dd/2-.4,.32,.2,.32);}b(glass,0,1.6,dd/2-.38,ww*.28,2.4,.22,.18);b(gold,0,3.25,dd/2-.25,ww*.42,.25,.85,.12);if(dep){led(0,3.85,dd/2+.02,ww*.48,2.0,[['#a34c75','루미 백화점','WINTER SALE','빛나는 겨울 쇼핑'],['#247c70','루미 백화점','GIFT COLLECTION','특별한 선물'],['#b77a38','루미 백화점','LUMI FESTIVAL','즐거운 쇼핑의 순간']]);}else sign(name,0,3.65,dd/2-.18,ww*.48);ell(0x73c4d0,0,.3,d/2-.65,1.15,.12,.46);ell(cream,0,.58,d/2-.65,.17,.4,.17);for(let side of [-1,1])plant(side*ww*.32,-.6,.55,4.6);
+}else if(k==='department'||k==='mall'){let ww=w-1.5,dd=d-2.5,dep=k==='department',gold=dep?0xd6a34f:0x23a6a1,iv=dep?0xffe8bd:0xffd3ab;for(let j=0;j<3;j++){let f=1-j*.13,y=1.15+j*1.65;b(iv,0,y,-.6,ww*f,1.6,dd*f,1.0);b(gold,0,y+.72,-.6,ww*f+.1,.18,dd*f+.1,.12);for(let i=-2;i<=2;i++)b(glass,i*ww*f*.16,y,-.6+dd*f/2+.04,ww*f*.13,1.12,.16,.14);}let dome=new THREE.Mesh(ball,mat(dep?0x78aebf:0x57b9c4));dome.position.set(0,5.15,-.6);dome.scale.set(ww*.29,1.65,dd*.32);g.add(dome);for(let side of [-1,1]){b(gold,side*ww*.18,2.15,dd/2-.4,.36,3.9,.38,.18);ell(iv,side*ww*.18,4.15,dd/2-.4,.32,.2,.32);}b(glass,0,1.6,dd/2-.38,ww*.28,2.4,.22,.18);b(gold,0,3.25,dd/2-.25,ww*.42,.25,.85,.12);if(dep){led(0,4.05,dd/2+.15,ww*.57,2.22,[['#a34c75','루미 백화점','WINTER SALE','빛나는 겨울 쇼핑'],['#247c70','루미 백화점','GIFT COLLECTION','특별한 선물'],['#b77a38','루미 백화점','LUMI FESTIVAL','즐거운 쇼핑의 순간']]);}else sign(name,0,3.65,dd/2-.18,ww*.48);ell(0x73c4d0,0,.3,d/2-.65,1.15,.12,.46);ell(cream,0,.58,d/2-.65,.17,.4,.17);for(let side of [-1,1])plant(side*ww*.32,-.6,.55,4.6);
 }else{let ww=w-1.5,dd=d-2.5;let levels=k==='department'?4:k==='mall'?3:2;for(let j=0;j<levels;j++){let f=1-j*.10,y=.3+(j+.5)*1.45,shift=j%2?.45:-.25;b(j%2?cream:c,shift,y,-.55,ww*f,1.4,dd*f,.65);b(a,shift,y+.65,-.55,ww*f+.15,.2,dd*f+.15,.09);for(let i=-2;i<=2;i++)b(glass,shift+i*ww*f*.16,y,-.55+dd*f/2+.04,ww*f*.13,.85,.14);for(let side of [-1,1])b(glass,shift+side*ww*f/2,y,-.55,.13,.85,dd*f*.55);}let top=.3+levels*1.45;b(0x9bbd8c,0,top+.08,-.55,ww*.58,.16,dd*.55);for(let i=-1;i<=1;i++)plant(i*1.5,-.55,.45,top+.16);if(k==='cinema'){ell(a,0,top+.6,-.55,ww*.32,.85,dd*.30);for(let i=0;i<7;i++)ell(0xf4ce79,-2.4+i*.8,2.1,dd/2-.3,.15,.15,.15);}if(k==='market')b(a,0,top+.25,-.55,ww*.85,.55,dd*.75,.26);b(cream,0,1.35,dd/2-.35,ww*.36,.25,1.2,.12);sign(name,0,2.25,dd/2-.25,ww*.55);}
 if(w>=9){plant(-w/2+.65,d/2-.65,.5);plant(w/2-.65,d/2-.65,.5);}return g;}
 const civicMap={elem:0,library:1,council:2,hospital:3,field:4,kinder:5,daycare:5,admin:6,hall:7,fire:8,police:9};
@@ -208,16 +222,44 @@ for(let g=0;g<2;g++){const card=document.createElement('button');card.className=
 document.getElementById('bWho').onclick=()=>{if(PLAY.on)return;[...cards.children].forEach((c,n)=>{const on=n===gender;c.classList.toggle('cur',on);c.querySelector('.now')?.remove();if(on){const mark=document.createElement('small');mark.className='now';mark.textContent='지금 캐릭터';c.appendChild(mark);}});document.getElementById('pickBack').style.display=hero?'inline-block':'none';pick.style.display='flex';};
 const sizeBtn=document.createElement('button');sizeBtn.textContent='크게';sizeBtn.title='M · 주인공 크기 변경';function resizeHero(){if(!hero||PLAY.on)return;large=!large;hero.scale.setScalar(large?2.3:1);sizeBtn.textContent=large?'작게':'크게';}sizeBtn.onclick=resizeHero;control.after(sizeBtn);
 addEventListener('keydown',e=>{if(e.repeat||['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName))return;if(e.code==='KeyM')resizeHero();if(e.code==='Space'&&hero&&!ghost&&!PLAY.on)hero.userData.jump=1;});
-window.growSpriteTick=function(dt,moving){
- if(!hero)return;attach();if(PLAY.on)moving=!!(keys.KeyW||keys.KeyA||keys.KeyS||keys.KeyD||keys.ArrowUp||keys.ArrowDown||keys.ArrowLeft||keys.ArrowRight);
- if(was&&!moving)brake=.23;was=moving;brake=Math.max(0,brake-dt);if(moving)phase+=dt*12;
- const cam=Math.atan2(camera.position.x-hero.position.x,camera.position.z-hero.position.z),rel=hero.rotation.y-cam,sn=Math.sin(rel),cs=Math.cos(rel),side=Math.abs(sn)>.66,view=side?(moving||brake>0?3:1):(cs>0?0:2),im=imgs[gender][view];if(!im.complete||!im.naturalWidth)return;
- const pk=[gender,view,Math.sign(sn),moving?Math.floor(phase*3):brake>0?Math.floor(brake*25):0].join("|");if(pk===paintKey)return;paintKey=pk;ctx.clearRect(0,0,512,512);let h=466,w=h*im.width/im.height;if(w>480){h*=480/w;w=480;}
- ctx.save();ctx.translate(256,501);if(side)ctx.scale((sn>=0?1:-1)*(gender?1:-1),1);if(brake>0)ctx.rotate((side?1:.35)*-.12*brake/.23);
- ctx.translate(0,moving?-Math.abs(Math.sin(phase))*9:0);
- if(moving){let cut=Math.round(im.height*.75),mid=Math.round(im.width*(side?.57:.5)),k=h/im.height;
- for(let j=0;j<2;j++){let sx=j?mid:0,sw=j?im.width-mid:mid;ctx.save();const stride=Math.sin(phase)*(j?1:-1);ctx.translate((sx+sw*.5)*k-w/2,cut*k-h);if(side){ctx.rotate(stride*.31);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,0,sw*k,(im.height-cut)*k);}else{const lift=Math.max(0,stride)*h*.055;ctx.scale(1,1+stride*.12);ctx.drawImage(im,sx,cut,sw,im.height-cut,-sw*k/2,-lift,sw*k,(im.height-cut)*k);}ctx.restore();}
- ctx.drawImage(im,0,0,im.width,cut,-w/2,-h,w,cut*k);
- }else ctx.drawImage(im,-w/2,-h,w,h);ctx.restore();tex.needsUpdate=true;
+// Four direction cutout animation: real alternating stride, no horizontal split-wiggle.
+const poseData=[
+ {front:{hip:405,split:153,legs:[[82,153],[153,230]]},back:{hip:407,split:149,legs:[[73,149],[149,232]]},run:{body:[[0,0],[330,0],[330,220],[398,220],[398,310],[336,310],[321,368],[300,391],[263,415],[195,410],[145,390],[100,365],[100,285],[0,285]],legs:[{poly:[[141,380],[205,373],[239,409],[192,445],[150,480],[149,506],[42,506],[37,447],[83,413],[123,403]],hip:[189,394],foot:[98,468]},{poly:[[230,372],[292,365],[318,386],[382,388],[389,483],[350,490],[317,477],[308,449],[261,448],[225,418]],hip:[260,400],foot:[350,450]}]}},
+ {front:{hip:393,split:199,legs:[[126,199],[199,275]]},back:{hip:400,split:128,legs:[[52,128],[128,202]]},run:{body:[[0,0],[435,0],[435,270],[340,270],[336,350],[305,389],[262,408],[180,397],[153,354],[72,321],[72,245],[0,218]],legs:[{poly:[[167,370],[224,370],[250,408],[206,432],[161,467],[138,488],[91,478],[88,436],[104,385],[147,377]],hip:[203,389],foot:[125,445]},{poly:[[254,371],[306,369],[349,408],[396,411],[435,415],[435,502],[347,503],[310,461],[273,435],[241,408]],hip:[277,390],foot:[376,463]}]}}
+];
+function clipPoly(im,poly){ctx.save();ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(im,0,0);ctx.restore();}
+let lastHero=null,lastX=0,lastZ=0,animT=0,active=false,brakeT=0,eased=0;
+window.growSpriteTick=function(dt,requested){
+ if(!hero)return;attach();const P=hero.position;
+ if(lastHero!==hero){lastHero=hero;lastX=P.x;lastZ=P.z;active=false;brakeT=0;eased=0;animT=0;paintKey='';}
+ const dx=P.x-lastX,dz=P.z-lastZ;lastX=P.x;lastZ=P.z;
+ const moved=Math.hypot(dx,dz),moving=!!(requested||PLAY.on)&&moved>Math.max(.006,dt*.10)&&moved<Math.max(8,dt*80)&&!(PLAY.on&&PLAY.car);
+ if(active&&!moving)brakeT=.23;active=moving;if(moving){brakeT=0;animT+=dt*2.8;}else brakeT=Math.max(0,brakeT-dt);
+ eased=THREE.MathUtils.lerp(eased,moving?1:0,Math.min(1,dt*13));
+ const a=Math.atan2(camera.position.x-P.x,camera.position.z-P.z),rel=hero.rotation.y-a,sn=Math.sin(rel),cs=Math.cos(rel),side=Math.abs(sn)>.66;
+ const jumping=!!hero.userData.jump&&!PLAY.on,run=moving||brakeT>0||eased>.10,view=side?(run?3:1):(cs>0?0:2);
+ const im=imgs[gender][view];if(!im.complete||!im.naturalWidth)return;
+ const frame=run?Math.floor(animT*12)%12:0,q=frame/12*Math.PI*2,stride=Math.sin(q)*Math.max(eased,.12),br=Math.floor(brakeT*30),jp=jumping?Math.floor(hero.userData.jump*12):0;
+ const pk=[gender,view,side?Math.sign(sn):0,run?frame:0,Math.floor(eased*5),br,jp].join('|');
+ hero.userData.growPose={view:side?(sn>0?'left':'right'):(cs>0?'front':'back'),moving,frame,stride,brake:brakeT,jumping};
+ if(pk===paintKey)return;paintKey=pk;ctx.clearRect(0,0,512,512);
+ const h=466,w=h*im.width/im.height,k=h/im.height;ctx.save();ctx.translate(256,498);if(side)ctx.scale((sn>=0?1:-1)*(gender?1:-1),1);
+ if(brakeT>0)ctx.rotate((side?1:.25)*-.19*brakeT/.23);const bob=run?Math.abs(Math.sin(q))*6:0;ctx.translate(0,-bob);
+ ctx.scale(k,k);ctx.translate(-im.width/2,-im.height);
+ if(view===3&&run){
+  const D=poseData[gender].run;
+  const order=stride>=0?[1,0]:[0,1];
+  for(const j of order){const L=D.legs[j],v0=Math.atan2(L.foot[0]-L.hip[0],L.foot[1]-L.hip[1]),am=(j?1:-1)*stride*(gender?-1:1);
+   const target=am*.98,angle=v0-target;ctx.save();ctx.translate(...L.hip);ctx.rotate(angle);ctx.translate(-L.hip[0],-L.hip[1]);clipPoly(im,L.poly);ctx.restore();}
+  clipPoly(im,D.body);
+ }else if((view===0||view===2)&&(run||jumping)){
+  const D=poseData[gender][view===0?'front':'back'],order=stride>=0?[1,0]:[0,1];
+  for(const j of order){const [lo,hi]=D.legs[j],v=(j?1:-1)*stride,depth=view===0?v:-v;
+   // Keep each hip fixed. Foot foreshortening and overlap convey front/back running rather than a sideways split.
+   const x=(lo+hi)/2,dy=jumping?-6:0,scale=jumping?.72:1+depth*.30;
+   ctx.save();ctx.translate(x+(D.split-x)*Math.max(0,-depth)*.18,D.hip+dy);ctx.scale(1+Math.max(0,depth)*.09,scale);ctx.drawImage(im,lo,D.hip,hi-lo,im.height-D.hip,-(hi-lo)/2,0,hi-lo,im.height-D.hip);ctx.restore();}
+  ctx.drawImage(im,0,0,im.width,D.hip,0,0,im.width,D.hip);
+ }else ctx.drawImage(im,0,0);
+ ctx.restore();tex.needsUpdate=true;
 };
 })();

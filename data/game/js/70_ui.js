@@ -153,7 +153,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ── 18. 달리기 · 단축키 ──
 const keys={};
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;keys[e.code]=true;
+addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;keys[e.code]=true;
   if(e.code==='Escape'){stopAll();closeInfo();}
   if(e.code==='KeyR'&&ghost)rotGhost(1);if(e.code==='KeyQ'&&ghost)rotGhost(-1);
   if(e.code==='Space'){e.preventDefault();if(ghost)dropGhost();}});

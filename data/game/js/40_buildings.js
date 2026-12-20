@@ -26,7 +26,7 @@ function check(k,i0,j0,rot,skip){const hs=[];let bad='';
   if(!bad&&(hi-lo)/(Math.max(w,d)*CS)>.32)bad='너무 비탈이에요';
   return{bad,lo,hi,x:(i0+w/2)*CS,z:(j0+d/2)*CS};}
 function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);varyModel(m,k,i0,j0);if(!m.userData.native222)mergeModel(m);
-  if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M('#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
+  if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M(k==='millenniumForest'?'#779f60':'#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
 const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
@@ -142,7 +142,7 @@ function rebuildOne(c){c.dirty=false;c.firstDirty=null;c.lastDirty=null;
         const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;if(plain)return;
         if(!Array.isArray(mt)&&mt.userData.growSurface){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);if(!textured.has(mt))textured.set(mt,[]);textured.get(mt).push(geo);return;}
         const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
-        const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb};c.small.push(s);smallObjs.push(s);});
+        const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb,led:!!(mt.userData.growLED||mt.userData.growSign)};c.small.push(s);smallObjs.push(s);});
       o.g.visible=false;o.chunked=true;}
     for(const isW of[false,true]){let n=0;for(const o of L)n+=(isW?o.cc.win:o.cc.vc).n;if(!n)continue;
       const P=new Float32Array(n*3),N=new Float32Array(n*3),Cc=isW?null:new Float32Array(n*3),la=isW?new THREE.BufferAttribute(new Float32Array(n).fill(1),1):null;let at=0;
@@ -163,4 +163,4 @@ function rebuildChunks(runtime=false){let did=0;const now=performance.now();
   }
   if(did){lodT=1;if(typeof lightTick==='function')lightTick(true);}}
 function chunkTick(dt){for(const c of chunks.values())if(c.dirty){rebuildChunks(true);break;}
-  lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.big?RB:R2);}}}
+  lodT+=dt;if(lodT>.5){lodT=0;const cp=camera.position,R2=110*110,RB=400*400;for(const s of smallObjs){const dd=(s.x-cp.x)**2+(s.y-cp.y)**2+(s.z-cp.z)**2;s.m.visible=dd<(s.led?550*550:s.big?RB:R2);}}}
