@@ -35,7 +35,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-setQuality(QUAL);load();ensureGate();refreshAll();rebuildChunks();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();refreshAll();rebuildChunks();Rail257.init();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -96,7 +96,7 @@ save=DIAG.wrap("save",save);
   if(ghost)ghost.g.position.y=ghost.y0+1.1+Math.sin(now/300)*.3;
   for(const b of built)if(b.t<1)buildAnim(b,dt);   // 다 지어지면 구역 덩어리로
   for(let n=dying.length-1;n>=0;n--){const o=dying[n];o.dead+=dt*1.6;const t=Math.min(1,o.dead);o.g.scale.y=Math.max(.02,1-t);o.g.rotation.z=Math.sin(t*20)*.05*(1-t);o.g.position.y-=dt*.6;if(t>=1){scene.remove(o.g);dying.splice(n,1);}}
-  if(PLAY.on&&window.growSpriteTick)growSpriteTick(dt,false);drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
+  if(PLAY.on&&window.growSpriteTick)growSpriteTick(dt,false);Rail257.tick(dt);drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
   if(watch){const w=drawn.find(d=>d.r===watch);
     if(w){const dx=w.x-controls.target.x,dy=w.y+2-controls.target.y,dz=w.z-controls.target.z;controls.target.x+=dx;controls.target.y+=dy;controls.target.z+=dz;camera.position.x+=dx;camera.position.y+=dy;camera.position.z+=dz;}
     else{toast(`${watch.name} : ${nowText(watch)}`);watch=null;}}
