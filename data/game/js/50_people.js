@@ -287,7 +287,7 @@ function wPose(nd,r,sw){part(wLeg,nd*2,-.12,.55,0,sw);part(wLeg,nd*2+1,.12,.55,0
 let walkN=-1;
 const QUE=new Map();let lastMd=-1,PRE=[],preI=0,preDay=-1;
 function carStop(q){const cur=SIGCELL.get(key(...cellOf(q.x,q.z)));for(let n=0;n<7;n++){const L=1.3+n*2.5,S=SIGCELL.get(key(...cellOf(q.x+q.dx*L,q.z+q.dz*L)));if(!S)continue;if(cur===S)return false;
-  const ax=Math.abs(q.dx)>Math.abs(q.dz)?'h':'v',st=sigOf(ax,gameMin%1440);if(st!=='r'&&st!=='y')return false;const k=S.n+ax+(q.dx+q.dz>0?1:0),c=QUE.get(k)||0;if(n>c)return false;QUE.set(k,c+1);return true;}return false;}
+  const ax=Math.abs(q.dx)>Math.abs(q.dz)?'h':'v',st=sigOf(ax,gameMin%1440);if(st!=='r'&&st!=='y')return false;if(L>Math.max(2.0,(q.toySize?.hl||1)+.80))return false;return true;}return false;}
 function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let dG=lastMd<0?0:md-lastMd;if(dG<0||dG>20)dG=0;lastMd=md;QUE.clear();signalTick();
   if(townTask||townDirty&&(!dayTask||dayTask.road!==RI||built.length<dayTask.buildings.size||townRemovedDuringPlan()))buildTown();
   if(!townTask&&planOf!==day)planDay(day);

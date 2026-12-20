@@ -8,6 +8,7 @@ let gameMin=8*60,speed=1;const DAY_MS=240000;   // 보통 빠르기 : 하루 4�
  document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>set(+b.dataset.s));const sv=+(localStorage.getItem('grow_speed')||1);if([.5,1,2,4].includes(sv))set(sv);}
 const clockEl=document.getElementById('clock');let lastNight=null;
 function dayLight(){const h=(gameMin/60)%24;document.body.classList.toggle('grow-night',h>=20||h<6);const t=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;   // 0 밤 · 1 낮
+  growGlowTick(h,t);
   // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
   const lk=Math.max(0,Math.min(1,(.45-t)/.3))*(roads.size?1:0);   // 가로등 켜진 정도
   hemi.intensity=.3+.2*t+.14*lk;roadMatA.emissive.setRGB(.15*lk,.11*lk,.05*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.72+.28*t,.78+.22*t,1);amb.intensity=.12+.18*t;sun.intensity=.78*t;scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);

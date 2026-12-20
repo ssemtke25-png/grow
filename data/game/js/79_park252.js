@@ -3,8 +3,7 @@
 (()=>{
 const k='millenniumForest';B[k]={cat:'fun',n:'천년숲',ic:'🌳',w:16,d:14,svc:24,noPlate:1,lv:1,info:'대형 숲 공원 · 산책로·맨발길·쉼터'};
 SVC_KIND[k]='쉼터';
-const lampMat=new THREE.MeshStandardMaterial({color:0xe9ddac,emissive:0xffdd90,emissiveIntensity:.1,roughness:.55});
-const old=window.growFacadeNight;window.growFacadeNight=function(night){if(old)old(night);lampMat.emissiveIntensity=night?1.6:.08;};
+const lampMat=growGlowMaterial(0xffdf9d,'park');
 let cached=null;
 MAKE[k]=()=>{
  if(cached)return cached.clone(true);
@@ -70,7 +69,7 @@ MAKE[k]=()=>{
  for(let i=0;i<16;i++){const x=(rnd()-.5)*28,z=(rnd()-.5)*23;if(tracks.some(({ps,w})=>ps.some(p=>Math.hypot(p.x-x,p.z-z)<w/2+.35)))continue;m(rockgeo,'#9f9b86',x,.19,z,.3,.23,.28);}
  g.userData.parkTrees=trees;
  // Preserve the one shared lamp material as a small emissive surface; no real point lights.
- lampMat.transparent=true;lampMat.opacity=1;
+ // Shared opaque emissive material is chunk-batched.
  mergeModel(g);g.userData.native222=k;cached=g;return g.clone(true);
 };
 })();

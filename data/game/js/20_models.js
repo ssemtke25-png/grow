@@ -14,6 +14,22 @@ function txtPlane(g,t,w,h,bg,fg,x,y,z,ry=0){const tk=[t,w,h,bg,fg].join('|');if(
   c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);c.fillStyle=fg;c.font=`bold ${Math.round(cv.height*.55)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,cv.height/2+2);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}
 const winM=new THREE.MeshStandardMaterial({color:'#7fa6c9',roughness:.3,emissive:'#000000'});winM.userData.win=1;   // 밤에 창문 불
+// Shared emissive materials: keep them out of the plain vertex-color bake.
+const growGlowMats=new Map(),growGlowTex=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);
+growGlowTex.needsUpdate=true;
+let growGlowHour=12,growGlowDark=0;
+// Sign colors are baked as vertex colors into one material per city chunk.
+const growGlowSignBatch=new THREE.MeshStandardMaterial({vertexColors:true,color:0xffffff,emissive:0xffffff,emissiveIntensity:0,roughness:.72});
+growGlowSignBatch.userData.growGlow='sign';
+growGlowSignBatch.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance *= vColor.rgb;');};
+growGlowSignBatch.customProgramCacheKey=()=> 'grow-sign-color-266';
+function growGlowLevel(k){return growGlowDark*(k==='shop'?(growGlowHour>=23||growGlowHour<6?.30:1.28):k==='house'?(growGlowHour>=0&&growGlowHour<5?.45:1.12):k==='sign'?(growGlowHour>=23||growGlowHour<6?.20:.76):1.35);}
+function growGlowMaterial(c,k='sign'){
+ const col=new THREE.Color(c),key=k+':'+col.getHexString();
+ if(!growGlowMats.has(key)){const m=new THREE.MeshStandardMaterial({color:col,map:growGlowTex,emissive:k==='house'||k==='shop'?0xffd68d:col,emissiveIntensity:growGlowLevel(k),roughness:.72});m.userData.growSurface=1;m.userData.growGlow=k;growGlowMats.set(key,m);}
+ return growGlowMats.get(key);
+}
+function growGlowTick(h,t){const dark=Math.round(Math.max(0,Math.min(1,(.67-t)/.58))*20)/20;if(dark===growGlowDark&&Math.floor(h)===Math.floor(growGlowHour))return;growGlowHour=h;growGlowDark=dark;growGlowSignBatch.emissiveIntensity=growGlowLevel("sign");for(const m of growGlowMats.values())m.emissiveIntensity=growGlowLevel(m.userData.growGlow);}
 function wins(g,w,h,d,y0,floors,fh){for(let f=0;f<floors;f++){const m=new THREE.Mesh(new THREE.BoxGeometry(w*.86,fh*.42,d+.04),winM);m.position.set(0,y0+f*fh+fh*.5,0);g.add(m);}}
 
 // 표지판 그림

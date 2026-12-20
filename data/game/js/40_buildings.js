@@ -146,7 +146,7 @@ function rebuildOne(c){c.dirty=false;c.firstDirty=null;c.lastDirty=null;
     for(const o of L){o.g.visible=true;o.g.updateMatrixWorld(true);if(!o.cc)o.cc=bakeBld(o);const bulb=o.m.userData.bulb;
       o.g.traverse(m=>{if(!m.isMesh)return;const mt=m.material;
         const plain=!Array.isArray(mt)&&mt.isMeshStandardMaterial&&!mt.map&&!mt.transparent&&m!==bulb;if(plain)return;
-        if(!Array.isArray(mt)&&mt.userData.growSurface){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);if(!textured.has(mt))textured.set(mt,[]);textured.get(mt).push(geo);return;}
+        if(!Array.isArray(mt)&&mt.userData.growSurface){const geo=m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone();geo.applyMatrix4(m.matrixWorld);let target=mt;if(mt.userData.growGlow==='sign'){target=growGlowSignBatch;const n=geo.attributes.position.count,ca=new Float32Array(n*3),c=mt.color;for(let i=0;i<n;i++){ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b;}geo.setAttribute('color',new THREE.BufferAttribute(ca,3));}if(!textured.has(target))textured.set(target,[]);textured.get(target).push(geo);return;}
         const cl=new THREE.Mesh(m.geometry,mt);cl.matrixAutoUpdate=false;cl.matrix.copy(m.matrixWorld);cl.castShadow=m.castShadow;g.add(cl);
         const e=m.matrixWorld.elements;const s={m:cl,x:e[12],y:e[13],z:e[14],big:m===bulb,led:!!(mt.userData.growLED||mt.userData.growSign)};c.small.push(s);smallObjs.push(s);});
       o.g.visible=false;o.chunked=true;}

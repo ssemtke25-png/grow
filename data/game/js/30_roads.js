@@ -65,9 +65,9 @@ function rebuildRoads(){islandCells();growSignUsed.clear();
     if(cvv.ring){const[x,z,r]=cvv.ring,isl=new THREE.Mesh(new THREE.CylinderGeometry(r-hw-.15,r-hw,.35,32),M('#6fa35a'));isl.position.set(x,groundAt(x,z)+.18,z);isl.receiveShadow=true;deco.add(isl);
       const t=new THREE.Group();treeAt(t,0,0,1.3,'#3f8f3f',R.id);t.userData.med=1;t.position.set(x,groundAt(x,z)+.35,z);deco.add(t);}}
   for(const id in RR){const R=RR[id];if(R.type!=='blvd'||!R.path)continue;
-    R.path.forEach(([i,j],n)=>{const r0=roads.get(key(i,j));if(!r0||r0.tn||r0.cv)return;for(let a=-1;a<=R.w;a++)for(let b=-1;b<=R.w;b++){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id&&!q.tn)return;}const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
-      const y=Math.max(roadY(i,j,x,z),groundAt(x,z)+.14);const md=new THREE.Mesh(new THREE.BoxGeometry(h?CS:.7,.3,h?.7:CS),M('#6fa35a'));md.position.set(x,y+.15,z);deco.add(md);
-      if(n%3===0){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f',R.id);t.position.set(x,y+.3,z);deco.add(t);}});}
+    R.path.forEach(([i,j],n)=>{const r0=roads.get(key(i,j));if(!r0||r0.tn||r0.cv||n<1||n>=R.path.length-1||R.dirs[n-1]!==R.dirs[n]||R.dirs[n+1]!==R.dirs[n])return;for(let a=-1;a<=R.w;a++)for(let b=-1;b<=R.w;b++){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id&&!q.tn)return;}const h=R.dirs[n]==='h';const x=h?cx(i):(i+2)*CS,z=h?(j+2)*CS:cz(j);if(!roads.has(key(...cellOf(x+.01,z+.01))))return;
+      const y=Math.max(roadY(i,j,x,z),groundAt(x,z)+.14);const md=new THREE.Mesh(new THREE.BoxGeometry(h?CS:.7,.3,h?.7:CS),M('#6fa35a'));md.position.set(x,y+.15,z);md.userData.med=1;deco.add(md);
+      if(n%3===0){const t=new THREE.Group();treeAt(t,0,0,.8,'#3f8f3f',R.id);t.position.set(x,y+.3,z);t.userData.med=1;deco.add(t);}});}
   // 도로명판 : 길 시작·끝 칸 안 가장자리에 세움 (건물과 안 겹침) · 시작 「1→」 · 끝 「←끝번호」
   for(const id in RR){const R=RR[id],RG=CV(R).find(c=>c.ring);if(!R.name||!RG)continue;const pts=curvePts(RG),hw=R.w*CS/2,L=R.path.length-1;   // 곡선길 명판 : 시작·끝 가장자리
     for(const end of[0]){const s=end?pts.length-1:0,p=pts[s],q=pts[end?s-1:1];let tx=(q[0]-p[0])*(end?-1:1),tz=(q[1]-p[1])*(end?-1:1);const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;
@@ -365,7 +365,7 @@ let cvPadMat=null;
 function cvPad(pts,hw,col,ok,jn,ends,dy=.012){const P=[],C=[],I=[];let n=0;const disc=(x,z,r)=>{const cell=roads.get(key(...cellOf(x,z)));if(!(cell&&cell.br))for(let k=0;k<8;k++){const a=k/8*Math.PI*2;if(isWater(x+Math.cos(a)*r,z+Math.sin(a)*r))return;}   // 물가·다리 근처는 판을 깔지 않음 (물 쪽으로 처지던 것)
     const y=(cell&&cell.br?cell.br:Math.max(groundAt(x,z),ground0(x,z)-.4)+.14)+dy,c0=n;
     P.push(x,y,z);C.push(...col);n++;for(let k=0;k<=18;k++){const a=k/18*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r,pc=roads.get(key(...cellOf(px,pz)));P.push(px,(cell&&cell.br?cell.br:Math.max(groundAt(px,pz),ground0(px,pz)-.4)+.14)+dy,pz);C.push(...col);n++;if(k)I.push(c0,n-1,n-2);}};
-  for(let s=0;s<pts.length;s++){if(!ok(s))continue;if(jn[s]&&s%2===0)disc(pts[s][0],pts[s][1],hw);}
+  for(let s=0;s<pts.length;s++){if(!ok(s))continue;if(jn[s]&&s%2===0)disc(pts[s][0],pts[s][1],Math.min(hw,jn[s]+.22));}
   if(ends){for(const s of[0,pts.length-1])if(ok(s))disc(pts[s][0],pts[s][1],hw);}
   if(!n)return;if(!cvPadMat){cvPadMat=roadMatB.clone();cvPadMat.polygonOffsetFactor=-2.5;cvPadMat.polygonOffsetUnits=-2.5;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();

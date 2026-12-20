@@ -105,7 +105,7 @@ MAKE.wleisure=function(){const g=new THREE.Group();box(g,5.6,.12,3.6,'#c9b79a',0
 MAKE.wfish=function(){const g=new THREE.Group();box(g,3.4,.12,1.6,'#c9b79a',0,.06,0);box(g,1,.8,.8,'#e8dcc0',-1,.46,-.2);roof(g,1.2,1,.35,-1,.86,-.2,'#6b4a2a');
   for(const x of[.2,.9])box(g,.4,.35,.4,'#3a6fa0',x,.24,.3);cyl(g,.25,.25,.5,'#f2f2f2',1.4,.3,-.4,8);return g;};
 MAKE.wdeck=function(){const g=new THREE.Group();box(g,5.6,.1,1.6,'#9ab86a',0,.05,0);for(const x of[-2,0,2]){box(g,.9,.12,.3,wood,x,.35,-.2);box(g,.9,.04,.08,wood2,x,.6,-.33);}
-  for(const x of[-1,1]){cyl(g,.04,.05,1.5,'#3d3d3d',x,.75,.4,6);sph(g,.12,'#fff3c4',x,1.55,.4);}treeAt(g,-2.4,.4,.5);treeAt(g,2.4,.4,.5);return g;};
+  for(const x of[-1,1]){cyl(g,.04,.05,1.5,'#3d3d3d',x,.75,.4,6);sph(g,.15,'#fff3c4',x,1.55,.4).material=growGlowMaterial(0xffdf9d,'park');}treeAt(g,-2.4,.4,.5);treeAt(g,2.4,.4,.5);const rescue=new THREE.Mesh(new THREE.TorusGeometry(.28,.075,6,16),M('#ec6654'));rescue.position.set(2.4,.92,-.38);g.add(rescue);cyl(g,.035,.05,1.1,'#546b74',2.4,.55,-.4,6);return g;};
 MAKE.wfount=function(){const g=new THREE.Group();box(g,3.6,.1,3.6,'#d9d0bc',0,.05,0);for(const[x,z,r]of[[-1,-1,0],[1,-1,0],[-1.3,.6,1],[1.3,.6,3]]){const b=box(g,1,.12,.3,wood,x,.35,z);b.rotation.y=r*.4;}
   cyl(g,.6,.7,.3,'#cfc8b8',0,.2,-.2,16);cyl(g,.5,.5,.05,'#6fb0e0',0,.36,-.2,16);for(const x of[-1.5,1.5])sph(g,.35,'#5aa64a',x,.35,1.4);return g;};
 MAKE.wsplash=function(){const g=new THREE.Group();box(g,5.6,.12,5.6,'#e8e2d4',0,.06,0);box(g,3.6,.14,3.2,'#b9b2a2',-.4,.1,.4);
@@ -124,9 +124,25 @@ function wPier(g,o,side){const k=o.k,[w,d]=dims(k,o.rot),[a,b]=side,ex=a*w*CS/2,
     for(let q=0;q<=n;q++){const t=-L/2+L*q/n;for(const s of[-1,1]){const px=a?t:s*wd/2*.9,pz=a?s*wd/2*.9:t;cyl(m,.05,.05,1.6,wood2,px,-.75,pz,5);}}
     for(const s of[-1,1]){const r=box(m,a?L:.04,.04,a?.04:L,wRail,a?0:s*wd/2,.38,a?s*wd/2:0);r.castShadow=false;}
     m.position.set(ex+a*L/2+(a?0:off),top,ez+b*L/2+(b?0:off));g.add(m);return L;};
-  if(k==='wdeck'){const len=Math.max(w,d),L=len*CS;const m=new THREE.Group();box(m,a?1.1:L,.1,a?L:1.1,wood,0,0,0);for(let q=0;q<=6;q++){const t=-L/2+L*q/6;for(const s of[-1,1])cyl(m,.05,.05,1.6,wood2,a?s*.5:t,-.75,a?t:s*.5,5);}
-    for(const s of[-1,1])box(m,a?.04:L,.04,a?L:.04,wRail,a?s*.55:0,.38,a?0:s*.55);m.position.set(ex+a*CS*.9,top,ez+b*CS*.9);g.add(m);
-    for(const s of[-1,1])box(g,a?CS*.6:.8,.1,a?.8:CS*.6,wood,ex+a*CS*.3+(a?0:s*L*.35),top,ez+b*CS*.3+(b?0:s*L*.35));return{end:[gx+ex+a*CS*.9,gz+ez+b*CS*.9]};}
+  if(k==='wdeck'){const L=(a?d:w)*CS,m=new THREE.Group(),width=1.5;
+    box(m,a?width:L,.12,a?L:width,wood,0,0,0);
+    const n=Math.max(2,Math.ceil(L/1.25)),edge=.67;
+    for(let q=0;q<=n;q++){const t=-L/2+.06+(L-.12)*q/n;for(const sd of [-1,1])cyl(m,.06,.06,1.6,wood2,a?sd*.58:t,-.75,a?t:sd*.58,6);
+      const px=a?a*edge:t,pz=a?t:b*edge;
+      cyl(m,.045,.05,.72,wRail,px,.40,pz,6);
+      if(q%3===0||q===n){cyl(m,.055,.065,1.32,'#586968',px,.75,pz,6);sph(m,.14,'#ffdf9d',px,1.48,pz).material=growGlowMaterial(0xffdf9d,'park');}
+    }
+    for(const y of [.34,.75]){box(m,a?.07:L,.065,a?L:.07,wRail,a?a*edge:0,y,b?b*edge:0);
+      for(const sd of [-1,1])box(m,a?width:.07,.065,a?.07:width,wRail,a?0:sd*(L/2-.04),y,a?sd*(L/2-.04):0);}
+    // Land-facing rail is divided into three segments around two ramp entrances.
+    const gaps=[-L*.30,L*.30],half=.58,intervals=[[-L/2,gaps[0]-half],[gaps[0]+half,gaps[1]-half],[gaps[1]+half,L/2]];
+    for(const [lo,hi] of intervals){if(hi<=lo)continue;const t=(lo+hi)/2,span=hi-lo;
+      for(const y of [.34,.75])box(m,a?.07:span,.065,a?span:.07,wRail,a?-a*edge:t,y,a?t:-b*edge);
+      for(const t of [lo,hi])cyl(m,.045,.05,.72,wRail,a?-a*edge:t,.40,a?t:-b*edge,6);}
+    // two wide land-side openings; no rail across the access ramps
+    m.position.set(ex+a*CS*.65,top,ez+b*CS*.65);g.add(m);
+    for(const sd of[-1,1])box(g,a?CS*.68:1.05,.12,a?1.05:CS*.68,wood,ex+a*CS*.20+(a?0:sd*L*.30),top,ez+b*CS*.20+(b?0:sd*L*.30));
+    return{end:[gx+ex+a*CS*.65,gz+ez+b*CS*.65]};}
   if(k==='wfish'){const n=Math.max(1,Math.min(2,wReach(gx+ex,gz+ez,a,b,2)));const L=run(n,.7);const px=ex+a*L,pz=ez+b*L,pl=new THREE.Group();box(pl,2,.12,2,wood,0,0,0);
     for(const[sx,sz]of[[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]]){cyl(pl,.06,.06,1.6,wood2,sx,-.75,sz,5);cyl(pl,.04,.04,1.2,wood2,sx,.6,sz,5);}box(pl,2.2,.08,2.2,'#2f6a3f',0,1.22,0);
     for(const[sx,sz]of[[-.5,.6],[.5,.6],[.6,-.4]]){cyl(pl,.16,.18,.45,'#3a6fa0',sx,.28,sz,8);sph(pl,.14,'#f0c9a8',sx,.6,sz);const rod=cyl(pl,.015,.015,1.6,'#333333',sx+a*.5,.75,sz+b*.5,4);rod.rotation.set(b*.9,0,-a*.9);}

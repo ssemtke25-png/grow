@@ -3,8 +3,7 @@
 const T=THREE, mats=new Map(),cache=new Map();
 const M0=c=>{if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,roughness:.8}));return mats.get(c);};
 const cube=new T.BoxGeometry(1,1,1),orb=new T.SphereGeometry(1,10,8),disk=new T.CylinderGeometry(1,1,1,24),cone=new T.ConeGeometry(1,1,24);
-const glow=new T.MeshStandardMaterial({color:'#ffdf9d',emissive:'#ffd480',emissiveIntensity:.08,roughness:.5});
-const oldNight=window.growFacadeNight;window.growFacadeNight=n=>{if(oldNight)oldNight(n);glow.emissiveIntensity=n?1.6:.08;};
+const glow=growGlowMaterial(0xffdf9d,"park");
 function m(g,geo,c,x,y,z,sx=1,sy=1,sz=1){const q=new T.Mesh(geo,typeof c==='string'?M0(c):c);q.position.set(x,y,z);q.scale.set(sx,sy,sz);g.add(q);return q;}
 const b=(g,c,x,y,z,w,h,d)=>m(g,cube,c,x,y,z,w,h,d),ball=(g,c,x,y,z,w,h,d)=>m(g,orb,c,x,y,z,w,h,d),cyl0=(g,c,x,y,z,r,h)=>m(g,disk,c,x,y,z,r,h,r);
 function link(g,a,z,r,c){const v=new T.Vector3(...z).sub(new T.Vector3(...a)),q=m(g,disk,c,(a[0]+z[0])/2,(a[1]+z[1])/2,(a[2]+z[2])/2,r,v.length(),r);q.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return q;}
