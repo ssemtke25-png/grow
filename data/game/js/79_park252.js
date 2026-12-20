@@ -29,6 +29,8 @@ MAKE[k]=()=>{
  // A sunny clearing and small gathering deck.
  const disk=new THREE.CylinderGeometry(1,1,1,28);
  m(disk,'#a8bc76',-.3,.16,2.9,4.3,.09,3.9);m(disk,'#d3c4a4',-.3,.21,3.1,2.25,.08,1.7);
+ for(let i=0;i<12;i++){const a=i*Math.PI/6;const x=-.3+3.15*Math.cos(a),z=3.1+2.45*Math.sin(a);b('#a89271',x,.22,z,.7,.12,.5);for(let j=0;j<4;j++)ell(['#e89da9','#f3d184','#fff3cc','#c5a3d9'][i%4],x+Math.cos(j*1.57)*.19,.4,z+Math.sin(j*1.57)*.16,.14,.16,.14);}
+ for(const x of [-2.1,1.5]){m(trunk,'#69796b',x,.84,10.9,.07,1.55,.07);m(leaf,lampMat,x,1.7,10.9,.20,.23,.20);}
  b('#b59469',-6.4,.23,-8.3,3.9,.2,3.0);
  for(let x=-8;x<=-4.8;x+=.65)b('#a47c54',x,.34,-8.3,.04,.02,2.85);
  // Korean-style rest pavilion.
