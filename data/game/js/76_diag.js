@@ -1,4 +1,4 @@
-// 1.2.5: opt-in frame flight recorder; exclusive CPU timings, no GPU synchronization.
+// 1.2.6: opt-in frame flight recorder; exclusive CPU timings, no GPU synchronization.
 const DIAG=(()=>{
  let on=false,prev=null,active=null,pending=null,stack=[],records=[],top=[],counts=[0,0,0],max=0,frames=0;
  const fresh=()=>({cpu:{},events:[],work:0});
@@ -8,7 +8,7 @@ const DIAG=(()=>{
  function reset(){prev=null;active=null;pending=null;records=[];top=[];counts=[0,0,0];max=0;frames=0;}
  function begin(now){if(!on)return;if(document.hidden){prev=null;active=null;pending=null;return;}if(prev){const gap=now-prev.now;const r=prev.b;r.gap=gap;r.buildings=built.length;r.external=pending?pending.cpu:{};r.externalEvents=pending?pending.events:[];frames++;max=Math.max(max,gap);[33,50,100].forEach((v,i)=>{if(gap>=v)counts[i]++;});if(gap>=25||r.events.length||r.externalEvents.length){records.push(r);if(records.length>600)records.shift();}if(gap>=25){top.push(r);top.sort((a,b)=>b.gap-a.gap);if(top.length>30)top.pop();}}pending=null;active=fresh();prev={now,b:active};active.start=performance.now();}
  function end(){if(active){active.work=performance.now()-active.start;active=null;}}
- function report(){return {version:'1.2.5',frames,maxGapMs:max,over33_50_100:counts,slowest:top,recent:records,notes:'gap is raw rAF interval; CPU times exclusive; render CPU submission only; external work between frames separately recorded'};}
+ function report(){return {version:'1.2.6',frames,maxGapMs:max,over33_50_100:counts,slowest:top,recent:records,notes:'gap is raw rAF interval; CPU times exclusive; render CPU submission only; external work between frames separately recorded'};}
  if(TEST_ON){const el=document.createElement('div');el.style.cssText='margin-top:6px;border-top:1px solid #c9a46a;padding-top:5px';el.innerHTML='<button id="dgStart">진단 시작</button> <button id="dgCopy">진단 복사</button><div id="dgStatus">건설 순간 기록 (선택)</div>';document.getElementById('perf').appendChild(el);document.getElementById('dgStart').onclick=()=>{on=!on;if(on)reset();else{prev=null;active=null;pending=null;}document.getElementById('dgStart').textContent=on?'진단 종료':'진단 시작';};document.getElementById('dgCopy').onclick=()=>{const t=JSON.stringify(report(),null,2);if(navigator.clipboard)navigator.clipboard.writeText(t).catch(()=>prompt('진단 복사',t));else prompt('진단 복사',t);};setInterval(()=>{if(on)document.getElementById('dgStatus').textContent=`누적 최대 ${max.toFixed(1)}ms · 33/50/100ms: ${counts.join('/')}`;},1000);document.addEventListener('visibilitychange',()=>{prev=null;active=null;pending=null;});}
  return {wrap,event,begin,end,report};
 })();
