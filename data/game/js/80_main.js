@@ -57,7 +57,7 @@ function edgePan(dt){if(!EDGE_ON||!edge.in||edge.btn||tour||edge.ui||(typeof PLA
 bTour.onclick=()=>{tour=!tour;bTour.classList.toggle('on',tour);if(tour){follow=false;bFollow.classList.remove('on');watch=null;closeInfo();}};
 canvas.addEventListener('pointerdown',()=>{if(tour){tour=false;bTour.classList.remove('on');}});
 if(DEMO){const s=window.DEMO_DATA;bTour.style.display='';document.body.classList.add('demo');follow=false;bFollow.classList.remove('on');
-  if(s.cam){controls.target.set(...s.cam.t);camera.position.set(...s.cam.p);}if(s.hero&&hero)hero.position.set(s.hero[0],groundAt(s.hero[0],s.hero[1]),s.hero[1]);
+  if(s.cam){controls.target.set(...s.cam.t);if(s.hero){controls.target.x=s.hero[0]+10;controls.target.z=s.hero[1]+10;}controls.target.y=groundAt(controls.target.x,controls.target.z)+3;const offset=new THREE.Vector3(...s.cam.p).sub(new THREE.Vector3(...s.cam.t)).setLength(64);camera.position.copy(controls.target).add(offset);controls.update();}if(s.hero&&hero)hero.position.set(s.hero[0],groundAt(s.hero[0],s.hero[1]),s.hero[1]);
   document.querySelector('#top h1').title='도청신도시 꾸미기 · 본보기 마을';toast('본보기 마을이에요 · 둘러보기를 누르면 카메라가 마을을 돌아요 (바꾼 것은 저장 안 됨)');}
 const labD=document.getElementById('labD'),v3=new THREE.Vector3();let last=performance.now(),walkT=0,saveT=0,infoT=0;
 save=DIAG.wrap("save",save);

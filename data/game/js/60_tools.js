@@ -38,6 +38,10 @@ function moveGhost(x,z){if(!ghost)return;const b=B[ghost.k];
   // 문이 길 쪽을 보게 (직접 돌리지 않았을 때)
   if(!ghost.manual&&!b.deco){for(let t=0;t<4;t++){const r=(ghost.rot+t)%4,[i0,j0]=anchorFor(ghost.k,x,z,r);if(touchesRoad(frontCells(ghost.k,i0,j0,r))){ghost.rot=r;break;}}}
   const[i0,j0]=anchorFor(ghost.k,x,z,ghost.rot);ghost.i0=i0;ghost.j0=j0;
+  if(ghost.g.userData.native222&&['house','villa'].includes(ghost.k)){
+    const v=(hashStr(ghost.k+i0+','+j0)>>>0)%4;
+    if(ghost.variant!==v){ghost.g.traverse(m=>{if(m.isMesh)m.material.dispose();});varyModel(ghost.g,ghost.k,i0,j0);ghostMat(ghost.g);ghost.variant=v;}
+  }
   const r=check(ghost.k,i0,j0,ghost.rot,ghost.from);ghost.ok=!r.bad;ghost.why=r.bad;
   const noRoad=!r.bad&&!b.deco&&!touchesRoad(ringCells(ghost.k,i0,j0,ghost.rot));
   ghost.g.rotation.y=-ghost.rot*Math.PI/2;ghost.g.position.set(r.x,r.hi+1.2,r.z);ghost.y0=r.hi;

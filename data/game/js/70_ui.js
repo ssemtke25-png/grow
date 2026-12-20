@@ -109,10 +109,13 @@ function groundHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray
 function bldHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const hs=ray.intersectObjects(built.map(o=>o.g),true);return hs.length?hs[0].object.userData.bld||null:null;}
 let lastGround=null;
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost){rotGhost(e.deltaY>0?1:-1);return;}
-  const p=groundHit(e.clientX,e.clientY)||controls.target.clone(),f=e.deltaY>0?1.32:1/1.32,dist=camera.position.distanceTo(controls.target);
-  if((f<1&&dist<controls.minDistance+1)||(f>1&&dist>controls.maxDistance))return;
-  camera.position.sub(p).multiplyScalar(f).add(p);controls.target.sub(p).multiplyScalar(f).add(p);
-  if(follow&&hero&&p.distanceTo(hero.position)>20){follow=false;bFollow.classList.remove('on');}},{passive:false});
+  if(!e.deltaY)return;
+  const p=groundHit(e.clientX,e.clientY)||controls.target.clone(),dist=camera.position.distanceTo(controls.target);
+  const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?240:1),step=THREE.MathUtils.clamp(delta/100,-2,2);
+  const desired=THREE.MathUtils.clamp(dist*Math.pow(1.50,step),controls.minDistance,controls.maxDistance),f=desired/Math.max(.001,dist);
+  if(follow&&hero&&p.distanceTo(hero.position)>20){follow=false;bFollow.classList.remove('on');}
+  const pivot=follow?controls.target.clone():p;
+  camera.position.sub(pivot).multiplyScalar(f).add(pivot);controls.target.sub(pivot).multiplyScalar(f).add(pivot);controls.update();},{passive:false});
 let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,b:e.button};
   if(mode==='free'&&e.button===0){const p=groundHit(e.clientX,e.clientY);if(p){const s=snapP(p,true);freePts=[s];controls.enabled=false;}}
