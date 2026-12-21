@@ -9,7 +9,7 @@ function closeInfo(){sel=null;watch=null;info.style.display='none';ring.visible=
 document.getElementById('iX').onclick=closeInfo;
 const row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`;
 function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)paint.visible=false;info.classList.remove('wide');
-  if(s.visitor){iT.textContent="🌿 산책하는 주민";iB.innerHTML=row("나이",s.visitor.person.age+"세")+row("지금 하는 일",s.visitor.seated?"벤치에서 쉬어요":"산책 중이에요");return;}if(s.gov){govShow();return;}if(s.look){lookShow();return;}
+  if(s.visitor){iT.textContent="🌿 산책하는 주민";iB.innerHTML=row("나이",s.visitor.person.age+"세")+row("지금 하는 일",s.visitor.status||(s.visitor.seated?"벤치에서 쉬어요":"산책 중이에요"));return;}if(s.gov){govShow();return;}if(s.look){lookShow();return;}
   if(s.roadId){const R=RR[s.roadId];iT.textContent=R.name||'이름 없는 길';
     const par=R.parent&&RR[R.parent.id];let sug=[];
     if(par&&par.name){const pr=roads.get(key(R.parent.i,R.parent.j));if(pr)sug.push(`${par.name} ${2*pr.idx+1}번길`);}
@@ -146,7 +146,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
     const v=!r.cw;for(const r2 of roads.values())if(r2.id===r.id&&r2.idx===r.idx)r2.cw=v;
     rebuildRoads();return;}
   if(typeof grow270!=='undefined'&&grow270.petClick(e.clientX,e.clientY))return;
-  const vp=growCity268.visitorHit(e.clientX,e.clientY);if(vp){showInfo({visitor:vp});return;}
+  const vp=growLiving272.hit(e.clientX,e.clientY)||growCity268.visitorHit(e.clientX,e.clientY);if(vp){showInfo({visitor:vp});return;}
   const wk=pickWalker(e.clientX,e.clientY);if(wk){showInfo({res:wk});return;}
   const ck=pickCar(e.clientX,e.clientY);if(ck){showInfo({car:ck});return;}
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}

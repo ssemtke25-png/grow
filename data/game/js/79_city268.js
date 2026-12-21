@@ -85,17 +85,17 @@ function init(){if(!DEMO)return;LOADING=true;try{
 function light(v){waterM.emissiveIntensity=.45*v;}
 const vec=new T.Vector3(),mat=new T.Matrix4(),quat=new T.Quaternion(),scale=new T.Vector3(),up=new T.Vector3(0,1,0);
 const people=Array.from({length:160},(_,i)=>({id:'park268_'+i,age:i%8===0?9:i%9===0?70:25+i%35,role:'',dog:i%9===0?i+1:0,sc:.85}));
-function loopRoute(coords,yfn,n){let len=0;const seg=[];for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>.01){seg.push({a,b,l,start:len});len+=l;}}return {seg,len,yfn,n};}
+function loopRoute(coords,yfn,n,open=false){let len=0;const seg=[];for(let i=1;i<coords.length;i++){const a=coords[i-1],b=coords[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>.01){seg.push({a,b,l,start:len});len+=l;}}return {seg,len,yfn,n,open};}
 function recalc(now){if(now-lastRoutes<2000)return;lastRoutes=now;forestRoutes=[];
  for(const o of built){if(!['millenniumForest','hanokSquare','picnicLawn'].includes(o.k)||o.t<1)continue;
- const points=o.k==='millenniumForest'?[[-.5,12.7],[-7.5,9.1],[-11.2,3.7],[-10,-4.2],[-6.5,-9.3],[.1,-10.6],[7.8,-7.7],[11,-2.4],[10.3,4.6],[6.2,9.8],[-.5,12.7]]:[[0,3],[0,0],[2.7,1.6],[0,0],[-2.7,1.6],[0,0],[0,3]];
+ const points=o.k==='millenniumForest'?[[-.5,12.7],[-7.5,9.1],[-11.2,3.7],[-10,-4.2],[-6.5,-9.3],[.1,-10.6],[7.8,-7.7],[11,-2.4],[10.3,4.6],[6.2,9.8],[-.5,12.7]]:[[ -3,2.5],[-2,-2],[2,-2],[3,2.5]];
  const p=points.map(([x,z])=>new T.Vector3(x,0,z));const curve=new T.CatmullRomCurve3(p,false,'centripetal');
  const a=(o.k==='millenniumForest'?curve.getPoints(90):p).map(v=>{v.applyAxisAngle(up,-o.rot*Math.PI/2);return [v.x+o.g.position.x,v.z+o.g.position.z]});
- const y=o.g.position.y+o.m.position.y+.26;forestRoutes.push(loopRoute(a,()=>y,o.k==='millenniumForest'?32:7));}
- forestRoutes.push(loopRoute([[-13,12],[-13,18],[-12,20],[12,20],[13,18],[13,12],[12,8],[6,8],[6,11],[-6,11],[-6,8],[-12,8],[-13,12]].map(([x,z])=>[x+dX,z+dZ]),(x,z)=>surface(x,z)+.02,18));
+ const y=o.g.position.y+o.m.position.y+.26;forestRoutes.push(loopRoute(a,()=>y,o.k==='millenniumForest'?32:5,o.k!=='millenniumForest'));}
+ for(const [points,n] of [[[[ -17,9],[-12,9],[-7,9],[0,9],[7,9],[12,9],[17,9]],8],[[[-17,20],[-10,20],[0,20],[10,20],[17,20]],7],[[[-17,12],[-15,14],[-15,19]],3],[[[17,12],[15,14],[15,19]],3]])forestRoutes.push(loopRoute(points.map(([x,z])=>[x+dX,z+dZ]),(x,z)=>surface(x,z)+.02,n,true));
  shoreRoutes=[];let run=[];for(const [a,b] of growWaterfront267.segments()){if(!run.length||Math.hypot(run.at(-1)[0]-a.x,run.at(-1)[1]-a.z)<.15){if(!run.length)run.push([a.x,a.z]);run.push([b.x,b.z]);}else{if(run.length>3)shoreRoutes.push(run);run=[[a.x,a.z],[b.x,b.z]];}}if(run.length>3)shoreRoutes.push(run);
- for(const p of shoreRoutes){const route=loopRoute(p.concat(p.slice(0,-1).reverse()),(x,z)=>growWaterfront267.walkHeight(x,z),Math.min(36,Math.max(3,Math.floor(p.length*.65))));forestRoutes.push(route);}}
-let shown=0,visiblePeople=[];
+ for(const p of shoreRoutes){const route=loopRoute(p,(x,z)=>growWaterfront267.walkHeight(x,z),Math.min(36,Math.max(3,Math.floor(p.length*.50))),true);forestRoutes.push(route);}}
+let shown=0,visiblePeople=[],headings=new Map();
 function surface(x,z){const X=x-dX,Z=z-dZ;let y=-Infinity;
  if(Math.hypot(X,Z-3)<=26)y=dc.position.y-.05;
  if(Math.abs(X)<=21.5&&Math.abs(Z)<=11)y=Math.max(y,dc.position.y+.60);
@@ -106,13 +106,13 @@ function surface(x,z){const X=x-dX,Z=z-dZ;let y=-Infinity;
 function visitorHit(x,y){let best=null,dist=18;const v=new T.Vector3();for(const q of visiblePeople){v.set(q.x,q.y+(q.seated?.8:1.05),q.z).project(camera);if(v.z<-1||v.z>1)continue;const d=Math.hypot((v.x+1)*innerWidth/2-x,(1-v.y)*innerHeight/2-y);if(d<dist){best=q;dist=d;}}return best;}
 function stopTour(){auto=false;move=null;if(heal&&!heal.hidden)setHeal(false);if(panel)panel.hidden=true;}
 
-function visitors(now,pose){recalc(now);shown=0;visiblePeople=[];let idx=0;const cap=QUAL==='low'?65:QUAL==='mid'?100:145;
+function visitors(now,pose){recalc(now);shown=0;visiblePeople=[];let idx=0;const cap=QUAL==='low'?65:QUAL==='mid'?100:145,boat=typeof grow270!=='undefined'?grow270.stats().boat:null;
  for(const r of [...forestRoutes].sort((a,b)=>{const d=r=>Math.min(...r.seg.map(s=>Math.hypot(s.a[0]-controls.target.x,s.a[1]-controls.target.z)));return d(a)-d(b);})){if(!r.len)continue;const a=r.seg[0].a; if(Math.hypot(a[0]-controls.target.x,a[1]-controls.target.z)>185){idx+=r.n;continue;}
- for(let i=0;i<r.n&&shown<cap;i++){const index=(forestRoutes.indexOf(r)*37+i)%150,person=people[index];const pace=i%5===0?1.8:.72+(i%4)*.12,offset=(i/r.n*r.len+now*.001*pace)%r.len;
- const seg=r.seg.find(s=>offset<s.start+s.l)||r.seg.at(-1),u=(offset-seg.start)/seg.l,dx=(seg.b[0]-seg.a[0])/seg.l,dz=(seg.b[1]-seg.a[1])/seg.l;const lane=(i%2?.33:-.33);
+ for(let i=0;i<r.n&&shown<cap;i++){const index=(forestRoutes.indexOf(r)*37+i)%150,person=people[index];const pace=i%5===0?2.5:1.35+(i%4)*.17,period=r.len/pace,clock=(i/r.n*(r.open?period*2+4:period)+now*.001)%(r.open?period*2+4:period);let offset=clock*pace,reverse=false,moving=true;if(r.open){if(clock<period)offset=clock*pace;else if(clock<period+2){offset=r.len;moving=false;}else if(clock<period*2+2){offset=r.len-(clock-period-2)*pace;reverse=true;}else{offset=0;reverse=true;moving=false;}}
+ const seg=r.seg.find(s=>offset<s.start+s.l)||r.seg.at(-1),u=Math.max(0,Math.min(1,(offset-seg.start)/seg.l)),dx=(seg.b[0]-seg.a[0])/seg.l,dz=(seg.b[1]-seg.a[1])/seg.l;const lane=(i%2?.33:-.33);
  const x=seg.a[0]+dx*u*seg.l-dz*lane,z=seg.a[1]+dz*u*seg.l+dx*lane,y=r.yfn(x,z);
  if(!Number.isFinite(y)||Math.hypot(x-controls.target.x,z-controls.target.z)>125||(isWater(x,z)&&!Number.isFinite(growWaterfront267.walkHeight(x,z)))||roads.has(key(...cellOf(x,z))))continue;
- quat.setFromAxisAngle(up,Math.atan2(dx,dz));const sc=person.age<18?.56:.78;mat.compose(vec.set(x,y+.018,z),quat,scale.set(sc,sc,sc));pose(person,Math.sin(now*.009*pace+i)*.64,mat);visiblePeople.push({person,x,y,z,seated:false});if(person.dog&&u>.15&&u<.85){const x2=x-dx*.52-dz*.22,z2=z-dz*.52+dx*.22,y2=r.yfn(x2,z2);if(Number.isFinite(y2)&&!roads.has(key(...cellOf(x2,z2)))&&!isWater(x2,z2))dogAt(person,x2,y2,z2,Math.atan2(dx,dz),now*.001);}shown++;
+ const id=forestRoutes.indexOf(r)+':'+i,heading=Math.atan2(dx*(reverse?-1:1),dz*(reverse?-1:1)),old=headings.get(id);let angle=heading;if(old){const dif=Math.atan2(Math.sin(heading-old.a),Math.cos(heading-old.a));angle=old.a+dif*Math.min(1,(now-old.t)*.008);}headings.set(id,{a:angle,t:now});const wave=boat&&i%7===0&&Math.hypot(x-boat.x,z-boat.z)<13&&((now*.001+i)%9)<1.8;quat.setFromAxisAngle(up,wave?Math.atan2(boat.x-x,boat.z-z):angle);const sc=person.age<18?.51:.70;mat.compose(vec.set(x,y+.018,z),quat,scale.set(sc,sc,sc));pose(person,wave?4+Math.sin(now*.012)*.4:moving?Math.sin(now*.009*pace+i)*.64:0,mat);visiblePeople.push({person,x,y,z,seated:false,status:wave?'보트에 인사해요':moving?'산책 중이에요':'잠시 쉬어요'});if(person.dog&&u>.15&&u<.85){const x2=x-dx*.52-dz*.22,z2=z-dz*.52+dx*.22,y2=r.yfn(x2,z2);if(Number.isFinite(y2)&&!roads.has(key(...cellOf(x2,z2)))&&!isWater(x2,z2))dogAt(person,x2,y2,z2,Math.atan2(dx,dz),now*.001);}shown++;
  }}
  if(Math.hypot(dX-controls.target.x,dZ-controls.target.z)<105){let i=0;for(const X of [-8.1,8.1])for(const Z of [10,19])for(const dx of [-.39,.39]){const person=people[150+i++],x=dX+X+dx,z=dZ+Z,y=dc.position.y+.35;const sc=.61;quat.identity();mat.compose(vec.set(x,y,z),quat,scale.set(sc,sc,sc));pose(person,3,mat);visiblePeople.push({person,x,y,z,seated:true});shown++;}}
 }
@@ -141,5 +141,5 @@ function ui(){const style=document.createElement('style');style.textContent=`#gr
  button(heal,'낮',()=>time(11));button(heal,'노을',()=>time(18));button(heal,'밤',()=>time(22));button(heal,'눈',()=>{snowMode=!snowMode;});button(heal,'사진',photo);const rb=button(heal,'녹화',()=>video(rb));button(heal,'나가기',()=>setHeal(false));
  canvas.addEventListener('pointerdown',()=>{move=null;auto=false;});addEventListener('keydown',e=>{if(e.key==='Escape'){if(!heal.hidden){setHeal(false);return;}panel.hidden=true;auto=false;move=null;}if(/^(Key[WASD]|Arrow)/.test(e.code)){move=null;auto=false;}});
  }
-return {init,ui,tick,light,visitors,surface,visitorHit,stopTour,snow:()=>snowMode,stats:()=>({report,locs,shown,paths:forestRoutes.length,visitors:forestRoutes.reduce((s,r)=>s+r.n,0)}),targets,go};
+return {init,ui,tick,light,visitors,surface,visitorHit,peopleVisible:()=>visiblePeople,stopTour,snow:()=>snowMode,stats:()=>({report,locs,shown,paths:forestRoutes.length,visitors:forestRoutes.reduce((s,r)=>s+r.n,0)}),targets,go};
 })();

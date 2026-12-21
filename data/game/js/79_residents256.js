@@ -3,6 +3,7 @@
 (()=>{
 const T=THREE;
 const specs={
+ nursery:['#f5cf48','#6c8bab','#513126','nursery'],
  boy:['#e8b34b','#477cae','#513126','boy'],girl:['#f2bb6c','#a48ab6','#533326','girl'],
  man:['#5683ac','#626272','#493328','man'],woman:['#e99caa','#7d8ba1','#664030','woman'],
  man2:['#76b7a9','#667d96','#352720','man'],woman2:['#a9a1db','#5a7485','#453029','woman'],
@@ -18,9 +19,9 @@ material.onBeforeCompile=s=>{
  attribute vec2 limb; attribute float stride;
  vec3 swing256(vec3 p,float a){float c=cos(a),sn=sin(a);return vec3(p.x,c*p.y-sn*p.z,sn*p.y+c*p.z);}
  `).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
- objectNormal=swing256(objectNormal,stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x);
+ objectNormal=swing256(objectNormal,stride>3.5 ? (limb.y>1.0&&limb.x<-.1 ? -2.1+(stride-4.)*.75 : 0.) : stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x);
  `).replace('#include <begin_vertex>',`#include <begin_vertex>
- transformed=swing256(transformed-vec3(0.,limb.y,0.),stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x)+vec3(0.,limb.y,0.);
+ transformed=swing256(transformed-vec3(0.,limb.y,0.),stride>3.5 ? (limb.y>1.0&&limb.x<-.1 ? -2.1+(stride-4.)*.75 : 0.) : stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x)+vec3(0.,limb.y,0.);
  `);
 };
 material.customProgramCacheKey=()=> 'grow-rounded-resident-256';
@@ -44,7 +45,7 @@ function model(spec,detail,far=false){
  if(far){
   for(const s of [-1,1]){ball(pants,s*.155,.34,0,.134,.29,.15,s,.57);ball(shoe,s*.155,.105,.055,.145,.104,.22,s,.57);ball(shirt,s*.36,.94,0,.13,.26,.13,-s*.72,1.15); }
   ball(shirt,0,.87,0,.35,.42,.25);ball(skin,0,1.69,.015,.48,.45,.425);cap(hair,0,1.77,-.035,.49,.43,.44,Math.PI*.50);
-  if(['boy','delivery','police','fire','builder','farmer','grandpa','chef'].includes(kind)){const color=kind==='fire'||kind==='builder'?'#f3c34e':kind==='chef'?'#fff6e9':kind==='farmer'||kind==='grandpa'?'#daba87':shirt;cap(color,0,2.02,0,.52,.29,.48);}
+  if(['nursery','boy','delivery','police','fire','builder','farmer','grandpa','chef'].includes(kind)){const color=kind==='fire'||kind==='builder'?'#f3c34e':kind==='chef'?'#fff6e9':kind==='farmer'||kind==='grandpa'?'#daba87':shirt;cap(color,0,2.02,0,.52,.29,.48);}
   if(isGirl){ball(hair,-.31,1.62,-.15,.18,.27,.19);ball(hair,.31,1.62,-.15,.18,.27,.19);}
   return done();
  }
@@ -83,6 +84,7 @@ function model(spec,detail,far=false){
  if(kind==='grandpa'){for(const s of [-1,1])mesh(new T.TorusGeometry(.116,.017,4,detail?14:8),'#826c55',s*.17,1.73,.442,1,1.04,1);box('#826c55',0,1.74,.443,.12,.025,.026);}
  // Uniform/accessory cues matching the approved concept sheet.
  const hat=(col,brim)=>{cap(col,0,2.0,-.025,.51,.30,.47,Math.PI*.57);ball(brim,0,1.99,.36,.40,.065,.24);};
+ if(kind==='nursery')hat('#f5cf48','#dbaa38');
  if(kind==='boy'||kind==='delivery'||kind==='police')hat(kind==='boy'?'#6b91c4':shirt,'#4a719e');
  if(kind==='farmer'||kind==='grandpa'){cap('#daba87',0,1.99,0,.51,.29,.47);ball('#c9aa77',0,2.02,.015,.62,.07,.56);}
  if(kind==='fire'||kind==='builder'){cap('#f3c34e',0,2.03,.0,.54,.30,.49);ball('#e8ae35',0,2.02,.04,.64,.055,.56);box('#f7ead7',0,2.13,.44,.16,.16,.035);}
@@ -104,6 +106,7 @@ const kindCache=new WeakMap();
 function kindOf(r){let k=kindCache.get(r);if(!k){k=classifyKind(r);kindCache.set(r,k);}return k;}
 function classifyKind(r){
  const id=hashStr(r.id),female=!!(id&1);
+ if(r.role==='어린이집')return 'nursery';
  if(r.age<18)return female?'girl':'boy';
  if(r.age>=65)return female?'grandma':'grandpa';
  const role=r.role||'',k=r.work?.k||'';
@@ -131,6 +134,6 @@ function pose(r,sw,mat=_r){
 function finish(){for(const L of Object.values(batches))for(const b of L){b.m.count=b.n;if(b.n){b.m.instanceMatrix.needsUpdate=true;b.stride.needsUpdate=true;}}}
 // The original draw loop retains time, route, selection, bus, dog and umbrella handling.
 wPose=function(nd,r,sw){pose(r,sw);};
-const prev=drawWalkers;drawWalkers=function(now){reset();prev(now);if(typeof growCity268!=='undefined')growCity268.visitors(now,pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
+const prev=drawWalkers;drawWalkers=function(now){reset();prev(now);if(typeof growCity268!=='undefined')growCity268.visitors(now,pose);if(typeof growLiving272!=='undefined')growLiving272.visitors(now,pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
 window.growResidents256={kindOf,batches,pose,reset,finish,stats:()=>{let count=0,triangles=0,calls=0,near=0;for(const L of Object.values(batches))for(let j=0;j<L.length;j++){const b=L[j];if(!b.n)continue;count+=b.n;near+=(j===2?b.n:0);calls++;triangles+=b.n*b.m.geometry.index.count/3;}return {count,near,triangles,calls};}};
 })();
