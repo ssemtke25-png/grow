@@ -50,11 +50,11 @@ const FL=2500,flG=new THREE.BufferGeometry(),flA=new Float32Array(FL*3);for(let 
 flG.setAttribute('position',new THREE.BufferAttribute(flA,3));const flakes=new THREE.Points(flG,new THREE.PointsMaterial({color:'#ffffff',size:.35,transparent:true,opacity:.9,depthWrite:false}));flakes.visible=false;flakes.frustumCulled=false;scene.add(flakes);
 function seasonTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
   if(d!==seasonDay){seasonDay=d;month=GD(d).m;land.material.color.set(SEASON[month]);}
-  const winter=month===12||month<=2;snowing=(winter&&hashN(d*13+5)%3===0)||(typeof growCity268!=='undefined'&&growCity268.snow());
+  const winter=month===12||month<=2;snowing=(winter&&hashN(d*13+5)%3===0)||(typeof growCity268!=='undefined'&&growCity268.snow());const override=typeof grow270!=='undefined'?grow270.visualWeather():'auto';const visualSnow=override==='snow'||(override!=='clear'&&snowing);
   if(snowing&&snowSaid!==d){snowSaid=d;news('하얀 눈이 내려요. 길 미끄러우니 조심!','❄');}
   const gm=dt*1000/DAY_MS*1440*speed;snowAcc=Math.max(0,Math.min(.6,snowAcc+(snowing?gm/240:-gm/(winter?900:120))));
   const day=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;land.material.emissive.setRGB(.62,.70,.80);land.material.emissiveIntensity=snowAcc*.13*(.18+.82*day);
-  flakes.visible=snowing;if(snowing){flakes.position.set(controls.target.x,controls.target.y-10,controls.target.z);const a=flG.attributes.position.array;
+  flakes.visible=visualSnow;if(visualSnow){flakes.position.set(controls.target.x,controls.target.y-10,controls.target.z);const a=flG.attributes.position.array;
     for(let n=0;n<FL;n++){a[n*3+1]-=dt*(4+(n%5));a[n*3]+=Math.sin(n+gameMin*.05)*dt*.6;if(a[n*3+1]<0)a[n*3+1]+=70;}flG.attributes.position.needsUpdate=true;}}
 
 // ── 주말 축제 : 토요일 낮에는 가장 큰 공원에서 축제 · 풍선이 뜨고 주민이 모임 ──

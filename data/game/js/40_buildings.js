@@ -68,10 +68,16 @@ function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.de
   for(const [i,j] of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const r=roads.get(key(i,j));if(!r||r.id!==ad.road.id||r.tn)continue;const dx=cx(i)-cx0,dz=cz(j)-cz0;const nx=Math.abs(dx/ww)>Math.abs(dz/dd)?Math.sign(dx):0,nz=nx?0:Math.sign(dz);best={nx,nz};break;}
   if(!best){const [nx,nz]=FRONT[o.rot];best={nx,nz};}
   const {nx,nz}=best,angle=Math.atan2(nx,nz),edge=nx?ww*CS/2:dd*CS/2,span=(nx?dd:ww)*CS/2,side=Math.max(.1,Math.min(span-.5,span*.43));
-  o.g.updateMatrixWorld(true);const origin=new THREE.Vector3(cx0+nx*(edge+.3)+nz*side,o.g.position.y+o.m.position.y+1.55,cz0+nz*(edge+.3)-nx*side);
-  const ray=new THREE.Raycaster(origin,new THREE.Vector3(-nx,0,-nz),0,edge*1.7),hit=ray.intersectObject(o.m,true).find(h=>h.object.isMesh);
-  const pt=hit?hit.point.clone().add(new THREE.Vector3(nx*.065,0,nz*.065)):new THREE.Vector3(cx0+nx*(edge-.27)+nz*side,o.g.position.y+o.m.position.y+1.52,cz0+nz*(edge-.27)-nx*side);
-  if(!hit){const pl=o.m.worldToLocal(pt.clone());cyl(g,.035,.045,1.5,'#8a96a6',pl.x,pl.y-.75,pl.z,6);}
+  o.g.updateMatrixWorld(true);const sy=Math.abs(o.m.scale.y)||1,sx=Math.abs(o.m.scale.x)||1,sz=Math.abs(o.m.scale.z)||1,hs=nx?sz:sx,ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(-nx,0,-nz),0,edge*1.7);
+  let pt=null,ratio=1;const base=o.g.position.y+o.m.position.y;
+  for(const q of [1,.73,.55]){if(pt)break;const w=.51*q*hs,h=(pent?.405:.255)*q*sy;
+   for(const [dx,dy] of [[side,1.55],[side,1.22],[-side,1.55]]){let hits=[];
+    for(const [u,v] of [[0,0],[-w,-h],[-w,h],[w,-h],[w,h]]){ray.ray.origin.set(cx0+nx*(edge+.45)+nz*(dx+u),base+dy+v,cz0+nz*(edge+.45)-nx*(dx+u));const hit=ray.intersectObject(o.m,true).find(h=>h.object.isMesh);if(hit)hits.push(hit.distance);else break;}
+    if(hits.length===5&&Math.max(...hits)-Math.min(...hits)<.38){const dep=edge+.45-Math.min(...hits)+.095;pt=new THREE.Vector3(cx0+nx*dep+nz*dx,base+dy,cz0+nz*dep-nx*dx);ratio=q;break;}
+   }
+  }
+  if(!pt){ratio=.7;const dep=edge-.10;pt=new THREE.Vector3(cx0+nx*dep+nz*side,base+1.35,cz0+nz*dep-nx*side);const pl=o.m.worldToLocal(pt.clone());cyl(g,.035,.045,1.25/sy,'#8a96a6',pl.x,pl.y-.625/sy,pl.z,6);}
+  pm.scale.setScalar(ratio);
   pm.position.copy(o.m.worldToLocal(pt));pm.rotation.y=angle+o.rot*Math.PI/2;
   g.add(pm);o.m.add(g);o.plate=g;g.traverse(x=>x.userData.bld=o);}
 // Runtime address/plate work is coalesced and sliced; initial city load stays synchronous.

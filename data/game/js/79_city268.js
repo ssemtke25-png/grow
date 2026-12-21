@@ -36,7 +36,7 @@ const plaza=new T.Group();plaza.position.copy(dc.position);root.add(plaza);
 const waterM=new T.MeshStandardMaterial({color:'#7abed0',roughness:.32,emissive:'#4b9bab',emissiveIntensity:0});
 disc(plaza,'#acb8aa',0,.32,15,3.25,.42);disc(plaza,'#f3e1c1',0,.55,15,3.12,.17);disc(plaza,waterM,0,.65,15,2.87,.10);
 disc(plaza,'#d3c4ae',0,.85,15,.38,.42);disc(plaza,'#f2e1bf',0,1.1,15,.72,.16);
-for(const x of [-10,10])for(const z of [10,19]){lamp(plaza,x,z,.22);seat(plaza,x*.81,z);}
+for(const x of [-10,10])for(const z of [10,19]){lamp(plaza,x,z,.22);const bench=new T.Group();bench.position.y=.22;plaza.add(bench);seat(bench,x*.81,z);}
 waterM.map=growGlowTex;mergeModel(plaza);
 const jets=new T.InstancedMesh(new T.SphereGeometry(.105,6,5),new T.MeshBasicMaterial({color:'#b9e8ef',transparent:true,opacity:.8}),32);jets.frustumCulled=false;root.add(jets);
 const temp=new T.Object3D();
@@ -92,18 +92,30 @@ function recalc(now){if(now-lastRoutes<2000)return;lastRoutes=now;forestRoutes=[
  const p=points.map(([x,z])=>new T.Vector3(x,0,z));const curve=new T.CatmullRomCurve3(p,false,'centripetal');
  const a=(o.k==='millenniumForest'?curve.getPoints(90):p).map(v=>{v.applyAxisAngle(up,-o.rot*Math.PI/2);return [v.x+o.g.position.x,v.z+o.g.position.z]});
  const y=o.g.position.y+o.m.position.y+.26;forestRoutes.push(loopRoute(a,()=>y,o.k==='millenniumForest'?32:7));}
- forestRoutes.push(loopRoute([[-8,10],[-8,19],[8,19],[8,10],[4,10],[4,19],[-4,19],[-4,10],[-8,10]].map(([x,z])=>[x+dX,z+dZ]),()=>dc.position.y+.24,24));
+ forestRoutes.push(loopRoute([[-13,12],[-13,18],[-12,20],[12,20],[13,18],[13,12],[12,8],[6,8],[6,11],[-6,11],[-6,8],[-12,8],[-13,12]].map(([x,z])=>[x+dX,z+dZ]),(x,z)=>surface(x,z)+.02,18));
  shoreRoutes=[];let run=[];for(const [a,b] of growWaterfront267.segments()){if(!run.length||Math.hypot(run.at(-1)[0]-a.x,run.at(-1)[1]-a.z)<.15){if(!run.length)run.push([a.x,a.z]);run.push([b.x,b.z]);}else{if(run.length>3)shoreRoutes.push(run);run=[[a.x,a.z],[b.x,b.z]];}}if(run.length>3)shoreRoutes.push(run);
  for(const p of shoreRoutes){const route=loopRoute(p.concat(p.slice(0,-1).reverse()),(x,z)=>growWaterfront267.walkHeight(x,z),Math.min(36,Math.max(3,Math.floor(p.length*.65))));forestRoutes.push(route);}}
-let shown=0;
-function visitors(now,pose){recalc(now);shown=0;let idx=0;const cap=QUAL==='low'?65:QUAL==='mid'?100:145;
+let shown=0,visiblePeople=[];
+function surface(x,z){const X=x-dX,Z=z-dZ;let y=-Infinity;
+ if(Math.hypot(X,Z-3)<=26)y=dc.position.y-.05;
+ if(Math.abs(X)<=21.5&&Math.abs(Z)<=11)y=Math.max(y,dc.position.y+.60);
+ if(Math.abs(X)<=20&&Z>=7.5&&Z<=20.5)y=Math.max(y,dc.position.y+.22);
+ if(Math.abs(X)<=4&&Z>=5.75&&Z<=10.25)y=Math.max(y,dc.position.y+.83);
+ return y;
+}
+function visitorHit(x,y){let best=null,dist=18;const v=new T.Vector3();for(const q of visiblePeople){v.set(q.x,q.y+(q.seated?.8:1.05),q.z).project(camera);if(v.z<-1||v.z>1)continue;const d=Math.hypot((v.x+1)*innerWidth/2-x,(1-v.y)*innerHeight/2-y);if(d<dist){best=q;dist=d;}}return best;}
+function stopTour(){auto=false;move=null;if(heal&&!heal.hidden)setHeal(false);if(panel)panel.hidden=true;}
+
+function visitors(now,pose){recalc(now);shown=0;visiblePeople=[];let idx=0;const cap=QUAL==='low'?65:QUAL==='mid'?100:145;
  for(const r of [...forestRoutes].sort((a,b)=>{const d=r=>Math.min(...r.seg.map(s=>Math.hypot(s.a[0]-controls.target.x,s.a[1]-controls.target.z)));return d(a)-d(b);})){if(!r.len)continue;const a=r.seg[0].a; if(Math.hypot(a[0]-controls.target.x,a[1]-controls.target.z)>185){idx+=r.n;continue;}
- for(let i=0;i<r.n&&shown<cap;i++){const index=idx++%people.length,person=people[index];const pace=i%5===0?1.8:.72+(i%4)*.12,offset=(i/r.n*r.len+now*.001*pace)%r.len;
+ for(let i=0;i<r.n&&shown<cap;i++){const index=(forestRoutes.indexOf(r)*37+i)%150,person=people[index];const pace=i%5===0?1.8:.72+(i%4)*.12,offset=(i/r.n*r.len+now*.001*pace)%r.len;
  const seg=r.seg.find(s=>offset<s.start+s.l)||r.seg.at(-1),u=(offset-seg.start)/seg.l,dx=(seg.b[0]-seg.a[0])/seg.l,dz=(seg.b[1]-seg.a[1])/seg.l;const lane=(i%2?.33:-.33);
- const x=seg.a[0]+dx*u-dz*lane,z=seg.a[1]+dz*u+dx*lane,y=r.yfn(x,z);
- if(!Number.isFinite(y)||Math.hypot(x-controls.target.x,z-controls.target.z)>125||isWater(x,z)||roads.has(key(...cellOf(x,z))))continue;
- quat.setFromAxisAngle(up,Math.atan2(dx,dz));const sc=person.age<18?.56:.78;mat.compose(vec.set(x,y+.018,z),quat,scale.set(sc,sc,sc));pose(person,Math.sin(now*.009*pace+i)*.64,mat);if(person.dog&&u>.15&&u<.85){const x2=x-dx*.52-dz*.22,z2=z-dz*.52+dx*.22,y2=r.yfn(x2,z2);if(Number.isFinite(y2)&&!roads.has(key(...cellOf(x2,z2)))&&!isWater(x2,z2))dogAt(person,x2,y2,z2,Math.atan2(dx,dz),now*.001);}shown++;
- }}}
+ const x=seg.a[0]+dx*u*seg.l-dz*lane,z=seg.a[1]+dz*u*seg.l+dx*lane,y=r.yfn(x,z);
+ if(!Number.isFinite(y)||Math.hypot(x-controls.target.x,z-controls.target.z)>125||(isWater(x,z)&&!Number.isFinite(growWaterfront267.walkHeight(x,z)))||roads.has(key(...cellOf(x,z))))continue;
+ quat.setFromAxisAngle(up,Math.atan2(dx,dz));const sc=person.age<18?.56:.78;mat.compose(vec.set(x,y+.018,z),quat,scale.set(sc,sc,sc));pose(person,Math.sin(now*.009*pace+i)*.64,mat);visiblePeople.push({person,x,y,z,seated:false});if(person.dog&&u>.15&&u<.85){const x2=x-dx*.52-dz*.22,z2=z-dz*.52+dx*.22,y2=r.yfn(x2,z2);if(Number.isFinite(y2)&&!roads.has(key(...cellOf(x2,z2)))&&!isWater(x2,z2))dogAt(person,x2,y2,z2,Math.atan2(dx,dz),now*.001);}shown++;
+ }}
+ if(Math.hypot(dX-controls.target.x,dZ-controls.target.z)<105){let i=0;for(const X of [-8.1,8.1])for(const Z of [10,19])for(const dx of [-.39,.39]){const person=people[150+i++],x=dX+X+dx,z=dZ+Z,y=dc.position.y+.35;const sc=.61;quat.identity();mat.compose(vec.set(x,y,z),quat,scale.set(sc,sc,sc));pose(person,3,mat);visiblePeople.push({person,x,y,z,seated:true});shown++;}}
+}
 let snowMode=false;let panel,heal,auto=false,move=null,autoAt=0,autoIndex=0,record=null,chunks=[],oldEdge=true,oldSpeed=1;
 function targets(){const fs=pos(find('millenniumForest')),station=pos(built.find(o=>o.k==='railStation'))||{x:dX-48,z:dZ-65};const mall=pos(find('department'));
  return [['도청 광장',{x:dX,z:dZ+10},45],['천년숲',fs,45],['호민지 산책로',{x:-42,z:151},66],['놀이공원',locs.amuse||pos(find('ferrisPark')),55],['한옥마을',locs.hanok||pos(find('hanokSquare'))||pos(find('hanok')),46],['전원마을',locs.rural||pos(find('farmland')),55],['상업 중심지',mall,55],['기차역',station,65],['검무산 전망',{x:dX,z:dZ-35},155]].filter(a=>a[1]);}
@@ -129,5 +141,5 @@ function ui(){const style=document.createElement('style');style.textContent=`#gr
  button(heal,'낮',()=>time(11));button(heal,'노을',()=>time(18));button(heal,'밤',()=>time(22));button(heal,'눈',()=>{snowMode=!snowMode;});button(heal,'사진',photo);const rb=button(heal,'녹화',()=>video(rb));button(heal,'나가기',()=>setHeal(false));
  canvas.addEventListener('pointerdown',()=>{move=null;auto=false;});addEventListener('keydown',e=>{if(e.key==='Escape'){if(!heal.hidden){setHeal(false);return;}panel.hidden=true;auto=false;move=null;}if(/^(Key[WASD]|Arrow)/.test(e.code)){move=null;auto=false;}});
  }
-return {init,ui,tick,light,visitors,snow:()=>snowMode,stats:()=>({report,locs,shown,paths:forestRoutes.length,visitors:forestRoutes.reduce((s,r)=>s+r.n,0)}),targets,go};
+return {init,ui,tick,light,visitors,surface,visitorHit,stopTour,snow:()=>snowMode,stats:()=>({report,locs,shown,paths:forestRoutes.length,visitors:forestRoutes.reduce((s,r)=>s+r.n,0)}),targets,go};
 })();

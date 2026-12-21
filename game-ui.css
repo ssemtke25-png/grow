@@ -354,6 +354,29 @@ body.grow-night #top .stat,body.grow-night #top .stat b,body.grow-night #clock,b
 #grow270search input{padding:10px;border:1px solid #cabb9d;border-radius:7px;min-width:0;font:inherit;user-select:text}
 #grow270sound label{display:flex;align-items:center;justify-content:space-between}
 #grow270travel[hidden],#grow270search[hidden]{display:none!important}
-body.grow270-travel> :not(canvas):not(#grow270travel):not(script):not(style){visibility:hidden!important}
+body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(script):not(style){visibility:hidden!important}
 body.grow270-travel #grow270travel{visibility:visible!important}
 #growExtras{max-height:80vh;overflow-y:auto}
+
+/* 2.7.1 travel controls, one entry point */
+#grow271launch{background:#d9a65c!important;color:#30291f!important;font-weight:800;border:1px solid #ab8145!important;padding:8px 13px;border-radius:20px;white-space:nowrap}
+#grow271menu,#grow271exit{position:fixed;z-index:10020;padding:10px;background:#faf4e5;color:#30423d;border:1px solid #c9bda1;border-radius:12px;box-shadow:0 6px 20px #0003;font:600 14px "Malgun Gothic",system-ui,sans-serif}
+#grow271menu{top:76px;right:12px;width:230px}
+#grow271menu button,#grow271exit button,#grow270travel select{background:#fffaf0;color:#30423d;border:1px solid #d1c4a8;border-radius:7px;padding:8px 10px;cursor:pointer;font:inherit}
+#grow271menu button{display:block;width:100%;text-align:left;margin:5px 0}
+#grow271exit{top:14px;right:14px;display:flex;gap:6px}
+#grow271exit button:first-child{display:none}
+#grow271exit button:last-child{background:#a54c3b;color:#fff}
+#grow271exit[hidden],#grow271menu[hidden],#grow270travel [hidden]{display:none!important}
+#grow270travel{width:max-content;max-width:calc(100vw - 28px);justify-content:center}
+#grow270travel strong{flex-basis:100%;text-align:center}
+#grow270travel small{flex-basis:100%;text-align:center;color:#53635b}
+#grow270travel button.on{background:#d7b77a;color:#352b1d;border-color:#aa8c50}
+body.grow270-travel #grow271exit{visibility:visible!important}
+body.grow271-hide #grow270travel{display:none!important}
+body.grow271-hide #grow271exit{opacity:.40}
+body.grow271-hide #grow271exit:hover{opacity:1}
+body.grow271-hide #grow271exit button:first-child{display:block}
+body.grow-night #info .sub,body.grow-night #info .why,body.grow-night #info small,body.grow-night #info h3{color:#f1e5c9!important}
+
+body #top #grow271launch{background:#d9a65c!important;color:#30291f!important;border-color:#ab8145!important;font-weight:800!important}body.grow-night #info h4{color:#f1e5c9!important;border-color:#586776!important}

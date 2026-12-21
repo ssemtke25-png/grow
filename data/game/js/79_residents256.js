@@ -18,9 +18,9 @@ material.onBeforeCompile=s=>{
  attribute vec2 limb; attribute float stride;
  vec3 swing256(vec3 p,float a){float c=cos(a),sn=sin(a);return vec3(p.x,c*p.y-sn*p.z,sn*p.y+c*p.z);}
  `).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
- objectNormal=swing256(objectNormal,stride*limb.x);
+ objectNormal=swing256(objectNormal,stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x);
  `).replace('#include <begin_vertex>',`#include <begin_vertex>
- transformed=swing256(transformed-vec3(0.,limb.y,0.),stride*limb.x)+vec3(0.,limb.y,0.);
+ transformed=swing256(transformed-vec3(0.,limb.y,0.),stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x)+vec3(0.,limb.y,0.);
  `);
 };
 material.customProgramCacheKey=()=> 'grow-rounded-resident-256';

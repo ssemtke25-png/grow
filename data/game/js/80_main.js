@@ -7,7 +7,7 @@ let gameMin=8*60,speed=1;const DAY_MS=240000;   // 보통 빠르기 : 하루 4�
 {const set=v=>{speed=v;document.querySelectorAll('#speed button').forEach(x=>x.classList.toggle('on',+x.dataset.s===v));if(v>0)try{localStorage.setItem('grow_speed',String(v));}catch(e){}};
  document.querySelectorAll('#speed button').forEach(b=>b.onclick=()=>set(+b.dataset.s));const sv=+(localStorage.getItem('grow_speed')||1);if([.5,1,2,4].includes(sv))set(sv);}
 const clockEl=document.getElementById('clock');let lastNight=null;
-function dayLight(){const h=(gameMin/60)%24;document.body.classList.toggle('grow-night',h>=20||h<6);const t=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;   // 0 밤 · 1 낮
+function dayLight(){const h=(typeof grow270!=='undefined'&&grow270.visualHour()!=null?grow270.visualHour():(gameMin/60)%24);document.body.classList.toggle('grow-night',h>=20||h<6);const t=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;   // 0 밤 · 1 낮
   growGlowTick(h,t);
   // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
   const lk=Math.max(0,Math.min(1,(.45-t)/.3))*(roads.size?1:0);   // 가로등 켜진 정도
@@ -75,7 +75,7 @@ save=DIAG.wrap("save",save);
       const nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));
       const rc=roads.get(key(...cellOf(nx,nz)));
       const dk=dokdoH(nx,nz);if(dk===null){if(!hero.userData.wt||now-hero.userData.wt>2500){toast('바다예요 · 선착장으로 동도에 올라가요');hero.userData.wt=now;}}
-      else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
+      else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)||Number.isFinite(growWaterfront267.walkHeight(nx,nz))){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-hero.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));hero.rotation.y+=da*Math.min(1,dt*12);walkT+=dt*15*mv;U0.run=Math.min(1,(U0.run||0)+dt*5);
     }else{walkT+=(Math.round(walkT/Math.PI)*Math.PI-walkT)*Math.min(1,dt*10);U0.run=Math.max(0,(U0.run||0)-dt*5);}   // 1.0.6 : 멈출 때 다리·몸 흔들림을 부드럽게 0으로 (전에는 걸음 값이 마구 바뀌어 화면이 떨렸음)
     const U=hero.userData;if(U.mixer)U.mixer.update(dt);
@@ -86,7 +86,7 @@ save=DIAG.wrap("save",save);
     let jy2=0;if(U.jump){U.jump+=dt*3;const t=U.jump-1;jy2=Math.sin(Math.min(1,t)*Math.PI)*2;if(t>1)U.jump=0;}
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
     let base=hr&&!hr.tn?roadY(hi,hj,hero.position.x,hero.position.z)+.04:groundAt(hero.position.x,hero.position.z);
-    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest')base=Math.max(base,park.g.position.y+park.m.position.y+.26);base=Math.max(base,growWaterfront267.walkHeight(hero.position.x,hero.position.z));
+    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest')base=Math.max(base,park.g.position.y+park.m.position.y+.26);base=Math.max(base,growWaterfront267.walkHeight(hero.position.x,hero.position.z),growCity268.surface(hero.position.x,hero.position.z));
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}
