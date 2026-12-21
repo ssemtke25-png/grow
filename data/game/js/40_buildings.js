@@ -29,7 +29,7 @@ function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m
   if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M(k==='millenniumForest'?'#779f60':'#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
-const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
+const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px "Malgun Gothic", "맑은 고딕", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
 function addBuilt(k,i0,j0,rot,anim=true){const __o=addBuilt0(k,i0,j0,rot,anim);if(!anim)markChunk(__o);else if(__o&&!LOADING){siteFor(__o);sfx('build');}return __o;}
 function addBuilt0(k,i0,j0,rot,anim){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1,uid:++uidN};g.traverse(x=>x.userData.bld=o);
   if(anim)g.scale.setScalar(.01);if(m.userData.bulb&&lastNight)m.userData.bulb.material.emissive.set('#ffe9a0');scene.add(g);built.push(o);for(const[i,j]of cellsOf(k,i0,j0,rot))occ.set(key(i,j),o);refreshAll();return o;}
@@ -57,8 +57,8 @@ function frontInfo(k){if(FRONT_INFO[k])return FRONT_INFO[k];const m=getModel(k);
 function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[k])return plateTexC[k];const cv=document.createElement('canvas');cv.width=256;cv.height=pent?200:128;const g=cv.getContext('2d');
   g.fillStyle='#1f4ea3';g.strokeStyle='#fff';g.lineWidth=5;g.textAlign='center';g.textBaseline='middle';
   if(pent){g.beginPath();g.moveTo(4,62);g.lineTo(128,4);g.lineTo(252,62);g.lineTo(252,196);g.lineTo(4,196);g.closePath();g.fill();g.beginPath();g.moveTo(16,68);g.lineTo(128,16);g.lineTo(240,68);g.lineTo(240,184);g.lineTo(16,184);g.closePath();g.stroke();
-    g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,88);g.font='bold 62px sans-serif';g.fillText(String(no),128,146);}
-  else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,128,38);g.font='bold 58px sans-serif';g.fillText(String(no),128,86);}
+    g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,128,88);g.font='bold 62px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(no),128,146);}
+  else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,128,38);g.font='bold 58px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(no),128,86);}
   return plateTexC[k]=new THREE.CanvasTexture(cv);}
 function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
   if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;

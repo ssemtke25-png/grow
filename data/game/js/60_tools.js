@@ -50,11 +50,11 @@ function moveGhost(x,z){if(!ghost)return;const b=B[ghost.k];
   showRing(r.x,r.z,b.svc);drawGrid(Math.round(r.x/CS),Math.round(r.z/CS));}
 function rotGhost(dir=1){if(!ghost)return;ghost.manual=true;ghost.rot=(ghost.rot+dir+4)%4;moveGhost(ghost.g.position.x,ghost.g.position.z);}
 function dropGhost(){if(!ghost)return;if(!ghost.ok){toast(ghost.why||'여기는 안 돼요');return;}
-  const{k,i0,j0,rot,from}=ghost;scene.remove(ghost.g);ghost=null;const o=addBuilt(k,i0,j0,rot);
+  const{k,i0,j0,rot,from}=ghost;scene.remove(ghost.g);ghost=null;const o=addBuilt(k,i0,j0,rot);if(from?.customName)o.customName=from.customName;
   toast(from?`${B[k].n} 옮김`:`${B[k].n} 완성!`+(o.road||B[k].deco?'':' · 길을 이어 주세요'));if(hero)hero.userData.jump=1;
   if(from){setMode(null);}else startPlace(k);}   // 같은 걸 계속 놓기 (Esc 로 그만)
-function restoreFrom(f){addBuilt(f.k,f.i0,f.j0,f.rot,false);}
-function moveBuilt(o){scene.remove(o.g);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);const f={k:o.k,i0:o.i0,j0:o.j0,rot:o.rot};closeInfo();startPlace(o.k,f);ghost.from=f;}
+function restoreFrom(f){const o=addBuilt(f.k,f.i0,f.j0,f.rot,false);if(f.customName)o.customName=f.customName;}
+function moveBuilt(o){scene.remove(o.g);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);const f={k:o.k,i0:o.i0,j0:o.j0,rot:o.rot,customName:o.customName};closeInfo();startPlace(o.k,f);ghost.from=f;}
 // 길
 function startRoad(k){stopAll();roadType=k;setMode('road',`${B[k].n} 깔기 · 시작 칸에서 끝 칸까지 끌기`+(ROUND_ON?' · 꺾이면 둥글게':''));}
 // 0.7 : 모서리 둥글게 (켜 두면 ㄱ자로 그린 길이 저절로 둥글게) · 크기 작게 2칸 · 중간 3칸 · 크게 5칸

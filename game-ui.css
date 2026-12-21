@@ -340,3 +340,20 @@ body.booting{background:#202429}
 #growNav button.on,#bar button.on{background:#dce9de!important;border-color:#789d87!important}#bar button,#strip .cd,#growExtras button{background:var(--grow-cream)!important;border-color:var(--grow-line)!important;color:var(--grow-ink)!important}#strip .cd b,#growBottom b,#growBottom>span,#tools button{color:var(--grow-ink)!important}
 body.grow-night{--grow-cream:#29343f;--grow-line:#43515e;--grow-ink:#e2e6e9;--grow-shadow:0 3px 12px #10182044}
 body.grow-night #top{background:#29343f!important;border-color:#43515e!important}body.grow-night #growNav button.on,body.grow-night #bar button.on{background:#435a50!important}body.grow-night #info h3{background:#36434f!important}body.grow-night #info h3 #iT,body.grow-night #info h3 button,body.grow-night #info,body.grow-night #strip .cd small,body.grow-night #news{color:#e2e6e9!important}
+
+/* 2.7.0 — high-contrast navigation; independent trip and building-search controls */
+body.grow-night #top button,body.grow-night #growExtras button,body.grow-night #speed button{background:#344552!important;color:#fff7e8!important;border-color:#637583!important}
+body.grow-night #top button.on,body.grow-night #speed button.on{background:#e8c18a!important;color:#27323c!important;border-color:#e8c18a!important}
+body.grow-night #growExtras{background:#29343f!important;color:#fff7e8!important}
+body.grow-night #top .stat,body.grow-night #top .stat b,body.grow-night #clock,body.grow-night #clock small{color:#f4ead8!important}
+#grow270travel,#grow270search,#grow270sound{position:fixed;z-index:10010;background:#faf4e5;color:#30423d;border:1px solid #c9bda1;border-radius:12px;box-shadow:0 6px 22px #0004;padding:12px;font:600 14px "Malgun Gothic",system-ui,sans-serif}
+#grow270travel{bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;max-width:95vw;flex-wrap:wrap}
+#grow270search,#grow270sound{top:76px;right:16px;width:min(330px,90vw);display:flex;flex-direction:column;gap:8px}
+#grow270search>div{max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+#grow270travel button,#grow270search button,#grow270sound button{padding:8px 10px;background:#fffaf0;color:#30423d;border:1px solid #d1c4a8;border-radius:7px;cursor:pointer}
+#grow270search input{padding:10px;border:1px solid #cabb9d;border-radius:7px;min-width:0;font:inherit;user-select:text}
+#grow270sound label{display:flex;align-items:center;justify-content:space-between}
+#grow270travel[hidden],#grow270search[hidden]{display:none!important}
+body.grow270-travel> :not(canvas):not(#grow270travel):not(script):not(style){visibility:hidden!important}
+body.grow270-travel #grow270travel{visibility:visible!important}
+#growExtras{max-height:80vh;overflow-y:auto}

@@ -6,12 +6,12 @@
 // ════════════════════════════════════════════════════════════════
 const QUALITY_NAMES={low:'행정망',mid:'일반',high:'고품질',ultra:'최고품질'};
 let QUAL=(()=>{try{const q=localStorage.getItem('grow_q120');return QUALITY_NAMES[q]?q:'low';}catch(e){return 'low';}})();
-const LOW_SCALE=[1,.85,.72,.60];
+const LOW_SCALE=[1,.9,.8,.7,.60];
 let lowIndex=0,adaptLast=0,adaptSum=0,adaptFrames=0,adaptSlow=0,adaptFast=0;
 function resetAdaptive(){lowIndex=adaptLast=adaptSum=adaptFrames=adaptSlow=adaptFast=0;}
 const FX={render(){renderer.render(scene,camera);},resize(){},
  adapt(now){
-  if(QUAL!=='low'||document.hidden){adaptLast=0;adaptSum=adaptFrames=0;return;}
+  if(QUAL!=='low'||document.hidden||localStorage.getItem('grow_sharp270')==='1'){adaptLast=0;adaptSum=adaptFrames=0;return;}
   const dt=now-adaptLast;adaptLast=now;
   if(dt<=0||dt>500||!adaptFrames&&!adaptSum&&dt>150){adaptSum=adaptFrames=0;return;}
   adaptSum+=dt;adaptFrames++;
@@ -93,7 +93,7 @@ function noise(d,v=.1,fq=800){if(!AC)return;const n=AC.createBuffer(1,AC.sampleR
 function sfx(k){if(!SND||!audio())return;const t=AC.currentTime;
   if(k==='build'){noise(.25,.18,500);tone(180,t,.18,'square',.06,90);tone(520,t+.12,.12,'triangle',.08);}
   if(k==='road'){tone(660,t,.08,'triangle',.08);tone(880,t+.07,.1,'triangle',.08);}
-  if(k==='click')tone(1200,t,.04,'sine',.04);
+  if(k==='click'){if(typeof grow270!=='undefined')grow270.fx('click');else tone(1200,t,.04,'sine',.04);}
   if(k==='level'){[523,659,784,1047].forEach((f,q)=>tone(f,t+q*.13,.35,'triangle',.12));}
   if(k==='dig'){noise(.35,.2,350);}}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))sfx('click');});

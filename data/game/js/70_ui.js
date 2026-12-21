@@ -145,6 +145,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
     // 같은 줄(길 폭 전체)에 칠하기
     const v=!r.cw;for(const r2 of roads.values())if(r2.id===r.id&&r2.idx===r.idx)r2.cw=v;
     rebuildRoads();return;}
+  if(typeof grow270!=='undefined'&&grow270.petClick(e.clientX,e.clientY))return;
   const wk=pickWalker(e.clientX,e.clientY);if(wk){showInfo({res:wk});return;}
   const ck=pickCar(e.clientX,e.clientY);if(ck){showInfo({car:ck});return;}
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}

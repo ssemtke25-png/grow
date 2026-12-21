@@ -11,7 +11,7 @@ function cyl(g,r1,r2,h,c,x,y,z,s=12){const m=new THREE.Mesh(new THREE.CylinderGe
 function treeAt(g,x,z,s=1,c='#3f8f3f'){cyl(g,.15*s,.2*s,1.1*s,'#7a5a3a',x,.55*s,z,6);sph(g,.85*s,c,x,1.6*s,z);}
 const TXC={};   // 같은 글씨판 그림은 한 번만 만들어 같이 씀
 function txtPlane(g,t,w,h,bg,fg,x,y,z,ry=0){const tk=[t,w,h,bg,fg].join('|');if(TXC[tk]){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]);m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}const cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);const c=cv.getContext('2d');
-  c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);c.fillStyle=fg;c.font=`bold ${Math.round(cv.height*.55)}px sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,cv.height/2+2);
+  c.fillStyle=bg;c.fillRect(0,0,cv.width,cv.height);c.fillStyle=fg;c.font=`bold ${Math.round(cv.height*.55)}px "Malgun Gothic", "맑은 고딕", sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(t,128,cv.height/2+2);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),TXC[tk]=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));m.position.set(x,y,z);m.rotation.y=ry;g.add(m);return m;}
 const winM=new THREE.MeshStandardMaterial({color:'#7fa6c9',roughness:.3,emissive:'#000000'});winM.userData.win=1;   // 밤에 창문 불
 // Shared emissive materials: keep them out of the plain vertex-color bake.
@@ -34,9 +34,9 @@ function wins(g,w,h,d,y0,floors,fh){for(let f=0;f<floors;f++){const m=new THREE.
 
 // 표지판 그림
 function signCanvas(k){const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.textAlign='center';
-  if(k==='juso'){g.fillStyle='#1f4ea3';g.fillRect(8,8,112,112);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(16,16,96,96);g.fillStyle='#fff';g.font='bold 40px sans-serif';g.fillText('455',64,78);}
-  if(k==='myeong'){g.fillStyle='#1f4ea3';g.beginPath();g.moveTo(2,64);g.lineTo(22,32);g.lineTo(106,32);g.lineTo(126,64);g.lineTo(106,96);g.lineTo(22,96);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fillStyle='#fff';g.font='bold 22px sans-serif';g.fillText('도청대로',64,72);}
-  if(k==='jijeom'){g.fillStyle='#f2c400';g.fillRect(10,10,108,108);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(13,13,102,102);g.fillStyle='#111';g.font='bold 19px sans-serif';g.fillText('다마',64,56);g.fillText('1234 5678',64,84);}
+  if(k==='juso'){g.fillStyle='#1f4ea3';g.fillRect(8,8,112,112);g.strokeStyle='#fff';g.lineWidth=5;g.strokeRect(16,16,96,96);g.fillStyle='#fff';g.font='bold 40px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText('455',64,78);}
+  if(k==='myeong'){g.fillStyle='#1f4ea3';g.beginPath();g.moveTo(2,64);g.lineTo(22,32);g.lineTo(106,32);g.lineTo(126,64);g.lineTo(106,96);g.lineTo(22,96);g.closePath();g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();g.fillStyle='#fff';g.font='bold 22px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText('도청대로',64,72);}
+  if(k==='jijeom'){g.fillStyle='#f2c400';g.fillRect(10,10,108,108);g.strokeStyle='#111';g.lineWidth=6;g.strokeRect(13,13,102,102);g.fillStyle='#111';g.font='bold 19px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText('다마',64,56);g.fillText('1234 5678',64,84);}
   return cv;}
 const SIGN={juso:signCanvas('juso'),myeong:signCanvas('myeong'),jijeom:signCanvas('jijeom')};
 // 0.9 도로명판 (주소정보시설규칙 별표 2) : 한 방향용 = 가는 쪽 한쪽 끝이 뾰족 · 시작 번호와 끝 번호 / 양방향용 = 양쪽 끝이 뾰족 · 왼쪽 직전 번호 · 오른쪽 직후 번호
@@ -46,9 +46,9 @@ const RSC={};function roadSignTex(name,kind,a,b){const k=[name,kind,a,b].join('|
     g.lineTo(R?464-o:472-o,8+o);if(R)g.quadraticCurveTo(498-o,22+o,508-o,64);else{g.quadraticCurveTo(486-o,8+o,486-o,22+o);g.lineTo(486-o,64);}
     if(R)g.quadraticCurveTo(498-o,106-o,464-o,120-o);else{g.lineTo(486-o,106-o);g.quadraticCurveTo(486-o,120-o,472-o,120-o);}g.lineTo(L?48+o:40+o,120-o);if(L)g.quadraticCurveTo(14+o,106-o,4+o,64);else{g.quadraticCurveTo(26+o,120-o,26+o,106-o);g.lineTo(26+o,64);}g.closePath();};
   g.fillStyle='#1f4ea3';sh(0);g.fill();g.strokeStyle='#fff';g.lineWidth=4;sh(9);g.stroke();g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
-  if(kind==='B'){let fs=58;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>270&&fs>22){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,256,66);g.font='bold 34px sans-serif';g.fillText(String(a),70,66);g.fillText(String(b),442,66);}
-  else{let fs=56;g.font=`bold ${fs}px sans-serif`;while(g.measureText(name).width>280&&fs>22){fs-=4;g.font=`bold ${fs}px sans-serif`;}g.fillText(name,R?205:307,66);
-    g.font='bold 30px sans-serif';g.fillText(R?`${a}→${b}`:`${b}←${a}`,R?410:102,68);}
+  if(kind==='B'){let fs=58;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>270&&fs>22){fs-=4;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,256,66);g.font='bold 34px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(a),70,66);g.fillText(String(b),442,66);}
+  else{let fs=56;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>280&&fs>22){fs-=4;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,R?205:307,66);
+    g.font='bold 30px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(R?`${a}→${b}`:`${b}←${a}`,R?410:102,68);}
   return RSC[k]=new THREE.CanvasTexture(cv);}
 
 // ── 5. 꼬마 캐릭터 (임시 모양) ──
