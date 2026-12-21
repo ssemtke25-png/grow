@@ -11,13 +11,13 @@ function dayLight(){const h=(gameMin/60)%24;document.body.classList.toggle('grow
   growGlowTick(h,t);
   // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
   const lk=Math.max(0,Math.min(1,(.45-t)/.3))*(roads.size?1:0);   // 가로등 켜진 정도
-  hemi.intensity=.3+.2*t+.14*lk;roadMatA.emissive.setRGB(.15*lk,.11*lk,.05*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.72+.28*t,.78+.22*t,1);amb.intensity=.12+.18*t;sun.intensity=.78*t;scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
+  hemi.intensity=.44+.06*t+.16*lk;roadMatA.emissive.setRGB(.20*lk,.15*lk,.085*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.76+.24*t,.83+.17*t,1);amb.intensity=.21+.09*t;sun.intensity=.78*t;lGlow.visible=lk>.015;lGlow.material.opacity=.17*lk;lampBulbM.emissiveIntensity=1.15*lk;growWaterfront267.light(lk);scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
   // 달 : 저녁 6시 동쪽에서 떠서 아침 6시 서쪽으로 짐
   const ma=((h-18+24)%24)/12*Math.PI,up=Math.sin(ma);moon.visible=up>-.05&&t<.9;moonL.intensity=Math.max(0,up)*.45*(1-t);
   if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
   moonL.position.set(controls.target.x+Math.cos(ma)*300,controls.target.y+300,controls.target.z-150);moonL.target.position.copy(controls.target);
   const night=t<.35;if(night!==lastNight){lastNight=night;winM.emissive.set(night?'#d9b45a':'#000000');winM.emissiveIntensity=night?.7:0;
-    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');lGlow.visible=false;winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;if(typeof growFacadeNight==='function')growFacadeNight(night);
+    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;if(typeof growFacadeNight==='function')growFacadeNight(night);
     for(const o of built){const bl=o.m&&o.m.userData.bulb;if(bl)bl.material.emissive.set(night?'#ffe9a0':'#000000');}}
   const d=Math.floor(gameMin/1440),G=GD(d),hh=Math.floor(h),mm=Math.floor(gameMin%60/10)*10,ck=`${d}|${hh}|${mm}`;if(ck!==clockK){clockK=ck;
   clockEl.innerHTML=`📅 ${G.y}.${G.m}.${G.dd}(${'일월화수목금토'[G.dow]}) <small>${G.n}일째</small> ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}}
@@ -36,7 +36,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-setQuality(QUAL);load();ensureGate();refreshAll();rebuildChunks();Rail257.init();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();if(DEMO)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -86,7 +86,7 @@ save=DIAG.wrap("save",save);
     let jy2=0;if(U.jump){U.jump+=dt*3;const t=U.jump-1;jy2=Math.sin(Math.min(1,t)*Math.PI)*2;if(t>1)U.jump=0;}
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
     let base=hr&&!hr.tn?roadY(hi,hj,hero.position.x,hero.position.z)+.04:groundAt(hero.position.x,hero.position.z);
-    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest')base=Math.max(base,park.g.position.y+park.m.position.y+.26);
+    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest')base=Math.max(base,park.g.position.y+park.m.position.y+.26);base=Math.max(base,growWaterfront267.walkHeight(hero.position.x,hero.position.z));
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}

@@ -97,25 +97,27 @@ function rebuildRoads(){islandCells();growSignUsed.clear();
       const hole=new THREE.Mesh(new THREE.BoxGeometry(W2,2.6,.1),new THREE.MeshBasicMaterial({color:'#121418'}));hole.position.set(0,1.3,.75);pg.add(hole);
       pg.position.set(bx,y,bz);pg.rotation.y=Math.atan2(-dx,-dz);deco.add(pg);}}
   // 가로등 : 길 따라 3칸(60m)마다 양쪽 번갈아 (길 칸 안 가장자리)
-  let nl=0;const LQ=new THREE.Quaternion(),LS=new THREE.Vector3(.8,.8,.8),LM=new THREE.Matrix4(),LV=new THREE.Vector3();
+  let nl=0;const GS=new THREE.Vector3(),LQ=new THREE.Quaternion(),LS=new THREE.Vector3(.8,.8,.8),LM=new THREE.Matrix4(),LV=new THREE.Vector3();
   for(const[R,cvv]of CVL()){const pts=curvePts(cvv),hw=R.w*CS/2;   // 곡선길 가로등 : 약 60m 마다 양쪽 번갈아
     for(let s=6,q=0;s<pts.length-3&&nl<LMAX;s+=12,q++){const p=pts[s],a=pts[s-1],b=pts[s+1];let tx=b[0]-a[0],tz=b[1]-a[1];const tl=Math.hypot(tx,tz)||1;tx/=tl;tz/=tl;const sd=q%2?1:-1,nx=-tz*sd,nz=tx*sd;
       const x=p[0]+nx*(hw-.1),z=p[1]+nz*(hw-.1),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.tn)continue;const ang=Math.atan2(nz,-nx),y=roadY(...cc,x,z)-.1;
-      LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x-nx*.5,y+.2,z-nz*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;}}
+      LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);GS.set(Math.max(.34,Math.min(1.15,R.w*.44)),1,1);if(r.br||Math.abs(groundAt(x+tx*4,z+tz*4)-groundAt(x-tx*4,z-tz*4))>.18)GS.set(0,0,0);LM.compose(LV.set(x-nx*Math.min(hw*.8,1.4),y+.20,z-nz*Math.min(hw*.8,1.4)),LQ,GS);lGlow.setMatrixAt(nl,LM);nl++;}}
   const nearB=(i,j)=>{for(let a=-5;a<=5;a+=2)for(let b=-5;b<=5;b+=2)if(occ.has(key(i+a,j+b)))return true;return false;};   // 바깥길은 마을 근처에만 가로등
   for(const id in RR){const R=RR[id];if(!R.path)continue;const w=R.w;
     R.path.forEach(([i,j],n)=>{if(n%3!==1||nl>=LMAX)return;if(R.gate&&!nearB(i,j))return;const h=R.dirs[n]==='h',side=Math.floor(n/3)%2;
       const x=h?cx(i):(side?(i+w)*CS-.1:i*CS+.1),z=h?(side?(j+w)*CS-.1:j*CS+.1):cz(j),cc=cellOf(x,z),r=roads.get(key(...cc));if(!r||r.id!==R.id||r.tn||r.cv)return;
       const ang=h?(side?Math.PI/2:-Math.PI/2):(side?Math.PI:0),y=roadY(...cc,x,z)-.1;LQ.setFromAxisAngle(UPL,ang);LM.compose(LV.set(x,y,z),LQ,LS);
-      lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);LM.compose(LV.set(x+Math.cos(ang)*.5,y+.2,z-Math.sin(ang)*.5),LQ,LS);lGlow.setMatrixAt(nl,LM);nl++;});}
+      lPole.setMatrixAt(nl,LM);lArm.setMatrixAt(nl,LM);lBulb.setMatrixAt(nl,LM);GS.set(Math.max(.34,Math.min(1.15,w*.44)),1,1);if(r.br||Math.abs(groundAt(x+(h?4:0),z+(h?0:4))-groundAt(x-(h?4:0),z-(h?0:4)))>.18)GS.set(0,0,0);const gd=Math.min(w*.8,1.4);LM.compose(LV.set(x+Math.cos(ang)*gd,y+.20,z-Math.sin(ang)*gd),LQ,GS);lGlow.setMatrixAt(nl,LM);nl++;});}
   for(const m of[lPole,lArm,lBulb,lGlow]){m.count=nl;m.instanceMatrix.needsUpdate=true;}
   gateDeco(deco);buildSignals(deco);growRoadFinish();bakeDeco(deco);refreshAll();}
 // 자동 가로등 묶음 (한 번에 그리기)
+// Feathered, elongated falloff, without sharp-edged overlapping light circles.
+const growLampTex=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=128;const c=cv.getContext('2d'),d=c.createImageData(64,128);for(let y=0;y<128;y++)for(let x=0;x<64;x++){const u=(x/63*2-1),v=(y/127*2-1),a=Math.pow(Math.max(0,1-u*u),2.5)*Math.pow(Math.max(0,1-v*v),1.8),i=(y*64+x)*4;d.data[i]=255;d.data[i+1]=246;d.data[i+2]=216;d.data[i+3]=Math.round(255*a);}c.putImageData(d,0,0);return new THREE.CanvasTexture(cv);})();
 const LMAX=3000,UPL=new THREE.Vector3(0,1,0),lampBulbM=new THREE.MeshStandardMaterial({color:'#fff7d0',emissive:'#000000'});
 const lPole=new THREE.InstancedMesh(new THREE.CylinderGeometry(.06,.08,3,6).translate(0,1.5,0),M('#5a6270'),LMAX),
   lArm=new THREE.InstancedMesh(new THREE.BoxGeometry(.75,.08,.1).translate(.33,2.95,0),M('#5a6270'),LMAX),
   lBulb=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,8,6).translate(.65,2.85,0),lampBulbM,LMAX),
-  lGlow=new THREE.InstancedMesh(new THREE.CircleGeometry(2.6,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffcf73',transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),LMAX);
+  lGlow=new THREE.InstancedMesh(new THREE.PlaneGeometry(3.0,9.8).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:growLampTex,color:'#ffe2ae',transparent:true,opacity:.0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),LMAX);
 for(const m of[lPole,lArm,lBulb,lGlow]){m.count=0;m.frustumCulled=false;scene.add(m);}lPole.castShadow=true;lGlow.visible=false;lGlow.renderOrder=2;
 // 끌어 그리기 : 시작 칸 → 끝 칸 (ㄱ자) · 폭 w 칸
 function strokeCells(a,b,w){const path=[],dirs=[];let[i,j]=a;const di=Math.sign(b[0]-a[0]),dj=Math.sign(b[1]-a[1]);
