@@ -11,7 +11,7 @@ function dayLight(){const h=(gameMin/60)%24;document.body.classList.toggle('grow
   growGlowTick(h,t);
   // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
   const lk=Math.max(0,Math.min(1,(.45-t)/.3))*(roads.size?1:0);   // 가로등 켜진 정도
-  hemi.intensity=.44+.06*t+.16*lk;roadMatA.emissive.setRGB(.20*lk,.15*lk,.085*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.76+.24*t,.83+.17*t,1);amb.intensity=.21+.09*t;sun.intensity=.78*t;lGlow.visible=lk>.015;lGlow.material.opacity=.17*lk;lampBulbM.emissiveIntensity=1.15*lk;growWaterfront267.light(lk);scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
+  hemi.intensity=.44+.06*t+.22*lk;roadMatA.emissive.setRGB(.20*lk,.15*lk,.085*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.76+.24*t,.83+.17*t,1);amb.intensity=.21+.09*t;sun.intensity=.78*t;lGlow.visible=lk>.015;lGlow.material.opacity=.42*lk;lampBulbM.emissiveIntensity=1.15*lk;growWaterfront267.light(lk);growCity268.light(lk);scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
   // 달 : 저녁 6시 동쪽에서 떠서 아침 6시 서쪽으로 짐
   const ma=((h-18+24)%24)/12*Math.PI,up=Math.sin(ma);moon.visible=up>-.05&&t<.9;moonL.intensity=Math.max(0,up)*.45*(1-t);
   if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
@@ -36,7 +36,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-setQuality(QUAL);load();ensureGate();if(DEMO)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();growCity268.init();if(DEMO)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -104,11 +104,12 @@ save=DIAG.wrap("save",save);
   infoT+=dt;if(sel&&sel.res&&infoT>.5){infoT=0;const r=sel.res,onS=!!stateOf(r,gameMin%1440).T,e=document.getElementById('rNow');   // 지금 한 줄만 바꿈 (단추 누르는 중 안 깨지게)
     if(!e||onS!==!!document.getElementById('rW'))showInfo(sel);else e.textContent=nowText(r);}
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
-  controls.update();FX.adapt(now);FX.render();
+  growCity268.tick(dt,now);controls.update();FX.adapt(now);FX.render();
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.05&&v3.y<.8&&v3.y>-.8)?'block':'none';
   DIAG.end();
 })(last);
 document.getElementById('ver').textContent=`${GAME_V}판`;
+growCity268.ui();
 window.__ready=true;
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
   setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,tunnelProfile,groundAt,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};

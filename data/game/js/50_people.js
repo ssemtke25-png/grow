@@ -304,7 +304,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let
     const a=p.pts[n-1],b=p.pts[n],sl=(p.cum[n]-p.cum[n-1])||1,u=(dist-p.cum[n-1])/sl,dx=(b[0]-a[0])/sl,dz=(b[1]-a[1])/sl;
     const x=a[0]+(b[0]-a[0])*u,z=a[1]+(b[1]-a[1])*u,   // 0.9 : 길 자체가 인도 위 (비켜 서기 없음)
       y=surfY(x,z),sw=Math.sin(dist*5)*.6;if(!growWalkSafe(x,z,r))continue;
-    _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.set(r.sc*1.18,r.sc*1.52,r.sc*1.18));
+    _q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(x,y+Math.abs(Math.cos(dist*5))*.04,z),_q,_s.set(r.sc*1.04,r.sc*1.34,r.sc*1.04));
     wPose(nd,r,sw);
     if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[Math.floor(r.R*UMB.length)]));}   // 비 오면 알록달록 우산
     if(r.dog&&dist>1&&dist<p.len-1){const x2=x-dx*.75+dz*.3,z2=z-dz*.75-dx*.3;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(dx,dz),dist);}
@@ -318,7 +318,7 @@ function drawWalkers(now){const day=Math.floor(gameMin/1440),md=gameMin%1440;let
   if(safeRoad&&svcDay!==day)planSvc(day);for(const T of safeRoad?SVC:[]){if(md<T.t||md>=T.t+T.dur||nc>=CMAX)continue;nc=carDraw(T,(md-T.t)/T.dur,T.col,{svc:T},nc,dG);}   // 일하는 차 · 지나가는 차
   {const lim=performance.now()+(QUAL==='low'?1:3);if(preDay!==day){preDay=day;PRE=[];for(const r of RES)for(const T of r.trips||[])if(T.car&&T.a)PRE.push(T);for(const T of SVC)PRE.push(T);PRE.sort((a,b)=>a.t-b.t);preI=0;}   // 0.8.1 : 곧 출발할 차의 길을 남는 시간에 미리 계산 (차가 갑자기 나타나거나 사라지던 것)
     while(safeRoad&&preI<PRE.length&&performance.now()<lim){const T=PRE[preI];if(T.t>md+90)break;if(T._p===undefined)T.p;preI++;}}
-  dogsDone();wUmb.count=wStick.count=wet?nd:0;wUmb.instanceMatrix.needsUpdate=wStick.instanceMatrix.needsUpdate=true;if(wUmb.instanceColor)wUmb.instanceColor.needsUpdate=true;
+  wUmb.count=wStick.count=wet?nd:0;wUmb.instanceMatrix.needsUpdate=wStick.instanceMatrix.needsUpdate=true;if(wUmb.instanceColor)wUmb.instanceColor.needsUpdate=true;
   wLeg.count=nd*2;wBody.count=wHead.count=wHair.count=nd;cBody.count=cTop.count=nc;cBody.instanceMatrix.needsUpdate=cTop.instanceMatrix.needsUpdate=true;if(cBody.instanceColor)cBody.instanceColor.needsUpdate=true;
   if(nc!==carN){carN=nc;const e=document.getElementById('sCar');if(e)e.textContent=nc?`🚗 ${nc}대`:'';}
   for(const m of[wLeg,wBody,wHead,wHair]){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}

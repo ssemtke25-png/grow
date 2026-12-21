@@ -23,7 +23,7 @@ MAKE[k]=()=>{
   for(let i=0;i<=N;i++){const a=ps[Math.max(0,i-1)],v=ps[Math.min(N,i+1)].clone().sub(a).normalize(),p=ps[i];for(const s of [-1,1])pos.push(p.x-v.z*w*.5*s,.155,p.z+v.x*w*.5*s);if(i<N){let x=2*i;idx.push(x,x+1,x+2,x+1,x+3,x+2);}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();let material=mt(c);material.side=THREE.DoubleSide;g.add(new THREE.Mesh(geo,material));
  }
- makePath(points,1.65,'#d4c8a3');makePath(barefoot,1.1,'#b88462');
+ makePath(points,2.05,'#d4c8a3');makePath(barefoot,1.35,'#b88462');
  b('#d4c8a3',-.5,.15,13.1,5.5,.09,1.55);
  // A sunny clearing and small gathering deck.
  const disk=new THREE.CylinderGeometry(1,1,1,28);
@@ -44,7 +44,7 @@ MAKE[k]=()=>{
  parkSign('천년숲',-.5,2.18,12.47,5.25,.90,Math.PI);
  b('#977458',-8.8,.78,3.1,.09,1.35,.09);parkSign('맨발산책로',-8.8,1.31,3.26,2.2,.5,0,'#805f46');
  const lampPos=[[-7.4,10.8],[-12.5,3.2],[-11.4,-4.6],[-2,-12],[8.9,-9.4],[12.2,-2.2],[11.5,5.9],[6.5,11.1]];
- for(const [x,z] of lampPos){m(trunk,'#586659',x,1.12,z,.08,2.15,.08);b('#46574e',x,2.20,z,.34,.14,.34);m(leaf,lampMat,x,2.43,z,.22,.27,.22);}
+ for(const [x,z] of lampPos){m(trunk,'#586659',x,1.12,z,.08,2.15,.08);b('#46574e',x,2.20,z,.34,.14,.34);m(leaf,lampMat,x,2.43,z,.22,.27,.22);b(lampMat,x,2.18,z,.55,.05,.55);}
  for(const[x,z,ang]of [[-8.3,7.8,.5],[-7.1,-5.9,-.6],[8.3,5.9,-.4],[4.1,-8,.2],[3.5,4.2,0]]){
   const seat=b('#b98e5d',x,.46,z,1.4,.16,.43);seat.rotation.y=ang;
   const back=b('#a87a4a',x+Math.sin(ang)*-.18,.75,z+Math.cos(ang)*-.18,1.4,.37,.09);back.rotation.y=ang;
