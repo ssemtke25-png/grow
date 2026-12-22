@@ -61,7 +61,7 @@ function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='un
     const K=KC[PLAY.car],col=(PCARS.find(x=>x[0]===PLAY.car)||[])[2]||'#ffffff';playCarM=new THREE.Group();
     playCarM.add(new THREE.Mesh(K.a.geometry,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.55})),new THREE.Mesh(K.b.geometry,K.b.material));playCarM.traverse(o=>{if(o.isMesh)o.castShadow=true;});playCarM.scale.setScalar(.86);scene.add(playCarM);hero.visible=false;}
   else hero.scale.setScalar(PLAY.s0*1.3/H);
-  const P=hero.position;P.y=surfY(P.x,P.z);PLAY.last=P.clone();
+  const P=hero.position;P.y=PLAY.car?surfY(P.x,P.z):growSocial273.yAt(P.x,P.z);PLAY.last=P.clone();
   PLAY.ctl={min:controls.minDistance,max:controls.maxDistance,pan:controls.enablePan,pol:controls.maxPolarAngle};controls.minDistance=2.2;controls.maxDistance=40;controls.enablePan=false;controls.maxPolarAngle=Math.PI*.49;
   const D=PLAY.car?6:3.6,UPV=PLAY.car?2.6:1.5,LK=PLAY.car?.8:.75;controls.target.set(P.x,P.y+LK,P.z);camera.position.set(P.x-Math.sin(PLAY.h)*D,P.y+LK+UPV,P.z-Math.cos(PLAY.h)*D);controls.update();
   PLAY.fog=[scene.fog.near,scene.fog.far];scene.fog.near=90;scene.fog.far=420;follow=false;bFollow.classList.remove('on');
@@ -74,10 +74,6 @@ function playEnd(){if(!PLAY.on)return;PLAY.on=false;hero.scale.setScalar(PLAY.s0
   controls.enabled=true;document.body.classList.remove('playing');const bp=document.getElementById('bPlay');bp.classList.remove('on');if(bp.dataset.html)bp.innerHTML=bp.dataset.html;document.getElementById('playHud').style.display='none';
   hero.position.y=groundAt(hero.position.x,hero.position.z);hero.rotation.x=0;const h=hero.position;controls.target.set(h.x,h.y+3,h.z);camera.position.set(h.x-Math.sin(PLAY.h)*24,h.y+16,h.z-Math.cos(PLAY.h)*24);follow=true;bFollow.classList.add('on');
   PLAY.DYN.clear();toast('마을지킴이로 돌아왔어요');}
-// 숨기기 : drawWalkers 가 그리는 것(주민·차·버스·강아지·우산)만 골라 그 프레임 수를 0으로 (주차된 차·나무 등은 그대로)
-{let IMS=null;const _dw=drawWalkers;drawWalkers=function(now){if(!PLAY.on){_dw(now);return;}
-  if(!IMS){IMS=[];scene.traverse(o=>{if(o.isInstancedMesh)IMS.push(o);});}const ver=IMS.map(m=>m.instanceMatrix.version);_dw(now);
-  IMS.forEach((m,n)=>{if(m.instanceMatrix.version!==ver[n])PLAY.DYN.add(m);});for(const m of PLAY.DYN)m.count=0;};}
 function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));const U=hero.userData;let f=0,t=0;
   if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD||keys.ArrowRight)t+=1;if(keys.KeyA||keys.ArrowLeft)t-=1;f-=jy;t+=jx;f=Math.max(-1,Math.min(1,f));t=Math.max(-1,Math.min(1,t));
   const P=hero.position,now=performance.now();
@@ -89,11 +85,11 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
   else{const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x),mv=Math.min(1,Math.hypot(f,t));
     if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv;
       const nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,rc=roads.get(key(...cellOf(nx,nz)));
-      if(Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2&&(!isWater(nx,nz)||(rc&&rc.br))){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast('물이라 못 건너요');}
+      if(growSocial273.safe(nx,nz)){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast('물이라 못 건너요');}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-PLAY.h;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.h+=da*Math.min(1,dt*10);PLAY.walkT+=dt*9*mv;}
     else PLAY.walkT+=(Math.round(PLAY.walkT/Math.PI)*Math.PI-PLAY.walkT)*Math.min(1,dt*10);
     hero.rotation.y=PLAY.h;if(U.legs){const sw=Math.sin(PLAY.walkT)*.6;U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.7;if(!U.arms[1].userData.hold)U.arms[1].rotation.x=sw*.7;hero.rotation.x=0;U.head.rotation.x=0;}
-    if(U.mixer)U.mixer.update(dt);P.y=surfY(P.x,P.z);}
+    if(U.mixer)U.mixer.update(dt);P.y=growSocial273.yAt(P.x,P.z);}
   // 카메라 : 캐릭터가 움직인 만큼 같이 옮김 (돌리기·가깝게는 마우스) · 위아래는 부드럽게
   const L=PLAY.last,dx=P.x-L.x,dz=P.z-L.z,dy=(P.y-L.y)*Math.min(1,dt*6);controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;controls.target.y+=dy;camera.position.y+=dy;L.x=P.x;L.z=P.z;L.y+=dy;
   // 차 : 마우스를 놓은 지 1.5초가 지나고 달리는 중이면 카메라가 천천히 차 뒤로

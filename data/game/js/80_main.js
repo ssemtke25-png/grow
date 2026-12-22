@@ -25,8 +25,8 @@ let clockK='';
 
 // ── 20. 저장 ──
 let saveWarn=0;function save(){if(DEMO)return;try{localStorage.setItem('grow_v3',JSON.stringify({v:GAME_V,b:built.map(o=>[o.k,o.i0,o.j0,o.rot,o.customName||null]),
-  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate?1:0})),t:Math.round(gameMin),lv:TOWN_LV,f:typeof farmSave==='function'?farmSave():null,z:typeof zoneSave==='function'?zoneSave():'',w:typeof waterSave==='function'?waterSave():''}));return true;}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
-function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;
+  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate?1:0})),t:Math.round(gameMin),lv:TOWN_LV,f:typeof farmSave==='function'?farmSave():null,z:typeof zoneSave==='function'?zoneSave():'',w:typeof waterSave==='function'?waterSave():'',social:growSocial273.serialize()}));return true;}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
+function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localStorage.getItem('grow_v3')||'null');if(!s)return;TOWN_LV=s.lv||0;if(!DEMO)growSocial273.restore(s.social);
   // s.v : 저장한 판 번호 (0.3.1 부터). 저장 방식이 바뀌는 판에서는 여기서 예전 판 자료를 새 방식으로 옮김. 0.3.1 이전 저장은 v 없음 → 지금 방식 그대로 읽힘
   for(const R of s.R){if(R.curve){R.curves=[R.curve];delete R.curve;}if(R.curves&&!R.curves.length)delete R.curves;RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
   for(const[k,id,idx,dir,cw,br,tn,cv]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;if(cv)r.cv=1;roads.set(k,r);}
@@ -36,7 +36,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:JSON.parse(localS
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-setQuality(QUAL);load();ensureGate();growCity268.init();grow270.init();if(DEMO)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();grow270.snowSetup();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();growCity268.init();grow270.init();if(DEMO)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();grow270.snowSetup();growSocial273.init();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -104,12 +104,12 @@ save=DIAG.wrap("save",save);
   infoT+=dt;if(sel&&sel.res&&infoT>.5){infoT=0;const r=sel.res,onS=!!stateOf(r,gameMin%1440).T,e=document.getElementById('rNow');   // 지금 한 줄만 바꿈 (단추 누르는 중 안 깨지게)
     if(!e||onS!==!!document.getElementById('rW'))showInfo(sel);else e.textContent=nowText(r);}
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
-  growCity268.tick(dt,now);if(!grow270.active())controls.update();grow270.tick(dt,now);FX.adapt(now);FX.render();
+  growCity268.tick(dt,now);if(!grow270.active())controls.update();grow270.tick(dt,now);growSocial273.tick(dt,now);FX.adapt(now);FX.render();
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.05&&v3.y<.8&&v3.y>-.8)?'block':'none';
   DIAG.end();
 })(last);
 document.getElementById('ver').textContent=`${GAME_V}판`;
-growCity268.ui();grow270.ui();
+growCity268.ui();grow270.ui();growSocial273.ui();
 window.__ready=true;
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
   setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,tunnelProfile,groundAt,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};

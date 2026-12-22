@@ -19,9 +19,9 @@ material.onBeforeCompile=s=>{
  attribute vec2 limb; attribute float stride;
  vec3 swing256(vec3 p,float a){float c=cos(a),sn=sin(a);return vec3(p.x,c*p.y-sn*p.z,sn*p.y+c*p.z);}
  `).replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
- objectNormal=swing256(objectNormal,stride>3.5 ? (limb.y>1.0&&limb.x<-.1 ? -2.1+(stride-4.)*.75 : 0.) : stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x);
+ objectNormal=swing256(objectNormal,stride>3.5 ? (limb.y>1.0&&limb.x<-.1 ? -2.55+(stride-4.)*1.15 : 0.) : stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x);
  `).replace('#include <begin_vertex>',`#include <begin_vertex>
- transformed=swing256(transformed-vec3(0.,limb.y,0.),stride>3.5 ? (limb.y>1.0&&limb.x<-.1 ? -2.1+(stride-4.)*.75 : 0.) : stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x)+vec3(0.,limb.y,0.);
+ transformed=swing256(transformed-vec3(0.,limb.y,0.),stride>3.5 ? (limb.y>1.0&&limb.x<-.1 ? -2.55+(stride-4.)*1.15 : 0.) : stride>2. ? (limb.y<.8&&abs(limb.x)>.1 ? -1.35 : 0.) : stride*limb.x)+vec3(0.,limb.y,0.);
  `);
 };
 material.customProgramCacheKey=()=> 'grow-rounded-resident-256';
@@ -122,7 +122,8 @@ function classifyKind(r){
 }
 let nearN=0,midN=0;
 function reset(){nearN=midN=0;for(const L of Object.values(batches))for(const b of L)b.n=0;}
-function pose(r,sw,mat=_r){
+function pose(r,sw,mat=_r,manual=false){
+ if(typeof growSocial273!=='undefined'){const s=growSocial273.pose(r,sw,mat,manual);if(!s)return;mat=s.mat;sw=s.sw;}
  const e=mat.elements,dx=e[12]-camera.position.x,dy=e[13]-camera.position.y,dz=e[14]-camera.position.z;
  const threshold=QUAL==='low'?20:QUAL==='mid'?34:50;
  const d2=dx*dx+dy*dy+dz*dz;let level=d2<threshold*threshold?2:d2<65*65?1:0;
@@ -134,6 +135,6 @@ function pose(r,sw,mat=_r){
 function finish(){for(const L of Object.values(batches))for(const b of L){b.m.count=b.n;if(b.n){b.m.instanceMatrix.needsUpdate=true;b.stride.needsUpdate=true;}}}
 // The original draw loop retains time, route, selection, bus, dog and umbrella handling.
 wPose=function(nd,r,sw){pose(r,sw);};
-const prev=drawWalkers;drawWalkers=function(now){reset();prev(now);if(typeof growCity268!=='undefined')growCity268.visitors(now,pose);if(typeof growLiving272!=='undefined')growLiving272.visitors(now,pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
+const prev=drawWalkers;drawWalkers=function(now){reset();growSocial273.frameStart(now);prev(now);if(typeof growCity268!=='undefined')growCity268.visitors(now,pose);if(typeof growLiving272!=='undefined')growLiving272.visitors(now,pose);growSocial273.drawCompanion(pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
 window.growResidents256={kindOf,batches,pose,reset,finish,stats:()=>{let count=0,triangles=0,calls=0,near=0;for(const L of Object.values(batches))for(let j=0;j<L.length;j++){const b=L[j];if(!b.n)continue;count+=b.n;near+=(j===2?b.n:0);calls++;triangles+=b.n*b.m.geometry.index.count/3;}return {count,near,triangles,calls};}};
 })();

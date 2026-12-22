@@ -354,7 +354,7 @@ body.grow-night #top .stat,body.grow-night #top .stat b,body.grow-night #clock,b
 #grow270search input{padding:10px;border:1px solid #cabb9d;border-radius:7px;min-width:0;font:inherit;user-select:text}
 #grow270sound label{display:flex;align-items:center;justify-content:space-between}
 #grow270travel[hidden],#grow270search[hidden]{display:none!important}
-body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(#grow272bubble):not(script):not(style){visibility:hidden!important}
+body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(#grow272bubble):not(.gs-panel):not(.gs-bubble):not(script):not(style){visibility:hidden!important}
 body.grow270-travel #grow270travel{visibility:visible!important}
 #growExtras{max-height:80vh;overflow-y:auto}
 
@@ -382,3 +382,27 @@ body.grow-night #info .sub,body.grow-night #info .why,body.grow-night #info smal
 body #top #grow271launch{background:#d9a65c!important;color:#30291f!important;border-color:#ab8145!important;font-weight:800!important}body.grow-night #info h4{color:#f1e5c9!important;border-color:#586776!important}
 
 #grow271menu{max-height:calc(100vh - 90px);overflow:auto} #grow271menu select{width:100%;padding:8px;color:#30423d;background:#fffaf0;border:1px solid #d1c4a8;border-radius:7px;font:inherit} #grow272skip[hidden],#grow272bubble[hidden]{display:none!important} #grow272bubble{position:fixed;z-index:10010;pointer-events:none;transform:translate(-50%,-105%);padding:6px 10px;border:1px solid #cbbd9c;border-radius:12px;color:#384638;background:#fff7e5;box-shadow:0 2px 8px #0002;font:600 12px system-ui;white-space:nowrap}
+
+/* GROW 2.7.3 · 주민 교감 */
+#top .gs-heart{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;border:1px solid #e5c4bd!important;background:#fff9ee!important;color:#493e37!important;font-size:12px;font-weight:700;padding:4px 8px!important;border-radius:11px!important;flex-shrink:0}
+.gs-heart svg{width:25px;height:25px;flex:none}.gs-heart b{font-size:15px;color:#bb565b}
+body.grow-night #top .gs-heart{background:#3c444e!important;border-color:#795e67!important;color:#fff4e5!important}
+body.grow-night .gs-heart b{color:#ff9496}
+.gs-panel,.gs-walk{position:fixed;z-index:10021;background:#f9f4e7;color:#36433b;border:1px solid #cfc0a3;border-radius:15px;box-shadow:0 8px 26px #0004;font:500 14px "Malgun Gothic",system-ui,sans-serif}
+.gs-panel{top:calc(var(--grow-top,64px) + 15px);right:18px;width:min(360px,calc(100vw - 36px));padding:14px;box-sizing:border-box;display:flex;flex-direction:column;gap:9px;max-height:calc(100vh - 115px);overflow:auto}
+.gs-head{display:flex;align-items:center;justify-content:space-between}.gs-head strong{font-size:19px;color:#3d5547}.gs-panel small{font-size:11px;color:#717665;line-height:1.5}.gs-panel .gs-close{font-size:17px;padding:2px 9px}
+.gs-panel button,.gs-walk button{background:#fffdf7;border:1px solid #d7cbb4;border-radius:8px;color:#39483d;padding:8px 9px;cursor:pointer;font:600 12px "Malgun Gothic",system-ui,sans-serif;text-align:left}.gs-panel button:hover,.gs-walk button:hover{background:#eadbbd}
+.gs-log{background:#eee8da;border-radius:10px;padding:9px;display:flex;flex-direction:column;gap:7px;max-height:240px;min-height:72px;overflow:auto}
+.gs-line{max-width:92%;padding:8px 10px;border-radius:10px 10px 10px 3px;background:#fffdf6;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-start}
+.gs-line.player{background:#dce8ce;color:#36543d;align-self:flex-end;border-radius:10px 10px 3px 10px}.gs-line.memory{font-size:11px;color:#777462;background:transparent;padding:2px 4px}
+.gs-actions{display:flex;flex-wrap:wrap;gap:5px}.gs-actions button{flex:1 1 28%;text-align:center}
+.gs-form{display:flex;gap:5px}.gs-form input{flex:1;min-width:0;border-radius:8px;border:1px solid #c9bea8;background:#fffdf7;color:#39483d;padding:9px;font:inherit}.gs-form button{background:#52775c;color:#fff!important;border-color:#52775c}
+.gs-foot{font-size:10px!important}.gs-walk{bottom:90px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:95vw;padding:8px 12px;white-space:nowrap}
+.gs-bubble,.gs-pin{position:fixed;z-index:10009;transform:translate(-50%,-100%);padding:5px 9px;border-radius:11px;background:#fffdf2;color:#39483e;border:1px solid #d6c49d;box-shadow:0 2px 6px #0003;font:600 12px "Malgun Gothic",system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+.gs-bubble:after{content:"";position:absolute;left:calc(50% - 4px);bottom:-5px;width:8px;height:8px;background:#fffdf2;transform:rotate(45deg);border-bottom:1px solid #d6c49d;border-right:1px solid #d6c49d}
+.gs-pin{pointer-events:auto;background:#fff5d5;color:#463f2d;cursor:pointer}.gs-panel[hidden],.gs-walk[hidden],.gs-bubble[hidden],.gs-pin[hidden]{display:none!important}
+body.grow-night .gs-panel,body.grow-night .gs-walk{background:#293541;border-color:#596675;color:#f7eddc}body.grow-night .gs-head strong,body.grow-night .gs-panel small{color:#f4e7d0}
+body.grow-night .gs-log{background:#202a34}body.grow-night .gs-line{background:#3d4b58;color:#f8f0df}body.grow-night .gs-line.player{background:#405a4d;color:#fff8e9}body.grow-night .gs-line.memory{background:transparent;color:#c9c4b6}
+body.grow270-travel #grow273panel,body.grow270-travel .gs-bubble{visibility:visible!important}
+body.grow271-hide #grow273panel,body.grow271-hide .gs-bubble{display:none!important}
+@media(max-width:1550px){#top .gs-heart span{font-size:0}#top .gs-heart b{font-size:13px}#top .gs-heart svg{width:21px;height:21px}#top .gs-heart{padding:3px 5px!important}}
