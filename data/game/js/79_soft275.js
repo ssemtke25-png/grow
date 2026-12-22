@@ -86,7 +86,8 @@ const growSoft275=(()=>{
    let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z),e=t*4;if(l>1e-12){x/=l;y/=l;z/=l;o[e]=x;o[e+1]=y;o[e+2]=z;o[e+3]=x*ax+y*ay+z*az-.002;}else o[e+3]=1;}return o;}
  function rec(o){const g=o.geometry,A=g.attributes,P=A.position.array;let L=o.userData.L275;if(L&&L.P===P)return L;const I=g.index?g.index.array:null,n=Math.floor((I?I.length:P.length/3)/3);L={P,I:[I],E:[],cells:null};   // 길·바닥은 겹겹이 얇게 깔려 있어 줄이면 뒤섞임 → 모양은 그대로 두고 묶음만
   L.cells=growLight275.runs(P,I,n);o.userData.L275=L;return L;}
- function emit(L,c,k,x,y,z,two){const[a,b]=c.rng[k],n=b-a,I=L.I[k];if(!n)return;if(two){room(n*3);const D=DI.array;let w=dw;if(I)for(let q=a*3;q<b*3;q++)D[w++]=I[q];else for(let q=a*3;q<b*3;q++)D[w++]=q;dw=w;return;}if(c.k!==k){c.pl=plane(L.P,I,a,b);c.k=k;}const A=c.pl;room(n*3);const D=DI.array;let w=dw;
+ let plMem=0,plGen=0;   // 기억해 둔 양이 약 48MB 를 넘으면 지금 쓰는 것만 남김
+ function emit(L,c,k,x,y,z,two){const[a,b]=c.rng[k],n=b-a,I=L.I[k];if(!n)return;if(two){room(n*3);const D=DI.array;let w=dw;if(I)for(let q=a*3;q<b*3;q++)D[w++]=I[q];else for(let q=a*3;q<b*3;q++)D[w++]=q;dw=w;return;}if(c.k!==k){const m=c.pls||(c.pls=[]);if(!m[k]){if(plMem>1.2e7){plMem=0;plGen++;}m[k]=plane(L.P,I,a,b);plMem+=n*4;}c.pl=m[k];c.k=k;}if(c.gen!==plGen){c.gen=plGen;c.pls=[];c.pls[k]=c.pl;}const A=c.pl;room(n*3);const D=DI.array;let w=dw;
   if(I)for(let t=0,e=0,q=a*3;t<n;t++,e+=4,q+=3){if(A[e]*x+A[e+1]*y+A[e+2]*z>A[e+3]){D[w]=I[q];D[w+1]=I[q+1];D[w+2]=I[q+2];w+=3;}}
   else for(let t=0,e=0,q=a*3;t<n;t++,e+=4,q+=3)if(A[e]*x+A[e+1]*y+A[e+2]*z>A[e+3]){D[w]=q;D[w+1]=q+1;D[w+2]=q+2;w+=3;}
   dw=w;}
@@ -152,7 +153,7 @@ const growSoft275=(()=>{
  function mkBatch(mask){const m=new T.Mesh(new T.BufferGeometry(),null);m.frustumCulled=false;m.raycast=()=>{};m.matrixAutoUpdate=false;m.visible=false;m.layers.mask=mask;m.userData.px=true;return{m,mt:null,nv:0,w:0,cap:0,ic:0};}
  function bGrow(B,nv,ni){const cap=Math.ceil(Math.max(nv*1.4,20000)),ic=Math.ceil(Math.max(ni*1.4,60000)),g=new T.BufferGeometry(),P=new Float32Array(cap*3),N=new Int8Array(cap*4),C=new Uint8Array(cap*4),X=new Uint32Array(ic);if(B.cap){P.set(B.P.subarray(0,B.nv*3));N.set(B.N.subarray(0,B.nv*4));C.set(B.C.subarray(0,B.nv*4));X.set(B.X.subarray(0,B.w));}
   const pa=new T.BufferAttribute(P,3),nb=new T.InterleavedBuffer(N,4),cb=new T.InterleavedBuffer(C,4),xa=new T.BufferAttribute(X,1);for(const a of[pa,nb,cb,xa])a.setUsage(T.DynamicDrawUsage);g.setAttribute('position',pa);g.setAttribute('normal',new T.InterleavedBufferAttribute(nb,3,0,true));g.setAttribute('color',new T.InterleavedBufferAttribute(cb,3,0,true));g.setIndex(xa);
-  const old=B.m.geometry;B.m.geometry=g;old.dispose();Object.assign(B,{P,N,C,X,pa,nb,cb,xa,cap,ic});}
+  const old=B.m.geometry;B.m.geometry=g;old.dispose();Object.assign(B,{sent:0,last:0,P,N,C,X,pa,nb,cb,xa,cap,ic});}
  let stamp=1;
  function put(B,q,M,o,tr,tg,tb,cx,cy,cz,vc=true){const a0=M[o],a1=M[o+1],a2=M[o+2],b0=M[o+4],b1=M[o+5],b2=M[o+6],c0=M[o+8],c1=M[o+9],c2=M[o+10],tx=M[o+12],ty=M[o+13],tz=M[o+14],sa=a0*a0+a1*a1+a2*a2,sb=b0*b0+b1*b1+b2*b2,sc=c0*c0+c1*c1+c2*c2;if(!(sa>0&&sb>0&&sc>0))return;
   const dx=cx-tx,dy=cy-ty,dz=cz-tz,x=(dx*a0+dy*a1+dz*a2)/sa,y=(dx*b0+dy*b1+dz*b2)/sb,z=(dx*c0+dy*c1+dz*c2)/sc,A=q.a,I=q.i,nt=I.length/3;if(B.nv+q.nv>B.cap||B.w+I.length>B.ic)bGrow(B,B.nv+q.nv,B.w+I.length);
@@ -162,14 +163,24 @@ const growSoft275=(()=>{
      const nx=n[s],ny=n[s+1],nz=n[s+2],l=A0*nx+B0*ny+C0*nz,m=A1*nx+B1*ny+C1*nz,f=A2*nx+B2*ny+C2*nz,d=127/Math.sqrt(l*l+m*m+f*f||1);N[u]=l*d+(l>0?.5:-.5);N[u+1]=m*d+(m>0?.5:-.5);N[u+2]=f*d+(f>0?.5:-.5);
      if(c){C[u]=c[s]*r+.5;C[u+1]=c[s+1]*g+.5;C[u+2]=c[s+2]*b+.5;}else{C[u]=r;C[u+1]=g;C[u+2]=b;}}X[w++]=mp[i];}}
   B.w=w;B.nv=nv;}
+ // 세워 둔 차는 안 움직이므로 한 번 옮겨 적은 꼭짓점을 계속 쓰고, 매 장면 번호만 고름
+ let pool=new Map(),poolV=-1;
+ function putStill(B,key,q,M,o,tr,tg,tb,cx,cy,cz){let base=pool.get(key);const I=q.i;
+  if(base===undefined){base=B.nv;if(base+q.nv>B.cap)bGrow(B,base+q.nv,B.w+I.length);pool.set(key,base);const c=q.c;B.nv+=q.nv;
+   const v=new T.Vector3(),mm=new T.Matrix4().fromArray(M,o),nm=new T.Matrix3().getNormalMatrix(mm);
+   for(let i=0;i<q.nv;i++){const s=i*3,t=(base+i)*3,u=(base+i)*4;v.set(q.p[s],q.p[s+1],q.p[s+2]).applyMatrix4(mm);B.P[t]=v.x;B.P[t+1]=v.y;B.P[t+2]=v.z;v.set(q.n[s],q.n[s+1],q.n[s+2]).applyMatrix3(nm).normalize();B.N[u]=Math.round(v.x*127);B.N[u+1]=Math.round(v.y*127);B.N[u+2]=Math.round(v.z*127);B.C[u]=(c?c[s]:255)*tr+.5;B.C[u+1]=(c?c[s+1]:255)*tg+.5;B.C[u+2]=(c?c[s+2]:255)*tb+.5;}}
+  if(B.w+I.length>B.ic)bGrow(B,B.nv,B.w+I.length);
+  const a0=M[o],a1=M[o+1],a2=M[o+2],b0=M[o+4],b1=M[o+5],b2=M[o+6],c0=M[o+8],c1=M[o+9],c2=M[o+10],dx=cx-M[o+12],dy=cy-M[o+13],dz=cz-M[o+14],x=(dx*a0+dy*a1+dz*a2)/(a0*a0+a1*a1+a2*a2),y=(dx*b0+dy*b1+dz*b2)/(b0*b0+b1*b1+b2*b2),z=(dx*c0+dy*c1+dz*c2)/(c0*c0+c1*c1+c2*c2),A=q.a,X=B.X,nt=I.length/3;let w=B.w;
+  for(let t=0,e=0,k=0;t<nt;t++,e+=4,k+=3)if(A[e]*x+A[e+1]*y+A[e+2]*z>A[e+3]){X[w]=I[k]+base;X[w+1]=I[k+1]+base;X[w+2]=I[k+2]+base;w+=3;}B.w=w;}
  const PB=mkBatch(2);PB.m.name='parked275';root.add(PB.m);
- function cars(B,tol,still){if(still)B.nv=B.w=0;const oc=OC.ready,E=growLight275.E_CAR,e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,px=growLight275.pxs;
+ function cars(B,tol,still){if(still){B.w=0;if(poolV!==growLight275.parkV||B.nv>500000){poolV=growLight275.parkV;pool=new Map();B.nv=0;B.sent=0;}}const oc=OC.ready,E=growLight275.E_CAR,e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,px=growLight275.pxs;
   for(const s of growLight275.SETS){const K=s.K,a=still?K.pa:K.a,b=still?K.pb:K.b;if(!a||!a.count)continue;if(still&&!B.mt)B.mt=B.m.material=b.material;const M=a.instanceMatrix.array,C=a.instanceColor?a.instanceColor.array:null,lv=s.mv.lv;
    for(let i=0;i<a.count;i++){const o=i*16,x=M[o+12],y=M[o+13],z=M[o+14];let out=false;for(let q=0;q<6;q++){const p=pl[q],v=p.normal;if(v.x*x+v.y*y+v.z*z+p.constant<-4){out=true;break;}}if(out||oc&&hid(x,y+.9,z,2,1.1,2))continue;
     const d=Math.sqrt((x-cx)**2+(y-cy)**2+(z-cz)**2)-3,t=tol*Math.max(.5,d)*px/1.35;let k=0;while(k<E.length&&E[k]<=t)k++;
+    if(still){const key=((growLight275.SETS.indexOf(s)*4096+i)*16+k)*2;putStill(B,key,core(lv[k][0].geometry),M,o,C?C[i*3]:1,C?C[i*3+1]:1,C?C[i*3+2]:1,cx,cy,cz);putStill(B,key+1,core(lv[k][1].geometry),M,o,1,1,1,cx,cy,cz);continue;}
     put(B,core(lv[k][0].geometry),M,o,C?C[i*3]:1,C?C[i*3+1]:1,C?C[i*3+2]:1,cx,cy,cz);put(B,core(lv[k][1].geometry),M,o,1,1,1,cx,cy,cz);}}
-  if(still)bDone(B);}
- function bDone(B){B.m.visible=B.w>0;if(!B.w)return;B.m.geometry.setDrawRange(0,B.w);const up=(a,n)=>{a.updateRange.offset=0;a.updateRange.count=n;a.needsUpdate=true;};up(B.pa,B.nv*3);up(B.nb,B.nv*4);up(B.cb,B.nv*4);up(B.xa,B.w);}
+  if(still)bDone(B,true);}
+ function bDone(B,still){B.m.visible=B.w>0;if(!B.w)return;B.m.geometry.setDrawRange(0,B.w);const up=(a,n)=>{a.updateRange.offset=0;a.updateRange.count=n;a.needsUpdate=true;};up(B.xa,B.w);if(still){if(B.pa.updateRange.count===-1)B.sent=B.last||0;const f=B.sent||0;B.last=B.nv;if(B.nv>f)for(const[a,n]of[[B.pa,3],[B.nb,4],[B.cb,4]]){a.updateRange.offset=f*n;a.updateRange.count=(B.nv-f)*n;a.needsUpdate=true;}return;}up(B.pa,B.nv*3);up(B.nb,B.nv*4);up(B.cb,B.nv*4);}
 
 
  // ── 3-2. 카메라가 움직이는 동안만 쓰는 가벼운 재질 : 빛을 꼭짓점에서 한 번만 계산 (면이 평평한 모형이라 결과가 거의 같음) · 멈추면 원래 재질로 다시 그림
@@ -317,6 +328,7 @@ gl_FragColor=vec4(vC,1.);
  function putWalk(B,q,M,o,st,cx,cy,cz){for(const h of q){const a=st>3.5?(h.y>1&&h.x<-.1?-2.55+(st-4)*1.15:0):st>2?(h.y<.8&&Math.abs(h.x)>.1?-1.35:0):st*h.x,c=Math.cos(a),s=Math.sin(a);   // 자리 = M · (옮기기 y · 돌리기 x축 · 옮기기 -y)
    for(let i=0;i<3;i++){const b=M[o+4+i],d=M[o+8+i];wM[i]=M[o+i];wM[4+i]=b*c+d*s;wM[8+i]=d*c-b*s;wM[12+i]=M[o+12+i]+(b-wM[4+i])*h.y;}
    put(B,h.lv[q.k],wM,0,1,1,1,cx,cy,cz);}}
+ const DG={};
  function movers(tol=aaD?.6:.9){for(const B of MBS.values())B.nv=B.w=0;const oc=OC.ready,e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,tp=tol*growLight275.pxs;
   for(const o of D){const r=o.__s;if(r.mv===undefined||r.mg!==o.geometry){r.mg=o.geometry;r.mv=canMv(o);}if(!r.mv)continue;const mt=o.material;if(r.mv===2)walkM=mt;const B=batchOf(mt,o);if(!B)continue;o.layers.mask=1;const g=o.geometry,W=o.matrixWorld.elements,inst=o.isInstancedMesh,n=inst?o.count:1;if(!n)continue;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere,bx=bs.center.x,by=bs.center.y,bz=bs.center.z;
    if(r.big===undefined)r.big=(g.index?g.index.count:g.attributes.position.count)>108;const id=!inst||W[0]===1&&W[5]===1&&W[10]===1&&W[12]===0&&W[13]===0&&W[14]===0,E=inst?o.instanceMatrix.array:W,ic=inst&&o.instanceColor?o.instanceColor.array:null,c=mt.color,vc=mt.vertexColors===true;
@@ -357,15 +369,15 @@ gl_FragColor=vec4(vC,1.);
  // ── 6. 정지층 그리기 ──
  let bgKeep=null;const clr=v=>{if(v){if(bgKeep){scene.background=bgKeep;bgKeep=null;}renderer.autoClear=true;}else{if(!bgKeep){bgKeep=scene.background;scene.background=null;}renderer.autoClear=false;}};   // 지우지 않고 덧그리기
  function draw(mask){camera.layers.mask=mask;renderer.render(scene,camera);camera.layers.mask=1;}
- const MM=[1,.85,.7,.6,.6],TT=[1.1,1.3,1.6,1.83,2.75];let mi=0;   // 움직이는 동안만 : 느린 PC 일수록 뒤 단계 (해상도 · 모형을 몇 점까지 어긋나게 해도 되나)
+ const MM=[1,1,1,.92,.85],TT=[1.1,1.8,2.75,3.2,3.2];let mi=0;   // 움직이는 동안만 : 느린 PC 일수록 뒤 단계 (해상도 · 모형을 몇 점까지 어긋나게 해도 되나)
  function take(id){LAY.length=0;for(const o of S){o.__s.a=id;o.layers.mask=3;LAY.push(o);}}
  const sw=[];let full=false;
  function toFast(){sw.length=0;if(full)return;const f=o=>{const a=o.material;if(Array.isArray(a))return;const b=fast(a);if(b!==a){sw.push(o,a);o.material=b;}};
   for(const o of S)if(!o.__s.px)f(o);for(const g of root.children)if(g.isGroup&&g!==pxg)for(const q of g.children)if(!q.userData.px)f(q);if(PB.mt)PB.m.material=fast(PB.mt);}
  function unFast(){if(PB.mt)PB.m.material=PB.mt;for(let i=0;i<sw.length;i+=2)sw[i].material=sw[i+1];sw.length=0;}
  function sync(tol,all){   // 움직이는 중 : 한 번에, 가장자리 다듬기 없이
-  job=null;const mm=MM[mi],w=Math.max(1,Math.round(W*mm)),h=Math.max(1,Math.round(H*mm));A.viewport.set(0,0,w,h);A.scissor.set(0,0,w,h);
-  if(!full)fastLight();faces(full?m=>m:fast,1e9,tol,true);cars(PB,tol,true);
+  job=null;const mm=all?MM[mi]:1,w=Math.max(1,Math.round(W*mm)),h=Math.max(1,Math.round(H*mm));A.viewport.set(0,0,w,h);A.scissor.set(0,0,w,h);
+  if(!full)fastLight();let t0=performance.now();faces(full?m=>m:fast,1e9,tol,true);DG.pick=performance.now()-t0;t0=performance.now();cars(PB,tol,true);DG.parked=performance.now()-t0;
   if(!fineOff){const e=camera.matrixWorld.elements,px=.7*growLight275.pxs/mm;for(const o of S){if(o.__s.px||o===sky||o.isInstancedMesh||!o.frustumCulled)continue;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ss.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);const c=ss.center,r=ss.radius;if(r<px*Math.hypot(c.x-e[12],c.y-e[13],c.z-e[14])||OC.ready&&hid(c.x,c.y,c.z,r,r,r))o.layers.mask=1;}}   // 점 하나보다 작은 간판·완전히 가려진 작은 것은 건너뜀 (멈추면 다시 그림)
   toFast();sky.renderOrder=50;root.visible=true;renderer.setRenderTarget(A);clr(true);draw(2);ocPass(w,h,A);renderer.setRenderTarget(null);root.visible=false;sky.renderOrder=-10;
   if(all){movers(tol);cut();for(const B of MBS.values())if(B.m.visible)B.m.material=fast(B.mt);for(const o of D)if(o.layers.mask&4&&!Array.isArray(o.material)&&o.isMesh){const b=fast(o.material);if(b!==o.material){sw.push(o,o.material);o.material=b;}}
@@ -408,8 +420,8 @@ gl_FragColor=vec4(vC,1.);
   if(!moved&&shown&&shown.all)needSync=true;ocTake();let g=1;const fl=flash,did=moved||needSync;   // 멈춘 첫 장면 : 사람·차를 뺀 도시만 다시
   if(moved||needSync){   // 카메라가 움직였거나 도시 모양이 바뀜
    if(!baked1){baked1=true;bakeSome(now,99);}
-   if(moved){moveAvg=moveN?moveAvg*.75+dtN*.25:dtN;moveN++;if(moveN>3&&localStorage.getItem('grow_sharp270')!=='1'){if(moveAvg>62&&mi<MM.length-1){mi++;moveN=1;}else if(moveAvg<30&&mi>0&&moveN>30){mi--;moveN=1;}}}
-   if(localStorage.getItem('grow_sharp270')==='1')mi=0;const tol=T275.tolX>=0?T275.tolX:TT[mi];growLight275.pickLod(tol);sync(tol,moved);restT=now;stillN=0;if(shown.all){toScreen(A,shown.mx,shown.my);aaSum=aaN=0;return;}
+   if(moved){moveAvg=moveN?moveAvg*.75+dtN*.25:dtN;moveN++;if(moveN>3&&localStorage.getItem('grow_sharp270')!=='1'){if(moveAvg>58&&mi<MM.length-1){mi++;moveN=1;}else if(moveAvg<30&&mi>0&&moveN>30){mi--;moveN=1;}}}
+   if(localStorage.getItem('grow_sharp270')==='1')mi=0;const tol=T275.tolX>=0?T275.tolX:TT[moved?mi:0];growLight275.pickLod(tol);sync(tol,moved);restT=now;stillN=0;if(shown.all){toScreen(A,shown.mx,shown.my);aaSum=aaN=0;return;}
   }else{if(stillN===0)lodT=1;moveN=Math.min(moveN,1);stillN++;if(!job)dtRest=dtRest*.9+dtN*.1;
    if(job)stepFine();   // 멈춘 뒤 16장면(빛 바뀜은 26장면)에 나눠 다듬음
    else if(!fineOff&&!prev&&now-restT>140&&fl<=0){const d=sigDiff(shown.sig),light=d>.006;
@@ -420,12 +432,12 @@ gl_FragColor=vec4(vC,1.);
   if(aa){resolve(DS,OUT,false);toScreen(OUT);}clr(true);
   if(!did&&!job){aaSum+=dtN;if(++aaN>=24){const a=aaSum/aaN;aaSum=aaN=0;if(aaD&&a>40){aaD=false;aaHold=now+45000;}else if(!aaD&&a<21&&now>aaHold)aaD=true;}}else{aaSum=aaN=0;}}   // 초당 48장 넘게 여유 있으면 켜고, 25장 아래로 떨어지면 끔
  // 혹시 여기서 오류가 나도 게임은 멈추지 않게 : 예전 그리기로 되돌아감
- const oldR=FX.render,oldA=FX.adapt;let bad=0;function safe(){try{frame();}catch(e){console.warn('빠른 그리기 끔',e);if(++bad<3){ocDrop();shown=prev=job=null;unFast();return;}
+ const oldR=FX.render,oldA=FX.adapt;let bad=0;function safe(){DG.pick=DG.parked=0;const f0=fines,y0=syncs,j0=!!job;try{frame();DG.move=!!(shown&&shown.all);DG.redraw=syncs>y0;DG.refine=j0||fines>f0;DG.scale=DG.move?MM[mi]:1;DG.tol=TT[mi];}catch(e){console.warn('빠른 그리기 끔',e);if(++bad<3){ocDrop();shown=prev=job=null;unFast();return;}
    try{unFast();drop();}catch(_){}clr(true);renderer.setRenderTarget(null);renderer.info.autoReset=true;scene.autoUpdate=true;camera.layers.mask=1;root.visible=dyn.visible=false;sky.renderOrder=-10;scene.traverse(o=>{if(o.layers.mask!==-1)o.layers.mask|=1;});growLight275.own(false);growSoft275.failed=String(e&&e.message);FX.render=oldR;FX.adapt=oldA;}}
- FX.render=safe;FX.adapt=()=>{};
+ FX.render=typeof DIAG!=='undefined'?DIAG.wrap('renderCPU',safe):safe;FX.adapt=()=>{};
  // 사진은 늘 예전 방식(전체를 4배로) 그대로 찍음
  {const tb=canvas.toBlob;canvas.toBlob=function(...a){if(!lost){plain();shown=prev=job=null;}return tb.apply(this,a);};}
  canvas.addEventListener('webglcontextlost',()=>{lost=true;});canvas.addEventListener('webglcontextrestored',()=>{lost=false;A=F[0]=F[1]=OUT=MS=DS=null;W=H=0;CUT.clear();for(const o of D)if(o.material&&o.material.__b)o.material.__b=null;MBS.clear();dyn.clear();shown=prev=job=null;});
- return{on:true,name:NAME,soft:SOFT_GL,frame,plain,_t:T275,
+ return{on:true,diag:()=>Object.assign({},DG,{pick:+DG.pick.toFixed(1),parked:+DG.parked.toFixed(1)}),name:NAME,soft:SOFT_GL,frame,plain,_t:T275,
   stats:()=>({layer:shown?(shown.fine?'다듬음':'움직임'):'-',scale:MM[mi],aa:aaD,still:S.length,moving:D.length,baked:BAKED.size,syncs,fines,fineMs:Math.round(fineMs),pend,why:WHY})};
 })();
