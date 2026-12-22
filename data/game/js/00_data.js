@@ -1,10 +1,10 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
 // 0.7 게임 달력 : 한 달 = 7일 (1년 84일) · 1월 1일(금)부터 · 며칠째인지 셈
 const GD=d=>({y:2027+Math.floor(d/84),m:Math.floor((d%84)/7)+1,dd:d%7+1,dow:(5+d)%7,n:d+1});
-const GAME_V='2.7.3';
+const GAME_V='2.7.4';
 // 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
 const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
-const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','59_gov','61_fx','62_farm','63_music','64_zone','65_start','67_kit','67_home','66_skin','68_water','69_play','71_test','72_batch','73_look','74_graphics','76_diag','79_native222','79_city230','79_park252','79_leisure255','79_residents256','79_ui252','79_rail257','79_scale264','79_waterfront267','79_city268','79_living272','79_experience270','79_social273','80_main'];   // 불러오는 순서
+const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','59_gov','61_fx','62_farm','63_music','64_zone','65_start','67_kit','67_home','66_skin','68_water','69_play','71_test','72_batch','73_look','74_graphics','76_diag','79_native222','79_city230','79_park252','79_leisure255','79_residents256','79_ui252','79_rail257','79_scale264','79_waterfront267','79_city268','79_living272','79_experience270','79_social273','79_heritage274','80_main'];   // 불러오는 순서
 const PLACE='docheong',msg=document.getElementById('msg');
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
 const glbCache={};   // 모형(.glb) 받아 둔 것 (시작 단계에서 채움)
@@ -20,7 +20,7 @@ const CH={
   jijeom:{name:'지점이',desc:'노란 국가지점번호판 꼬마. 산과 들도 척척 달려요'}
 };
 // 분류 · 시설 (칸 1 = 20m) · pop 사는 사람 · job 일자리 · svc 서비스 범위(칸)
-const CATS=[['road','🛣 길'],['home','🏠 집'],['shop','🏪 가게·일터'],['trans','🚌 교통'],['pub','🏛 공공'],['edu','🏫 교육'],['fun','🌳 여가'],['deco','🌸 꾸미기']];
+const CATS=[['road','🛣 길'],['home','🏠 집'],['shop','🏪 가게·일터'],['trans','🚌 교통'],['pub','🏛 공공'],['edu','🏫 교육'],['fun','🌳 여가'],['deco','🌸 꾸미기'],['heritage','🏯 전통문화']];
 const B={
   // 길 (끌어서 그리기)
   alley:{cat:'road',n:'골목길',ic:'▫',road:1,info:'1칸 · 집 앞 길'},

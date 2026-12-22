@@ -118,7 +118,7 @@ function visitors(now,pose){recalc(now);shown=0;visiblePeople=[];let idx=0;const
 }
 let snowMode=false;let panel,heal,auto=false,move=null,autoAt=0,autoIndex=0,record=null,chunks=[],oldEdge=true,oldSpeed=1;
 function targets(){const fs=pos(find('millenniumForest')),station=pos(built.find(o=>o.k==='railStation'))||{x:dX-48,z:dZ-65};const mall=pos(find('department'));
- return [['도청 광장',{x:dX,z:dZ+10},45],['천년숲',fs,45],['호민지 산책로',{x:-42,z:151},66],['놀이공원',locs.amuse||pos(find('ferrisPark')),55],['한옥마을',locs.hanok||pos(find('hanokSquare'))||pos(find('hanok')),46],['전원마을',locs.rural||pos(find('farmland')),55],['상업 중심지',mall,55],['기차역',station,65],['검무산 전망',{x:dX,z:dZ-35},155]].filter(a=>a[1]);}
+ return [['도청 광장',{x:dX,z:dZ+10},45],['천년숲',fs,45],['호민지 산책로',{x:-42,z:151},66],['놀이공원',locs.amuse||pos(find('ferrisPark')),55],['한옥마을',locs.hanok||pos(find('hanokSquare'))||pos(find('hanok')),46],['전원마을',locs.rural||pos(find('farmland')),55],['상업 중심지',mall,55],['기차역',station,65],['검무산 전망',{x:dX,z:dZ-35},155],growHeritage274.target()].filter(a=>a&&a[1]);}
 function go(i){const t=targets()[i];if(!t)return;follow=false;bFollow.classList.remove('on');watch=null;tour=false;bTour.classList.remove('on');closeInfo();const p=t[1],y=groundAt(p.x,p.z),s=t[2];
  const target=new T.Vector3(p.x,y+3,p.z);const cam=t[0]==='검무산 전망'?new T.Vector3(dX-10,Math.max(groundAt(dX-10,dZ-135)+18,y+70),dZ-135):new T.Vector3(p.x+s*.22,y+s*.60,p.z+s*.83);
  if(t[0]==='한옥마을')cam.set(p.x-10,y+39,p.z-29);

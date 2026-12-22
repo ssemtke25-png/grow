@@ -3,7 +3,7 @@
 
 const el=id=>document.getElementById(id), make=(tag,props={})=>Object.assign(document.createElement(tag),props);
 
-const groups={build:['zone','home','shop','work'],road:['road'],fac:['trans','pub','edu','fun','farm','water','deco','land']};
+const groups={build:['zone','home','shop','work'],road:['road'],fac:['trans','pub','edu','fun','farm','water','deco','land','heritage']};
 const nav=make('div',{id:'growNav'});document.body.append(nav);
 const navData=[['build','dig','건설'],['road','road','도로'],['fac','fun','시설물'],['admin','pub','행정'],['city','town','도시정보']];
 const paths261={build:'<path d="M3 21V8l9-5 9 5v13M8 21v-5h8v5M8 10h2m4 0h2"/>',road:'<path d="M6 21 9 3m9 18L15 3M12 5v3m0 4v3m0 4v2"/>',fac:'<path d="M12 3 5 13h4l-5 6h16l-5-6h4L12 3Zm0 16v3"/>',admin:'<path d="m3 8 9-5 9 5H3Zm2 3v7m7-7v7m7-7v7M3 21h18"/>',city:'<path d="M4 20V4m0 16h17M8 16v-4m5 4V7m5 9V3"/>'};
