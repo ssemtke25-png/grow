@@ -21,8 +21,8 @@ const growSocial273=(()=>{
   persist();toast('주민 교감 +'+inc+'% ♥');return inc;}
  function updateHeart(){if(!percent)return;percent.textContent=state.score+'%';fill.setAttribute('height',String(26*state.score/100));fill.setAttribute('y',String(28-26*state.score/100));heart.title='주민 교감도 '+state.score+'% · 감소하지 않아요';}
  function init(){if(DEMO)try{restore(JSON.parse(localStorage.getItem(KEY)||'null'));}catch(e){};addEventListener('pagehide',()=>{if(!DEMO&&saveTimer){clearTimeout(saveTimer);save();}});}
- function yAt(x,z){const c=roads.get(key(...cellOf(x,z)));const water=growWaterfront267.walkHeight(x,z),gov=Math.max(growCity268.surface(x,z),growHeritage274.height(x,z));if(c?.tn)return groundAt(x,z);let y=Math.max(surfY(x,z),Number.isFinite(water)?water+.02:-Infinity,gov);const o=occ.get(key(...cellOf(x,z)));if(o&&['millenniumForest','hanokSquare','picnicLawn','play','park'].includes(o.k))y=Math.max(y,o.g.position.y+o.m.position.y+.26);return y;}
- function safe(x,z){if(Math.abs(x)>HX-2||Math.abs(z)>HZ-2)return false;const c=roads.get(key(...cellOf(x,z)));if(c?.tn)return false;if(isWater(x,z)&&!c?.br&&!Number.isFinite(growWaterfront267.walkHeight(x,z)))return false;const o=occ.get(key(...cellOf(x,z)));return !o||!!c||['heritageWalk','millenniumForest','hanokSquare','picnicLawn','play','park'].includes(o.k);}
+ function yAt(x,z){const c=roads.get(key(...cellOf(x,z)));const water=growWaterfront267.walkHeight(x,z),gov=Math.max(growCity268.surface(x,z),growHeritage274.height(x,z));if(c?.tn){const h=RD.foot(x,z),g=groundAt(x,z);return PLAY.on&&hero&&Math.abs(h-hero.position.y)<Math.abs(g-hero.position.y)?h:g;}let y=Math.max(surfY(x,z),Number.isFinite(water)?water+.02:-Infinity,gov);const o=occ.get(key(...cellOf(x,z)));if(o&&['millenniumForest','hanokSquare','picnicLawn','play','park'].includes(o.k))y=Math.max(y,o.g.position.y+o.m.position.y+.26);return y;}
+ function safe(x,z){if(Math.abs(x)>HX-2||Math.abs(z)>HZ-2)return false;const c=roads.get(key(...cellOf(x,z)));if(PLAY.on&&hero&&!RD.canStep(hero.position,x,z))return false;if(isWater(x,z)&&!c?.br&&!Number.isFinite(growWaterfront267.walkHeight(x,z)))return false;const o=occ.get(key(...cellOf(x,z)));return !o||!!c||['heritageWalk','millenniumForest','hanokSquare','picnicLawn','play','park'].includes(o.k);}
  function frameStart(now){nowFrame=now;visible.clear();}
  function pose(r,sw,mat,manual=false){if(!r?.id)return {mat,sw};if(comp&&r.id===comp.r.id&&!manual)return null;const e=mat.elements;let x=e[12],y=e[13],z=e[14],sc=Math.hypot(e[0],e[1],e[2]),heading=Math.atan2(e[8],e[10]);const seated=sw>2&&sw<3.5,w=wave.get(r.id);
   if(w&&!manual&&!seated&&w.hold){const h=w.hold,elapsed=nowFrame-w.until;if(elapsed<1400){let f=elapsed<=0?0:Math.min(1,elapsed/1400);f=f*f*(3-2*f);const nx=h.x+(x-h.x)*f,nz=h.z+(z-h.z)*f;if(Math.hypot(x-h.x,z-h.z)<9&&safe(nx,nz)){x=nx;z=nz;y=h.y+(y-h.y)*f;const pos=w.face||hero?.position;if(pos&&elapsed<0)heading=Math.atan2(pos.x-x,pos.z-z);sw=elapsed<0?(w.mode==='wave'?4+Math.sin(nowFrame*.011)*.52:0):sw*f;Q.setFromAxisAngle(UP,heading);M.compose(V.set(x,y,z),Q,S.setScalar(sc));mat=M;}}}
@@ -35,11 +35,11 @@ const growSocial273=(()=>{
  heritage:[['기와 지붕이 참 예쁘지요?','골목마다 이야기가 숨어 있는 것 같아요.','한옥 찻집에서 차 한 잔 어때요?','돌담길이 참 정겹네요.','서원에서 옛 이야기를 듣고 싶어요.','오늘은 한복을 입고 사진을 찍을까요?','공방에 예쁜 그릇이 있더라고요.','빵 냄새가 정말 좋네요.','저녁이면 처마 밑에 불이 켜져요.','다음에는 가족과 함께 올래요.'],['좋아요, 천천히 걸어요.','저도 그렇게 생각해요.','구경하고 싶네요!','오늘 사진 많이 찍어야겠어요.','좋은 추억이 되겠어요.']],
  park:[['나무 사이로 바람이 불어요.','새소리 들어 보셨어요?','한 바퀴 더 걸을까요?','벤치에서 잠깐 쉴까요?','호숫가가 정말 예뻐요.','저녁 산책도 참 좋아요.','오늘 하늘이 맑네요.','보트 타는 사람들 좀 봐요!','꽃이 많이 피었네요.','천천히 걷는 게 좋더라고요.'],['기분이 참 좋아요.','네, 같이 가요.','여기서 조금 쉬어요.','다음에 또 와요.','바람이 시원하네요.']],
  play:[['우리 그네 타자!','이번엔 내가 술래야!','미끄럼틀 같이 타자!','학교 끝나고 또 만나!','저기 새가 날아가!','우와! 재밌다!','손잡고 같이 가자!','오늘 간식 뭐 먹었어?'],['좋아!','하하하!','나도 할래!','같이 놀자!','조심해서 가!']],
- plaza:[['오늘 광장이 참 여유롭네요.','분수가 예쁘게 나와요.','점심 먹고 산책 중이에요.','도청 앞에서 잠깐 쉬어요.','오늘은 어디 다녀오셨어요?','다음에 호민지 같이 가요.','도시가 점점 예뻐져요.','요즘 산책하기 좋아요.'],['네, 반가워요.','좋은 생각이에요.','천천히 가요.','저도 좋아하는 곳이에요.','좋은 하루 보내세요.']],
+ plaza:[['오늘 광장이 참 여유롭네요.','분수가 예쁘게 나와요.','점심 먹고 산책 중이에요.',HN+' 앞에서 잠깐 쉬어요.','오늘은 어디 다녀오셨어요?','다음에 '+WN+' 같이 가요.','도시가 점점 예뻐져요.','요즘 산책하기 좋아요.'],['네, 반가워요.','좋은 생각이에요.','천천히 가요.','저도 좋아하는 곳이에요.','좋은 하루 보내세요.']],
  rail:[['오늘 기차 여행 가요.','창밖 풍경이 멋지겠어요.','기차 타고 쉬는 게 좋아요.','역 앞에서 만나요.','다음 역에서 내려요.','여행 가는 날은 설레요.'],['즐거운 여행 되세요!','창가 자리도 좋겠네요.','조심히 다녀오세요.','좋아요!']],
  street:[['오늘 장 보러 가요.','빵집에서 좋은 냄새가 나요.','친구 만나러 가는 길이에요.','이 동네가 참 아늑해요.','저녁에 산책할까요?','날씨가 좋네요.','가게 구경하고 있어요.','오늘도 힘내요!','집에 꽃을 좀 심으려고요.','새로 생긴 가게 가 보셨어요?','이따 커피 한 잔 할까요?','퇴근하고 천천히 걷는 중이에요.'],['좋은 하루 보내요.','그럼요!','저도 가 보고 싶어요.','네, 다음에 또 봐요.','참 좋은 동네죠.','좋은 생각이에요.']]
  };
- function theme(r){const p=r.place||'';return /역사문화|한옥|서원/.test(p)?'heritage':/놀이터|학교|어린이/.test(p)||r.age<13?'play':/호민|공원|숲|산책로/.test(p)?'park':/도청/.test(p)?'plaza':/기차|철도|역/.test(p)?'rail':'street';}
+ function theme(r){const p=r.place||'';return /역사문화|한옥|서원/.test(p)?'heritage':/놀이터|학교|어린이/.test(p)||r.age<13?'play':/호민|공원|숲|산책로/.test(p)?'park':/도청|시청|군청/.test(p)?'plaza':/기차|철도|역/.test(p)?'rail':'street';}
  const choice=a=>a[Math.floor(Math.random()*a.length)];
  function chatLine(r){return choice(dialogue[theme(r)][0]);}
  function line(text,who='resident'){const d=mk('div',text,'gs-line '+who);log.append(d);log.scrollTop=log.scrollHeight;}
@@ -52,13 +52,13 @@ const growSocial273=(()=>{
   if(kind==='directions'){sayPlayer(text||'길 좀 알려주세요.');directions(text||'');return;}
   if(kind==='walk'){sayPlayer('같이 산책할까요?');startWalk(r);return;}
   if(kind==='request'){sayPlayer('도와드릴 일이 있나요?');request(r);return;}
-  if(kind==='free'){const t=text.trim().slice(0,100);if(!t)return;if(/안녕|반가|하이|hello/i.test(t))return respond('greet',t);if(/산책|같이 걸|동행/.test(t))return respond('walk');if(/부탁|도와|도움/.test(t))return respond('request');if(/어디|가는 길|찾아|주소|도청|소씨빌딩|호민지|천년숲|역|한옥마을/.test(t))return respond('directions',t);
+  if(kind==='free'){const t=text.trim().slice(0,100);if(!t)return;if(/안녕|반가|하이|hello/i.test(t))return respond('greet',t);if(/산책|같이 걸|동행/.test(t))return respond('walk');if(/부탁|도와|도움/.test(t))return respond('request');if(/어디|가는 길|찾아|주소|도청|시청|군청|소씨빌딩|호민지|천년숲|역|한옥마을/.test(t))return respond('directions',t);
    sayPlayer(t);earn('chat',r.id,2);say(/고마|감사/.test(t)?'저도 고마워요. 덕분에 기분이 좋아졌어요!':/이름/.test(t)?'제 이름은 '+name(r)+'이에요.':chatLine(r));}
  }
  function setMarker(label,p,o){marker={label,p:{x:p.x,y:p.y??yAt(p.x,p.z),z:p.z},o};pin.hidden=false;pin.textContent='📍 '+label;pin.onclick=()=>focusMarker();}
  function focusMarker(){if(!marker)return;if(grow270.active()||PLAY.on){toast('여행이나 주민 모드를 마치고 지도를 확인할 수 있어요');return;}lookAtPos(marker.p.x,marker.p.y+1,marker.p.z);if(marker.o)showInfo(marker.o);}
- function directions(text){let q=text.replace(/(어디에? ?있어요[?？]?|어디[야요]?|가는 길|찾아 ?줘|알려 ?줘|알려 ?주세요|주소|좀|[?？!])/g,'').trim();q=q.replace(/[은는이가을를]$/,'').trim();const special=growCity268.targets().filter(t=>q&&(q.includes(t[0])||t[0].includes(q)||q.includes('경상북도청')&&t[0]==='도청 광장'));
-  if(!q||q==='길'){say('어느 곳으로 가시나요? 도청, 소씨빌딩, 천년숲처럼 이름을 적어 주세요.');return;}
+ function directions(text){let q=text.replace(/(어디에? ?있어요[?？]?|어디[야요]?|가는 길|찾아 ?줘|알려 ?줘|알려 ?주세요|주소|좀|[?？!])/g,'').trim();q=q.replace(/[은는이가을를]$/,'').trim();const special=growCity268.targets().filter(t=>q&&(q.includes(t[0])||t[0].includes(q)||q.includes(GP.o)&&t[0]===HN+' 광장'));
+  if(!q||q==='길'){say('어느 곳으로 가시나요? '+HN+', 소씨빌딩, 천년숲처럼 이름을 적어 주세요.');return;}
   let found=grow270.search(q);if(!found.length&&q.includes('소씨'))found=grow270.search('소씨빌딩');
   if(found.length){say(found.length===1?'네! '+grow270.name(found[0])+'은 '+(address(found[0])||'주소가 아직 없는 곳')+'이에요.':'같은 이름의 장소가 있어요. 가고 싶은 곳을 골라 주세요.');for(const o of found.slice(0,6))btn(log,'📍 '+grow270.name(o)+' · '+(address(o)||'주소 미등록'),()=>{setMarker(grow270.name(o)+' '+address(o),o.g.position,o);focusMarker();});log.scrollTop=log.scrollHeight;return;}
   if(special.length){say('여기예요! '+special[0][0]+' 위치를 지도에 표시해 드릴게요.');for(const t of special.slice(0,5))btn(log,'📍 '+t[0],()=>{setMarker(t[0],t[1]);focusMarker();});log.scrollTop=log.scrollHeight;return;}

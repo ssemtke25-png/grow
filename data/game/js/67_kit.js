@@ -59,12 +59,6 @@ if(KIT_ON){const wheelG=(w)=>{const L=[];for(const[x,y,z,r,t]of w){const c=new T
     const a=mk(paint,CMAX,CM),b=mk(rest,CMAX);
     const pa=KPRIV.includes(t)?mk(paint,PMAX,CM):null,pb=pa?mk(rest,PMAX):null;
     KC[t]={a,b,pa,pb,n:0,pn:0};}
-  const typeOf=ref=>{if(ref.svc){const k=ref.svc.kind;return k==='택시'?'taxi':k==='택배차'?'delivery':k==='화물차'?'truck':k==='관광버스'?'van':KPRIV[(hashStr(String(ref.svc.t)+k)>>>0)%KPRIV.length];}
-    const r=ref.r;if(r){if(r.ct==null)r.ct=KPRIV[(hashStr(r.id+'ct')>>>0)%KPRIV.length];return r.ct;}return 'sedan';};
-  carDraw=function(T,f,col,ref,nc,dG){if(!pathReady(T)||!T.p)return nc;const v=T.v||vpoly(T.p);T.dl=T.dl||0;const dd=Math.min(v.len,Math.max(0,f*T.dur-T.dl)*v.len/(T.dur*.8));if(dd>=v.len-.05)return nc;const K=KC[typeOf(ref)],q=growTrafficPose(T,v,dd,dG,K);if(!q)return nc;
-    const y=surfY(q.x,q.z);_q.setFromAxisAngle(UP,Math.atan2(q.dx,q.dz));_r.compose(_v.set(q.x,y,q.z),_q,_s.set(q.toySize?.x??.86,q.toySize?.y??.86,q.toySize?.z??.86));
-    if(K.n<CMAX){K.a.setMatrixAt(K.n,_r);K.b.setMatrixAt(K.n,_r);K.a.setColorAt(K.n,_c.set(col));K.n++;}
-    drawnCars.push({...ref,T,x:q.x,y,z:q.z});return nc+1;};
   const _dw=drawWalkers;drawWalkers=function(now){for(const t of KCT)KC[t].n=0;_dw(now);cBody.count=cTop.count=0;
     for(const t of KCT){const K=KC[t];K.a.count=K.b.count=K.n;K.a.instanceMatrix.needsUpdate=K.b.instanceMatrix.needsUpdate=true;if(K.a.instanceColor)K.a.instanceColor.needsUpdate=true;}};
   const _pc=parkCars;parkCars=function(){_pc();for(const t of KCT)KC[t].pn=0;const Mx=new THREE.Matrix4(),C=new THREE.Color();
@@ -73,19 +67,21 @@ if(KIT_ON){const wheelG=(w)=>{const L=[];for(const[x,y,z,r,t]of w){const c=new T
 
 // ── 공장 : Kenney 공업 모형(CC0)을 흰 벽 + 파란 지붕 패널로 (우리 공단 느낌) · 간판·굴뚝 연기는 그대로 ──
 const KI={},KIC={};if(KIT_ON&&KIT.ind)for(const v in KIT.ind)KI[v]=kitDec(KIT.ind[v]);
-function kitInd(g,v,W,D,x=0,z=0,panel='#4f7fae',wall='#ece8de'){const d=KI[v];if(!d)return 0;const key=v+panel+wall;
+function kitInd(g,v,W,D,x=0,z=0,panel='#4f7fae',wall='#ece8de',turn=0){const d=KI[v];if(!d)return 0;const key=v+panel+wall;
   if(!KIC[key]){const P=new THREE.Color(panel),Wc=new THREE.Color(wall);const body=kitGeo(d,k=>k===1?P:k===2?Wc:null,k=>k!==4),glass=kitGeo(d,()=>null,k=>k===4);glass.deleteAttribute('color');
     const bb=new THREE.Box3().setFromBufferAttribute(body.attributes.position),c=bb.getCenter(new THREE.Vector3());for(const q of[body,glass])q.translate(-c.x,-bb.min.y,-c.z);KIC[key]={body,glass,sx:bb.max.x-bb.min.x,sz:bb.max.z-bb.min.z,sy:bb.max.y-bb.min.y};}
-  const K=KIC[key],s=Math.min(W/K.sx,D/K.sz);for(const[q,mt]of[[K.body,VCM],[K.glass,winM]]){const m=new THREE.Mesh(q,mt);m.scale.setScalar(s);m.position.set(x,0,z);m.castShadow=m.receiveShadow=true;g.add(m);}
-  return K.sy*s;}   // 높이를 돌려줌
+  const K=KIC[key],s=Math.min(W/K.sx,D/K.sz);for(const[q,mt]of[[K.body,VCM],[K.glass,winM]]){const m=new THREE.Mesh(q,mt);m.scale.setScalar(s);m.position.set(x,0,z);m.rotation.y=turn;m.castShadow=m.receiveShadow=true;g.add(m);}
+  return K.sy*s;}   // 높이를 돌려줌 · turn : 문이 뒤에 있는 모형은 돌려 세움 (2.7.7)
+// 간판을 벽에 붙이려고 앞벽 자리를 재어 둠 (모형마다 한 번) : 전에는 벽에서 떨어져 떠 있었음
+const KIW={};function kitFront(g,key,x,y){const k=key+'|'+x+'|'+y;if(KIW[k]!=null)return KIW[k];g.updateMatrixWorld(true);const h=new THREE.Raycaster(new THREE.Vector3(x,y,20),new THREE.Vector3(0,0,-1),0,60).intersectObjects(g.children,true)[0];return KIW[k]=h?h.point.z:0;}
 if(KIT_ON&&KI.k){Object.assign(MAKE,{
-  factoryS(){const g=new THREE.Group(),h=kitInd(g,'k',3.5,3.3);cyl(g,.22,.28,h+1.6,'#c9ccd1',1.2,(h+1.6)/2,-1.1,8);g.userData.chims=[[1.2,h+1.8,-1.1]];txtPlane(g,'새싹공업',1.8,.45,'#1f6f4a','#ffffff',0,Math.min(1.5,h*.7),1.72);return g;},
-  warehouse(){const g=new THREE.Group(),h=kitInd(g,'s',5.6,3.6,0,0,'#6b7d8f');txtPlane(g,'새싹물류',2.2,.5,'#f28c28','#ffffff',0,Math.min(1.7,h*.7),1.84);return g;},
-  factoryL(){const g=new THREE.Group(),h=kitInd(g,'h',5.6,5.2);cyl(g,.45,.55,h+4.2,'#b33a3a',1.8,(h+4.2)/2,-1.6,10);cyl(g,.47,.47,.6,'#f4f1ea',1.8,h+2.8,-1.6,10);g.userData.chims=[[1.8,h+4.4,-1.6]];
-    txtPlane(g,'새싹산업',2.4,.55,'#1f4ea3','#ffffff',.9,Math.min(2.3,h*.7),2.65);return g;},
-  factoryX(){const g=new THREE.Group(),h=kitInd(g,'p',8.8,6,0,-1.4,'#3d6fa8','#f4f3ee');kitInd(g,'detail-tank-large',2.2,2.2,3.6,2.9);kitInd(g,'water-tower',1.6,1.6,-3.9,2.9);
+  factoryS(){const g=new THREE.Group(),h=kitInd(g,'k',3.5,3.3,0,0,undefined,undefined,Math.PI),z=kitFront(g,'k',0,1.27);cyl(g,.22,.28,h+1.6,'#c9ccd1',1.2,(h+1.6)/2,-1.1,8);g.userData.chims=[[1.2,h+1.8,-1.1]];box(g,1.6,.24,.24,'#16543a',0,1.14,z+.1);signBoard(g,'새싹공업',1.7,.34,'#1f6f4a','#ffffff',0,1.14,z+.27);return g;},
+  warehouse(){const g=new THREE.Group();kitInd(g,'s',5.6,3.6,0,0,'#6b7d8f',undefined,Math.PI);for(const x of[-.95,.95])box(g,.08,.5,.08,'#4d5a66',x,1.42,.93);signBoard(g,'새싹물류',2.4,.5,'#f28c28','#ffffff',0,1.72,1.02);return g;},
+  factoryL(){const g=new THREE.Group(),h=kitInd(g,'h',5.6,5.2,0,0,undefined,undefined,Math.PI),z=kitFront(g,'h',-.86,1.72);cyl(g,.45,.55,h+4.2,'#b33a3a',1.8,(h+4.2)/2,-1.6,10);cyl(g,.47,.47,.6,'#f4f1ea',1.8,h+2.8,-1.6,10);g.userData.chims=[[1.8,h+4.4,-1.6]];
+    signBoard(g,'새싹산업',2.1,.44,'#1f4ea3','#ffffff',-.86,1.72,z+.07);return g;},
+  factoryX(){const g=new THREE.Group(),h=kitInd(g,'p',8.8,6,0,-1.4,'#3d6fa8','#f4f3ee',Math.PI),z=kitFront(g,'p',0,2.72);kitInd(g,'detail-tank-large',2.2,2.2,3.6,2.9);kitInd(g,'water-tower',1.6,1.6,-3.9,2.9);
     g.userData.chims=[[-2.6,10.2,-3.6],[2.6,10.2,-3.6]];for(const x of[-2.6,2.6]){cyl(g,.6,.7,10,'#f4f1ea',x,5,-3.6,10);cyl(g,.62,.62,.8,'#d6202b',x,9.4,-3.6,10);}
-    box(g,4.6,.08,2.4,'#8a8f96',0,.05,3.4);for(let q=0;q<3;q++)box(g,.08,.02,1.6,'#ffffff',-1.4+q*1.4,.1,3.4);txtPlane(g,'새싹전자',4.4,1,'#1f4ea3','#ffffff',0,Math.min(3.2,h*.75),1.66);return g;}});}
+    box(g,4.6,.08,2.4,'#8a8f96',0,.05,3.4);for(let q=0;q<3;q++)box(g,.08,.02,1.6,'#ffffff',-1.4+q*1.4,.105,3.4);signBoard(g,'새싹전자',4.2,.74,'#1f4ea3','#ffffff',0,2.5,z+.24);return g;}});}
 
 // ════════════════════════════════════════════════════════════════
 //  1.0.7 나무·덤불·바위·풀 (KayKit Forest Nature Pack · CC0) · 벤치·소화전 (KayKit City Builder Bits · CC0)

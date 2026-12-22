@@ -11,26 +11,7 @@ SIDECOL[0]=.88;SIDECOL[1]=.86;SIDECOL[2]=.8;
 scene.fog.near=1200;scene.fog.far=3800;
 {const _ta=treeAt;treeAt=function(g,x,z,s,c,seed){return _ta(g,x,z,s,c,seed!=null?'street':seed);};}
 
-// ── 1. 차선 ──
-const LANE_Y='#f2c400',LANE_W='#ffffff';
-function laneMarks(){const P=[],C=[],I=[];let n=0;const cY=new THREE.Color(LANE_Y),cW=new THREE.Color(LANE_W);
-  const strip=(ax,az,bx,bz,off,wd,col)=>{const dx=bx-ax,dz=bz-az,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l;   // a→b 선분을 옆으로 off 만큼 옮긴 폭 wd 띠
-    const pts=[[ax+nx*(off-wd/2),az+nz*(off-wd/2)],[bx+nx*(off-wd/2),bz+nz*(off-wd/2)],[bx+nx*(off+wd/2),bz+nz*(off+wd/2)],[ax+nx*(off+wd/2),az+nz*(off+wd/2)]];
-    for(const[x,z]of pts){P.push(x,brY(x,z)+.025,z);C.push(col.r,col.g,col.b);}I.push(n,n+2,n+1,n,n+3,n+2);n+=4;};
-  for(const id in RR){const R=RR[id];if(!R.path||!R.path.length||CV(R).length||R.type==='alley')continue;const w=R.w;
-    R.path.forEach(([i,j],q)=>{const h=R.dirs[q]==='h';let skip=false;
-      for(let a=0;a<w&&!skip;a++){const ci=h?i:i+a,cj=h?j+a:j,r=roads.get(key(ci,cj));if(!r||r.id!==R.id||r.tn||r.cw||r.cv||(typeof SIGCELL!=='undefined'&&SIGCELL.has(key(ci,cj))))skip=true;}
-      if(skip)return;const x0=h?i*CS:(i+w/2)*CS,z0=h?(j+w/2)*CS:j*CS,x1=h?x0+CS:x0,z1=h?z0:z0+CS;
-      if(R.type==='blvd'){for(const o of[-w*CS/4-.17,w*CS/4+.17]){const t0=.25,t1=.95;strip(x0+(x1-x0)*t0,z0+(z1-z0)*t0,x0+(x1-x0)*t1,z0+(z1-z0)*t1,o,.12,cW);}}   // 흰 점선 (칸마다 한 토막)
-      else for(const o of[-.09,.09])strip(x0,z0,x1,z1,o,.07,cY);});}   // 노란 겹 중앙선
-  // 굽은 길 : 띠로 (갈림목은 비움)
-  for(const[R,cvv]of CVL()){if(R.type==='alley')continue;const pts=curvePts(cvv),hw=R.w*CS/2,jn=cvJunction(R,cvv,pts,hw),ok=s=>{const kk=key(...cellOf(pts[s][0],pts[s][1])),c=roads.get(kk);return!!c&&!c.tn&&!ISL.has(kk)&&!jn[s];};
-    if(cvv.ring){band(pts,-hw*.5-.06,-hw*.5+.06,[1,1,1],.05,s=>ok(s)&&s%4<2);continue;}
-    if(R.type==='blvd'){for(const o of[-hw/2-.17,hw/2+.17])band(pts,o-.06,o+.06,[1,1,1],.05,s=>ok(s)&&s%4<2);}
-    else{band(pts,-.125,-.055,[cY.r,cY.g,cY.b],.05,ok);band(pts,.055,.125,[cY.r,cY.g,cY.b],.05,ok);}}
-  if(!n)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,roadMatB);m.receiveShadow=true;roadGroup.add(m);}
-{const _rr=rebuildRoads;rebuildRoads=function(){_rr();if(!roads.size)return;try{laneMarks();batchRoadParts();}catch(e){console.warn(e);}};}
+// ── 1. 차선 ── (2.7.7 : 31_roaddraw.js 한 곳에서만 그림 · 여기서 또 그려 중앙선이 세 줄로 보였음)
 
 // ── 2. 학교·공원 울타리 (정문 쪽 가운데는 비움) ──
 const FENCE_K=new Set(['elem','middle','high','kinder','daycare','park','parkS','play','field','tennis','jokgu']);

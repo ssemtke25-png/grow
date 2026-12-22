@@ -54,10 +54,11 @@ const SK_TOOL={alley:'alley',street:'street',blvd:'blvd',lamp:'lamp',cross:'cros
 // ── 미니맵 ──
 document.body.insertAdjacentHTML('beforeend','<div id="skMini" title="누르면 그곳으로"><canvas width="308" height="308"></canvas><span class="n">북</span></div><div id="skRci" title="누르면 구역 메뉴"><div><i style="height:20px;background:#5fbf5a"></i>주</div><div><i style="height:20px;background:#3a8ee8"></i>상</div><div><i style="height:20px;background:#f2b632"></i>공</div></div>');
 const skMC=document.querySelector('#skMini canvas'),skMX=skMC.getContext('2d'),SK_R=260;   // 반경 260 (카메라 둘레)
-const SKC={home:'#e07a4a',shop:'#3a8ee8',work:'#8a8f99',pub:'#7b5ea7',edu:'#f2b632',fun:'#3e9a4a',farm:'#a8b84a',trans:'#5a6b85',land:'#b8322a',deco:'#7fc06a'};
+const SKC={home:'#e07a4a',shop:'#3a8ee8',work:'#8a8f99',pub:'#7b5ea7',edu:'#f2b632',fun:'#3e9a4a',farm:'#a8b84a',trans:'#5a6b85',land:'#b8322a',deco:'#7fc06a',fix:'#2d6a96'};
 function skMiniDraw(){const W=308,cX=controls.target.x,cZ=controls.target.z,s=W/(SK_R*2),g=skMX;g.fillStyle='#a9c98a';g.fillRect(0,0,W,W);
   g.fillStyle='#6fa7d6';for(let y=0;y<W;y+=4)for(let x=0;x<W;x+=4){const wx=cX+(x-W/2)/s,wz=cZ+(y-W/2)/s;if(isWater(wx,wz))g.fillRect(x,y,4,4);}
   g.fillStyle='#fdfbf3';const cs=Math.max(1.2,CS*s);for(const k of roads.keys()){const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1),x=(i*CS-cX)*s+W/2,y=(j*CS-cZ)*s+W/2;if(x<-2||y<-2||x>W||y>W)continue;g.fillRect(x,y,cs,cs);}
+  for(const[c,lw,ds]of[['#4d5963',4.4,[]],['#ffffff',2,[6,6]]]){g.strokeStyle=c;g.lineWidth=lw;g.setLineDash(ds);for(const L of RAIL290.lines){g.beginPath();for(let i=0;i<L.N;i+=8)g.lineTo((L.x[i]-cX)*s+W/2,(L.z[i]-cZ)*s+W/2);g.stroke();}}g.setLineDash([]);   // 2.9.0 : 철길
   for(const o of built){const b=B[o.k];if(!b||!b.w)continue;const[w,d]=dims(o.k,o.rot),x=(o.i0*CS-cX)*s+W/2,y=(o.j0*CS-cZ)*s+W/2;if(x<-20||y<-20||x>W||y>W)continue;g.fillStyle=SKC[b.cat]||'#c08a5a';g.fillRect(x,y,Math.max(1.5,w*CS*s),Math.max(1.5,d*CS*s));}
   // 도청
   if(typeof dX!=='undefined'){g.fillStyle='#ffffff';g.beginPath();g.arc((dX-cX)*s+W/2,(dZ-cZ)*s+W/2,5,0,7);g.fill();}

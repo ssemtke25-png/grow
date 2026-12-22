@@ -13,11 +13,16 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=2.7.6">
+<link rel="stylesheet" href="game-ui.css?v=2.9.3">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
+<script src="data/game/js/01_places.js?v=2.9.3"></script>
+<script>
+// 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
+try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
+</script>
 <canvas id="c"></canvas>
 <div id="top">
   <h1>GROW<span style="color:#78ad70">●</span><small>경북형 도시건설</small></h1>
@@ -53,29 +58,38 @@ if(!gameEntry){
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=2.7.6"></script>
+<script src="data/game/js/00_data.js?v=2.9.3"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
   if(!gameEntry)return;
-  const showErr=t=>{document.getElementById('bootStatus').textContent=t.replace(/<[^>]*>/g,' ');document.getElementById('bootProgress').hidden=true;document.getElementById('bootScreen').classList.add('failed');};
+  {const n=GP.n,e=document.getElementById('labD');document.getElementById('bootStatus').textContent=(DC?'도시':n)+(/(시)$/.test(DC?'도시':n)?'를':'을')+' 준비하고 있어요…';if(e)e.textContent=GP.o;document.title='내 땅 키우기 · '+n+' 꾸미기';}   // 2.8.0 : 맵마다 이름
+  let badFile=false;const showErr=t=>{document.getElementById('bootStatus').textContent=t.replace(/<[^>]*>/g,' ');document.getElementById('bootProgress').hidden=true;document.getElementById('bootScreen').classList.add('failed');};
   if(typeof THREE==='undefined'||typeof GAME_FILES==='undefined'){showErr('게임 파일을 열지 못했어요. 새로고침하거나 메인화면으로 돌아가 주세요.');return;}
   try{
-  addEventListener('error',e=>{if(!window.__ready)showErr('화면을 여는 중 문제가 생겼어요<br><small>'+(e.message||'')+' · '+String(e.filename||'').split('/').pop().split('?')[0]+' '+(e.lineno||'')+'줄</small>');});
+  addEventListener('error',e=>{if(!window.__ready&&!badFile)showErr('화면을 여는 중 문제가 생겼어요<br><small>'+(e.message||'')+' · '+String(e.filename||'').split('/').pop().split('?')[0]+' '+(e.lineno||'')+'줄</small>');});
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});   // 바탕화면 앱 설치용
-  if(DEMO){try{window.DEMO_DATA=await (await fetch(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})).json();}catch(e){showErr('본보기 마을 파일을 못 불러왔어요');return;}}
-  try{window.META=await (await fetch(`data/game/${PLACE}.json`,{cache:'no-cache'})).json();}
+  // 2.9.3 : 필요한 파일을 한꺼번에 받기 시작함 (전에는 하나 받고 다음 것을 받아 왕복 시간이 쌓였음) · 실행하는 차례는 예전과 똑같음
+  const url=f=>`data/game/js/${f}.js?v=${GAME_V}`,json=(u,o)=>fetch(u,o).then(r=>r.json()),hold=p=>{p.catch(()=>{});return p;};
+  for(const f of GAME_FILES){const l=document.createElement('link');l.rel='preload';l.as='script';l.href=url(f);document.head.appendChild(l);}
+  const fonts=document.fonts?Promise.all([document.fonts.load('16px Jua','한글'),document.fonts.load('16px "Gowun Dodum"','한글')]).catch(()=>{}):null;
+  const got={demo:DEMO?hold(json(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})):null,
+    meta:hold(json(`data/game/${PLACE}.json`,{cache:'no-cache'})),net:fetch(`data/game/net_${PLACE}.json?v=${GAME_V}`).then(x=>x.ok?x.json():null).catch(()=>null),
+    kit:json(`data/game/models/kr_kit.json?v=${GAME_V}`).catch(()=>null),   // 1.0.6 : 집·차 모형 (Kenney CC0, 우리 색으로 칠함)
+    dem:hold(fetch(`data/game/${PLACE}_dem.png`).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).catch(()=>loadImg(`data/game/${PLACE}_dem.png`)))};   // 높이 그림은 다른 일을 하는 동안 뒤에서 풀어 둠
+  if(DEMO){try{window.DEMO_DATA=await got.demo;}catch(e){showErr('본보기 마을 파일을 못 불러왔어요');return;}}
+  try{window.META=await got.meta;const n=await got.net;if(n)Object.assign(window.META,n);}   // 2.8.0 : 바다 · 산 이름 · 바탕 길과 철길
   catch(e){showErr('지형 자료가 아직 없습니다.<br><small>「내 땅 키우기 지형 받기」를 한 번 돌려 주세요</small>');return;}
-  try{window.DEM_IMG=await loadImg(`data/game/${PLACE}_dem.png`);}catch(e){showErr('지형 자료를 열지 못했습니다.');return;}
-  try{window.KIT=await (await fetch(`data/game/models/kr_kit.json?v=${GAME_V}`)).json();}catch(e){window.KIT=null;}   // 1.0.6 : 집·차 모형 (Kenney CC0, 우리 색으로 칠함)
+  try{window.DEM_IMG=await got.dem;}catch(e){showErr('지형 자료를 열지 못했습니다.');return;}
+  window.KIT=await got.kit;
   if(Object.values(MODELS).some(m=>m.glb)){const Ld=new THREE.GLTFLoader();for(const[k,m]of Object.entries(MODELS))if(m.glb){try{glbCache[k]=await Ld.loadAsync(m.glb);}catch(e){}}}
-  for(const f of GAME_FILES)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=`data/game/js/${f}.js?v=${GAME_V}`;s.onload=ok;
-    s.onerror=()=>{showErr(`${f}.js 파일을 못 불러왔어요`);no(f);};document.body.appendChild(s);});
+  await new Promise((ok,no)=>{let left=GAME_FILES.length;for(const f of GAME_FILES){const s=document.createElement('script');s.async=false;s.src=url(f);s.onload=()=>{if(!--left)ok();};
+    s.onerror=()=>{if(badFile)return;showErr(`${f}.js 파일을 못 불러왔어요`);badFile=true;no(f);};document.body.appendChild(s);}});
   if(!window.__ready||!window.growUI252)throw new Error('게임 초기화가 끝나지 않았어요');
-  if(document.fonts)await Promise.race([Promise.all([document.fonts.load('16px Jua','한글'),document.fonts.load('16px "Gowun Dodum"','한글')]),new Promise(r=>setTimeout(r,1800))]);
+  if(fonts)await Promise.race([fonts,new Promise(r=>setTimeout(r,1800))]);
   if(window.growUI252)growUI252.updateCounts();
   requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.remove('booting');document.getElementById('bootScreen').remove();}));
-  }catch(e){showErr('도시를 열지 못했어요: '+(e.message||e));}
+  }catch(e){if(!badFile)showErr('도시를 열지 못했어요: '+(e.message||e));}
 })();
 </script>
 </body>

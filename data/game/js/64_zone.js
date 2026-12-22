@@ -20,7 +20,8 @@ const ZGROW={R:[['house',40],['villa',30],['hanok',15],['aptL',25,1],['aptH',20,
 // ── 그리기 : 빈 구역 칸만 옅게 ──
 const zoneGeo=new THREE.BufferGeometry(),zoneFill=new THREE.Mesh(zoneGeo,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.28,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
 zoneFill.renderOrder=1;scene.add(zoneFill);
-const zFree=(i,j)=>!roads.has(key(i,j))&&!occ.get(key(i,j));
+const railAt=(i,j)=>{const e=typeof RAIL290!=='undefined'&&RAIL290.cells.get(key(i,j));return e?e.k:'';};   // 2.9.0 : 철길 자리 (up 고가 아래 · low 낮은 곳 · deep 굴 위)
+const zFree=(i,j)=>!roads.has(key(i,j))&&!occ.get(key(i,j))&&!/up|low/.test(railAt(i,j));
 function zoneDraw(){const P=[],C=[],I=[];let n=0;for(const[k,t]of ZONES){const[i,j]=k.split(',').map(Number);if(!zFree(i,j))continue;const c=ZCOL[t],x0=i*CS+.08,x1=(i+1)*CS-.08,z0=j*CS+.08,z1=(j+1)*CS-.08;
     for(const[x,z]of[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]){P.push(x,groundAt(x,z)+.08,z);C.push(...c);}I.push(n,n+2,n+1,n,n+3,n+2);n+=4;}
   zoneGeo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));zoneGeo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));zoneGeo.setIndex(I);zoneGeo.computeBoundingSphere();zoneFill.visible=n>0;}

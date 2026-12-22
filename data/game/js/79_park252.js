@@ -1,5 +1,6 @@
 // GROW 2.5.2 — Cheonnyeonsup: a native, buildable large forest park inspired by the supplied map.
 // No edits to roads, other facilities, or terrain data.
+let FOREST_TREES=[];   // 나무 자리 (거니는 사람이 피해 다님 · 79_stroll278)
 (()=>{
 const k='millenniumForest';B[k]={cat:'fun',n:'천년숲',ic:'🌳',w:16,d:14,svc:24,noPlate:1,lv:1,info:'대형 숲 공원 · 산책로·맨발길·쉼터'};
 SVC_KIND[k]='쉼터';
@@ -19,11 +20,11 @@ MAKE[k]=()=>{
  const points=[[-.5,12.7],[-7.5,9.1],[-11.2,3.7],[-10,-4.2],[-6.5,-9.3],[.1,-10.6],[7.8,-7.7],[11.0,-2.4],[10.3,4.6],[6.2,9.8],[-.5,12.7]];
  const barefoot=[[-10.9,3.4],[-7.2,1.2],[-4.7,-2.2],[.4,-4.5],[5.9,-3.2],[10.9,-2.1]];
  const tracks=[];
- function makePath(P,w,c){const cp=new THREE.CatmullRomCurve3(P.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal');const N=100,ps=cp.getPoints(N);tracks.push({ps,w});const pos=[],idx=[];
-  for(let i=0;i<=N;i++){const a=ps[Math.max(0,i-1)],v=ps[Math.min(N,i+1)].clone().sub(a).normalize(),p=ps[i];for(const s of [-1,1])pos.push(p.x-v.z*w*.5*s,.155,p.z+v.x*w*.5*s);if(i<N){let x=2*i;idx.push(x,x+1,x+2,x+1,x+3,x+2);}}
+ function makePath(P,w,c,y=.155){const cp=new THREE.CatmullRomCurve3(P.map(([x,z])=>new THREE.Vector3(x,0,z)),false,'centripetal');const N=100,ps=cp.getPoints(N);tracks.push({ps,w});const pos=[],idx=[];
+  for(let i=0;i<=N;i++){const a=ps[Math.max(0,i-1)],v=ps[Math.min(N,i+1)].clone().sub(a).normalize(),p=ps[i];for(const s of [-1,1])pos.push(p.x-v.z*w*.5*s,y,p.z+v.x*w*.5*s);if(i<N){let x=2*i;idx.push(x,x+1,x+2,x+1,x+3,x+2);}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();let material=mt(c);material.side=THREE.DoubleSide;g.add(new THREE.Mesh(geo,material));
  }
- makePath(points,2.05,'#d4c8a3');makePath(barefoot,1.35,'#b88462');
+ makePath(points,2.05,'#d4c8a3',.175);makePath(barefoot,1.35,'#b88462',.148);
  b('#d4c8a3',-.5,.15,13.1,5.5,.09,1.55);
  // A sunny clearing and small gathering deck.
  const disk=new THREE.CylinderGeometry(1,1,1,28);
@@ -53,14 +54,15 @@ MAKE[k]=()=>{
  // 95+ trees, baked as two ordinary opaque meshes by the existing chunk renderer.
  let rngN=252619;const rnd=()=>{rngN=(Math.imul(rngN,1664525)+1013904223)>>>0;return rngN/4294967296;};
  const color=['#447846','#58894f','#669b51','#739d59','#376b45','#729f6a','#8aaf68','#4f8058'];
- let trees=0;
+ let trees=0;FOREST_TREES=[];
  for(let z=-12.6;z<12.7;z+=2.06)for(let x=-14.7;x<14.8;x+=2.09){
   const xx=x+(rnd()-.5)*.8,zz=z+(rnd()-.5)*.7;
   if(tracks.some(({ps,w})=>ps.some(p=>Math.hypot(p.x-xx,p.z-zz)<w/2+.65)))continue;
   if(Math.hypot(xx+.3,zz-3)<4.6||Math.hypot(xx+6.3,zz+8.3)<2.7||Math.abs(xx+.5)<3.0&&zz>10.7)continue;
+  if(Math.hypot(xx+8.8,zz-4.1)<1.7)continue;   // 「맨발산책로」 팻말 앞은 비움 (2.7.7)
   if(rnd()<.1)continue;
   const h=2.5+rnd()*1.8,r=.66+rnd()*.41,c=color[Math.floor(rnd()*color.length)];
-  m(trunk,'#80634c',xx,h*.33,zz,.16,h*.66,.16);
+  m(trunk,'#80634c',xx,h*.33,zz,.16,h*.66,.16);FOREST_TREES.push([xx,zz]);
   if(rnd()<.30){for(let j=0;j<3;j++)ell(c,xx,h*.54+j*.57,zz,r*(1-j*.16),.82,r*(1-j*.16));}
   else{ell(c,xx,h*.69,zz,r,h*.35,r);ell(c,xx+.35*r,h*.91,zz-.19*r,r*.73,r*.9,r*.74);}
   trees++;

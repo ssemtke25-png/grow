@@ -60,7 +60,7 @@ function wApply(changed){if(!changed.length)return;tg.imageSmoothingEnabled=fals
 function waterSave(){return[...UW].join(';');}
 function waterLoad(s){UW.clear();if(!s)return;const L=s.split(';').filter(Boolean);for(const k of L){wBackup(k);UW.add(k);}wApply(L);}
 // 물을 만들 수 있는 칸 : 지도 안 · 건물 아님 · 곧은 길은 다리로 (굽은 길·터널은 안 됨) · 도청 마당 아님
-function wCan(i,j){const x=cx(i),z=cz(j);if(Math.abs(x)>HX-6||Math.abs(z)>HZ-6||nearDocheong(x,z))return false;const k=key(i,j);if(occ.get(k))return false;
+function wCan(i,j){const x=cx(i),z=cz(j);if(Math.abs(x)>HX-6||Math.abs(z)>HZ-6||nearDocheong(x,z))return false;const k=key(i,j);if(occ.get(k)||/low|deep/.test(railAt(i,j)))return false;
   const r=roads.get(k);if(r&&(r.cv||r.tn))return false;return!isWater(x,z)||UW.has(k);}
 function wAdd(L){const ch=[];for(const[i,j]of L){const k=key(i,j);if(UW.has(k)||!wCan(i,j)||isWater(cx(i),cz(j)))continue;wBackup(k);UW.add(k);ZONES.delete(k);ch.push(k);}
   // 물에 갇힌 한 칸짜리 땅은 같이 물로 (구멍 막기)
@@ -87,7 +87,7 @@ canvas.addEventListener('pointermove',e=>{if(mode!=='water')return;const p=groun
   else if(e.pointerType==='mouse'){paintCells([cellOf(p.x,p.z)],false);paintMat.color.set(wT==='X'?'#e0393e':'#3a8ee8');}},{capture:true});
 canvas.addEventListener('pointerup',e=>{if(mode!=='water'||!wDown)return;const L=wCells();wDown=null;wPath=[];controls.enabled=true;paint.visible=false;
   const n=wT==='X'?wDel(L):wAdd(L);sfx('road');
-  toast(wT==='X'?(n?`물 ${n}칸을 메웠어요`:'메울 물이 없어요 · 내가 만든 물만 메울 수 있어요'):n?`${wT==='L'?'호수':'물길'} ${n}칸이 생겼어요 · 물가에 놀이 시설을 지어 보세요`:'물을 만들 수 없는 곳이에요 (건물·굽은 길·도청 마당)');
+  toast(wT==='X'?(n?`물 ${n}칸을 메웠어요`:'메울 물이 없어요 · 내가 만든 물만 메울 수 있어요'):n?`${wT==='L'?'호수':'물길'} ${n}칸이 생겼어요 · 물가에 놀이 시설을 지어 보세요`:'물을 만들 수 없는 곳이에요 (건물·굽은 길·'+HN+' 마당)');
   if(n&&!DEMO)save();e.stopImmediatePropagation();},{capture:true});
 {const _st=stopAll;stopAll=function(){_st();wDown=null;wPath=[];if(mode!=='zone')controls.enabled=true;};}
 
@@ -96,21 +96,21 @@ const wood='#a8794a',wood2='#7a5434',wRail='#e9dcc0';
 MAKE.wdock=function(){const g=new THREE.Group();box(g,3.4,.12,1.6,'#c9b79a',0,.06,0);box(g,1.3,1.05,1.1,'#f2efe6',-.8,.6,0);roof(g,1.6,1.4,.45,-.8,1.12,0,'#3c6e9e');box(g,.5,.6,.04,'#6b8fb0',-.8,.55,.56);
   box(g,1.1,.1,.35,wood,.9,.35,.35);for(const x of[.5,1.3])box(g,.08,.3,.08,wood2,x,.15,.35);cyl(g,.05,.05,1.4,'#ececec',1.4,.75,-.5,6);box(g,.5,.3,.02,'#e65a5a',1.65,1.25,-.5);return g;};
 MAKE.wduck=function(){const g=new THREE.Group();box(g,3.6,.12,3.6,'#c9b79a',0,.06,0);box(g,1.6,1,1.2,'#fff6dd',-.7,.56,-.4);roof(g,1.9,1.5,.5,-.7,1.06,-.4,'#f2c400');
-  box(g,.9,.35,.04,'#3a8ee8',-.7,.75,.22);for(const[x,z]of[[.9,.6],[1.2,-.6]]){sph(g,.32,'#f2d43a',x,.32,z,1.2,.7,1);sph(g,.16,'#f2d43a',x,.62,z+.25);box(g,.1,.05,.12,'#e8853a',x,.6,z+.42);}treeAt(g,1.1,1.2,.55);return g;};
-MAKE.wcanoe=function(){const g=new THREE.Group();box(g,3.4,.12,1.6,'#c9b79a',0,.06,0);box(g,1.6,.9,1,'#e8e0d0',-.7,.51,-.15);roof(g,1.9,1.2,.35,-.7,.96,-.15,'#5a7a4a');
+  box(g,.9,.35,.04,'#3a8ee8',-.7,.75,.22);box(g,1.1,.07,.3,'#e6c25a',-.7,.53,.33);for(const[x,z]of[[.9,.6],[1.2,-.6]]){sph(g,.32,'#f2d43a',x,.32,z,1.2,.7,1);sph(g,.16,'#f2d43a',x,.62,z+.25);box(g,.1,.05,.12,'#e8853a',x,.6,z+.42);}treeAt(g,-1.35,1.25,.55);return g;};
+MAKE.wcanoe=function(){const g=new THREE.Group();box(g,3.4,.12,1.6,'#c9b79a',0,.06,0);box(g,1.6,.9,1,'#e8e0d0',-.7,.51,-.15);roof(g,1.9,1.2,.35,-.7,.96,-.15,'#5a7a4a');box(g,.42,.66,.04,'#7a5c40',-1.1,.42,.36);box(g,.62,.34,.04,'#8fb9cf',-.38,.58,.36);
   for(const y of[.35,.6,.85])box(g,.05,.05,1.1,wood2,.8,y,0);for(const[y,c]of[[.42,'#e65a5a'],[.67,'#f2c400'],[.92,'#3a8ee8']])box(g,1.3,.1,.22,c,1.05,y,0);for(const x of[.45,1.6])box(g,.06,1,.06,wood2,x,.5,0);return g;};
 MAKE.wleisure=function(){const g=new THREE.Group();box(g,5.6,.12,3.6,'#c9b79a',0,.06,0);box(g,3.2,1.5,2,'#ffffff',-.9,.81,-.5);box(g,3.3,.12,2.1,'#2a6fb0',-.9,1.6,-.5);
-  for(let n=0;n<4;n++)box(g,.55,.6,.04,'#7fb6e0',-2.1+n*.8,1,.52);box(g,1.4,.35,.06,'#e65a5a',-.9,1.95,.5);cyl(g,.06,.06,1.6,'#dddddd',1.6,.86,.8,6);sph(g,.55,'#f2c400',1.6,1.6,.8,1,.25,1);
+  for(let n=0;n<4;n++)box(g,.55,.6,.04,'#7fb6e0',-2.1+n*.8,1,.52);for(const x of[-1.45,-.35])box(g,.07,.3,.07,'#8a96a0',x,1.76,.46);signBoard(g,'수상 레저',1.5,.36,'#e65a5a','#ffffff',-.9,2.03,.53,1);cyl(g,.06,.06,1.6,'#dddddd',1.6,.86,.8,6);sph(g,.55,'#f2c400',1.6,1.6,.8,1,.25,1);
   for(const[x,z]of[[1.3,-.8],[2.1,-.8]]){box(g,.35,.6,.35,'#f2f2f2',x,.36,z);}return g;};
-MAKE.wfish=function(){const g=new THREE.Group();box(g,3.4,.12,1.6,'#c9b79a',0,.06,0);box(g,1,.8,.8,'#e8dcc0',-1,.46,-.2);roof(g,1.2,1,.35,-1,.86,-.2,'#6b4a2a');
+MAKE.wfish=function(){const g=new THREE.Group();box(g,3.4,.12,1.6,'#c9b79a',0,.06,0);box(g,1,.8,.8,'#e8dcc0',-1,.46,-.2);roof(g,1.2,1,.35,-1,.86,-.2,'#6b4a2a');box(g,.36,.6,.04,'#7a5c40',-1.18,.4,.21);box(g,.32,.28,.04,'#8fb9cf',-.75,.56,.21);
   for(const x of[.2,.9])box(g,.4,.35,.4,'#3a6fa0',x,.24,.3);cyl(g,.25,.25,.5,'#f2f2f2',1.4,.3,-.4,8);return g;};
-MAKE.wdeck=function(){const g=new THREE.Group();box(g,5.6,.1,1.6,'#9ab86a',0,.05,0);for(const x of[-2,0,2]){box(g,.9,.12,.3,wood,x,.35,-.2);box(g,.9,.04,.08,wood2,x,.6,-.33);}
+MAKE.wdeck=function(){const g=new THREE.Group();box(g,5.6,.1,1.6,'#9ab86a',0,.05,0);for(const x of[-2,0,2]){box(g,.9,.09,.32,wood,x,.35,-.2);box(g,.9,.16,.05,wood2,x,.6,-.35);for(const q of[-.36,.36]){box(g,.06,.26,.28,'#5b6a62',x+q,.21,-.2);box(g,.05,.36,.05,'#5b6a62',x+q,.5,-.36);}}
   for(const x of[-1,1]){cyl(g,.04,.05,1.5,'#3d3d3d',x,.75,.4,6);sph(g,.15,'#fff3c4',x,1.55,.4).material=growGlowMaterial(0xffdf9d,'park');}treeAt(g,-2.4,.4,.5);treeAt(g,2.4,.4,.5);const rescue=new THREE.Mesh(new THREE.TorusGeometry(.28,.075,6,16),M('#ec6654'));rescue.position.set(2.4,.92,-.38);g.add(rescue);cyl(g,.035,.05,1.1,'#546b74',2.4,.55,-.4,6);return g;};
-MAKE.wfount=function(){const g=new THREE.Group();box(g,3.6,.1,3.6,'#d9d0bc',0,.05,0);for(const[x,z,r]of[[-1,-1,0],[1,-1,0],[-1.3,.6,1],[1.3,.6,3]]){const b=box(g,1,.12,.3,wood,x,.35,z);b.rotation.y=r*.4;}
+MAKE.wfount=function(){const g=new THREE.Group();box(g,3.6,.1,3.6,'#d9d0bc',0,.05,0);for(const[x,z,r]of[[-1,-1,0],[1,-1,0],[-1.3,.6,1],[1.3,.6,3]]){const b=new THREE.Group();b.position.set(x,0,z);b.rotation.y=r*.4;g.add(b);box(b,1,.09,.32,wood,0,.36,0);for(const q of[-.38,.38])box(b,.07,.24,.26,'#8b8578',q,.21,0);}
   cyl(g,.6,.7,.3,'#cfc8b8',0,.2,-.2,16);cyl(g,.5,.5,.05,'#6fb0e0',0,.36,-.2,16);for(const x of[-1.5,1.5])sph(g,.35,'#5aa64a',x,.35,1.4);return g;};
 MAKE.wsplash=function(){const g=new THREE.Group();box(g,5.6,.12,5.6,'#e8e2d4',0,.06,0);box(g,3.6,.14,3.2,'#b9b2a2',-.4,.1,.4);
-  box(g,.8,1.8,.8,'#e65a5a',1.9,.9,-1.9);box(g,.3,.12,2.4,'#3a8ee8',1.9,1.1,-.3).rotation.x=.55;box(g,.8,1.6,.8,'#f2c400',-2.1,.8,-2);cyl(g,.4,.25,.5,'#3a8ee8',-2.1,1.9,-2,10);
-  box(g,1,.8,.6,'#ffffff',2,.45,2.2);for(const x of[-2.4,-1.4])cyl(g,.04,.04,1.6,'#888888',x,.8,2.3,6),sph(g,.45,'#e65a5a',x,1.65,2.3,1,.35,1);return g;};
+  box(g,.8,1.8,.8,'#e65a5a',1.9,.9,-1.9);{const sl=box(g,.5,.08,2.45,'#3a8ee8',1.9,.98,-.52);sl.rotation.x=.72;for(const q of[-.27,.27])box(g,.06,.2,2.45,'#2b74c8',1.9+q,1.03,-.52).rotation.x=.72;for(const q of[-.2,.2])box(g,.06,.62,.06,'#8a96a0',1.9+q,.42,-.1);}box(g,1,.08,1,'#c94545',1.9,1.84,-1.9);for(const[a,b]of[[-.45,-.45],[.45,-.45],[-.45,.45],[.45,.45]])box(g,.05,.36,.05,'#ffffff',1.9+a,2.03,-1.9+b);for(const[a,b,w,d]of[[0,-.45,.95,.05],[-.45,0,.05,.95],[.45,0,.05,.95]])box(g,w,.05,d,'#ffffff',1.9+a,2.2,-1.9+b);box(g,.8,1.6,.8,'#f2c400',-2.1,.8,-2);cyl(g,.4,.25,.5,'#3a8ee8',-2.1,1.9,-2,10);
+  box(g,1,.8,.6,'#fff3d6',2,.5,2.2);box(g,1.16,.09,.78,'#3a8ee8',2,.94,2.2);box(g,.62,.34,.04,'#8fb9cf',2,.62,2.51);for(const x of[-2.4,-1.4])cyl(g,.04,.04,1.6,'#888888',x,.8,2.3,6),sph(g,.45,'#e65a5a',x,1.65,2.3,1,.35,1);return g;};
 // 물가 확인 : 둘레 칸에 물이 있어야 지음
 {const _ck=check;check=function(k,i0,j0,rot,skip){const r=_ck(k,i0,j0,rot,skip);if(!r.bad&&B[k]&&B[k].shore&&!ringCells(k,i0,j0,rot).some(([i,j])=>isWater(cx(i),cz(j))))r.bad='물가에 붙여 지어요';return r;};}
 

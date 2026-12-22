@@ -1,11 +1,12 @@
 // 내 땅 키우기 · 판 번호 · 시설 목록 · 공통 (가장 먼저 불러옴)
 // 0.7 게임 달력 : 한 달 = 7일 (1년 84일) · 1월 1일(금)부터 · 며칠째인지 셈
 const GD=d=>({y:2027+Math.floor(d/84),m:Math.floor((d%84)/7)+1,dd:d%7+1,dow:(5+d)%7,n:d+1});
-const GAME_V='2.7.6';
+const GAME_V='2.9.3';
 // 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
 const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기
-const GAME_FILES=['10_world','20_models','30_roads','40_buildings','50_people','55_life','57_town','58_nature','60_tools','70_ui','75_save','59_gov','61_fx','62_farm','63_music','64_zone','65_start','67_kit','67_home','66_skin','68_water','69_play','71_test','72_batch','73_look','74_graphics','76_diag','79_native222','79_city230','79_park252','79_leisure255','79_residents256','79_ui252','79_rail257','79_scale264','79_waterfront267','79_city268','79_living272','79_experience270','79_social273','79_heritage274','79_light275','79_soft275','80_main'];   // 불러오는 순서
-const PLACE='docheong',msg=document.getElementById('msg');
+const GAME_FILES=['10_world','12_cityhall','20_models','30_roads','31_roaddraw','32_curves','40_buildings','50_people','51_moves','55_life','57_town','33_net','58_nature','60_tools','70_ui','75_save','59_gov','61_fx','62_farm','63_music','64_zone','65_start','67_kit','67_home','66_skin','68_water','69_play','71_test','72_batch','73_look','74_graphics','76_diag','79_native222','79_city230','79_park252','79_leisure255','79_residents256','79_ui252','79_rail257','79_scale264','79_waterfront267','79_city268','79_living272','79_experience270','79_social273','79_heritage274','79_stroll278','79_rail290','77_maps','79_travel290','79_ship290','79_join290','79_light275','79_soft275','80_main'];   // 불러오는 순서
+// 2.8.0 : 어느 맵인지 (주소 뒤 map=andong 처럼 · 없으면 도청신도시) · GP 그곳 자료(01_places.js) · PN 마을 이름
+const PLACE=(k=>GROW.place(k)?k:'docheong')(new URLSearchParams(location.search).get('map')),GP=GROW.place(PLACE),PN=GP.n,DC=PLACE==='docheong',SAVE_KEY=GROW.key(PLACE),DEMO_DC=DEMO&&DC,DEMO_MAPS=['docheong','andong'],HN=DC?'도청':GP.o.slice(-2),WN=DC?'호민지':(GP.f&&GP.f.water&&GP.f.water[0])||'호수',msg=document.getElementById('msg');
 const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=u;});
 const glbCache={};   // 모형(.glb) 받아 둔 것 (시작 단계에서 채움)
 
@@ -72,10 +73,10 @@ Object.assign(B,{
   roundC:{cat:'road',n:'모서리 둥글게',ic:'◜',tool:'round',info:'ㄱ자로 꺾인 곳을 누르기 · 크기 고르기'},
   freeS:{cat:'road',n:'손으로 그리는 길',ic:'✍',tool:'free',base:'street',info:'누른 채 끌면 매끈한 곡선길'},
   freeB:{cat:'road',n:'손으로 그리는 대로',ic:'✍',tool:'free',base:'blvd',info:'누른 채 끌면 매끈한 곡선 대로',lv:1},
-  curveA:{cat:'road',n:'곡선 골목길',ic:'〰',tool:'curve',base:'alley',info:'시작 → 휘는 곳 → 끝 누르기'},
-  curveS:{cat:'road',n:'곡선 도로',ic:'↪',tool:'curve',base:'street',info:'시작 → 휘는 곳 → 끝 누르기'},
-  curveB:{cat:'road',n:'곡선 대로',ic:'⤴',tool:'curve',base:'blvd',info:'시작 → 휘는 곳 → 끝 누르기',lv:1},
-  ring:{cat:'road',n:'회전교차로',ic:'⭕',tool:'curve',ring:1,base:'street',info:'가운데를 누르기',lv:1},
+  curveA:{cat:'road',n:'곡선 골목길',ic:'〰',tool:'curve',base:'alley',info:'시작과 끝을 누르기 · 계속 누르면 이어져요'},
+  curveS:{cat:'road',n:'곡선 도로',ic:'↪',tool:'curve',base:'street',info:'시작과 끝을 누르기 · 계속 누르면 이어져요'},
+  curveB:{cat:'road',n:'곡선 대로',ic:'⤴',tool:'curve',base:'blvd',info:'시작과 끝을 누르기 · 계속 누르면 이어져요',lv:1},
+  ring:{cat:'road',n:'회전교차로',ic:'⭕',tool:'curve',ring:1,base:'street',info:'가운데를 누르기 · 크기는 위쪽 단추로',lv:1},
   officetel:{cat:'home',n:'오피스텔',ic:'🏢',w:3,d:3,pop:50,job:8,lv:2},
   bank:{cat:'shop',n:'은행',ic:'🏦',w:2,d:2,job:10,lv:1},
   hair:{cat:'shop',n:'미용실',ic:'💈',w:1,d:1,job:3,lv:1},
@@ -119,7 +120,7 @@ const ROLES={conv:[['점장'],['매장 직원',1]],cafe:[['대표'],['바리스�
   bank:[['지점장'],['은행원',4],['청원경찰',1]],hair:[['원장'],['미용사',1]],mart:[['점장'],['계산 직원',3],['진열 직원',3],['정육·수산 직원',1],['배송 기사',1]],
   hotel:[['총지배인'],['안내 직원',2],['객실 관리',3],['요리사',1]],officetel:[['관리소장'],['경비원',1],['환경미화원',1]],
   busdepot:[['운수회사 대표'],['버스 기사',6],['정비사',1],['배차 직원',1]],parking:[['주차 관리 직원']],gas:[['대표'],['주유소 직원',1]],evcharge:[['충전소 직원']],
-  terminal:[['터미널 소장'],['매표 직원',2],['버스 기사',3],['안내 직원',1]],library:[['관장'],['사서',3],['행정 직원',1]],welfare:[['관장'],['사회복지사',4],['요양보호사',2],['조리사',1]],
+  cityStation:[['역장'],['기관사',2],['승무원',2],['매표 직원',2],['역무원',4],['청소 직원',1],['빵집 직원',1],['편의점 직원',1]],terminal:[['터미널 소장'],['매표 직원',2],['버스 기사',3],['안내 직원',1]],library:[['관장'],['사서',3],['행정 직원',1]],welfare:[['관장'],['사회복지사',4],['요양보호사',2],['조리사',1]],
   hospital:[['병원장'],['의사',3],['간호사',6],['약사',1],['방사선사',1],['행정 직원',2]],council:[['의장'],['도의원',3],['의회 사무처 직원',3],['방호원',1]],
   hall:[['관장'],['무대 감독',1],['공연 기획자',2],['안내 직원',1]]};
 

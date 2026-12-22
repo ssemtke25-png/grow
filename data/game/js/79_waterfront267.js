@@ -27,7 +27,7 @@ const growWaterfront267=(()=>{
  const railMat=M(rail), poleMat=M('#5b7671'), reflectorMat=new T.MeshBasicMaterial({map:growLampTex,color:'#ffd7a0',transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide});
  const capMat=new T.MeshStandardMaterial({color:'#fff1cd',emissive:'#ffcf87',emissiveIntensity:0}),edgeLight=new T.MeshStandardMaterial({color:'#ead2a1',emissive:'#ffbb65',emissiveIntensity:0,roughness:.8});
  const poolMat=new T.MeshBasicMaterial({map:growLampTex,color:'#ffd99d',transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});let poolMesh=null;
- let segments=[],bins=new Map(),lastSig='',ready=false,reflector=null,placed=0,lanterns=0,stats={};
+ let segments=[],seats=[],bins=new Map(),lastSig='',ready=false,reflector=null,placed=0,lanterns=0,stats={};
  const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z), lerp=(p,q,t)=>({x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t});
  function contour(){const poly=water.polys[2];if(!poly||poly.length<12)return[];let p=poly.map(([u,v])=>{const[x,z]=fromPix(u,v);return{x,z};});
  if(dist(p[0],p[p.length-1])<.01)p.pop();const area=p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a.x*b.z-a.z*b.x;},0);if(area<0)p.reverse();
@@ -55,7 +55,7 @@ const growWaterfront267=(()=>{
  const beam=(a,b,w,h)=>{const v=new T.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);return {p:a.map((x,i)=>(x+b[i])/2),s:[w,h,v.length()],q:new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),v.normalize())};};
  function placeFacilities(points){const choices=['shorePavilion','shoreView','shoreWalk'];for(let s=0;s<choices.length;s++){const k=choices[s];for(let n=0;n<points.length;n++){const j=(Math.floor(points.length*(s+.15)/3)+n)%points.length,p=points[j],x=p.x+p.nx*13,z=p.z+p.nz*13,rot=Math.abs(p.nx)>Math.abs(p.nz)?(p.nx>0?1:3):(p.nz>0?0:2),[i0,j0]=anchorFor(k,x,z,rot);if(check(k,i0,j0,rot).bad)continue;if(Math.abs(groundAt(x,z)-groundAt(p.x,p.z))>2)continue;addBuilt(k,i0,j0,rot,false);placed++;break;}}}
  function rebuild(){
- for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();}reflector=null;segments=[];bins=new Map();lanterns=0;
+ for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();}reflector=null;segments=[];seats=[];bins=new Map();lanterns=0;
  const points=contour(),nodes=route(points),P=[],E=[],posts=[],bars=[],poles=[],heads=[],tops=[],rests=[],ref=[],pools=[],trunks=[],leaves=[],flowers=[],edgeBars=[];
  let run=0,len=0,links=0;for(let i=0;i<nodes.length;i++){const a=nodes[i],c=nodes[(i+1)%nodes.length];if(!a||!c||dist(a,c)>4.8||Math.abs(ground(a)-ground(c))>1.05){run=0;continue;}
  const mid={...lerp(a,c,.5),nx:(a.nx+c.nx)/2,nz:(a.nz+c.nz)/2};if(!safe(mid)){run=0;continue;}
@@ -66,7 +66,7 @@ const growWaterfront267=(()=>{
  if(run%5===2){const p=edge(a,1.84,.14),[x,y,z]=p;poles.push({p:[x,y+.82,z],s:[.075,1.64,.075]});heads.push({p:[x,y+1.74,z],s:[.34,.31,.34]});tops.push({p:[x,y+1.93,z],s:[.43,.09,.43]});lanterns++;const q0=edge(a,.48,.177);pools.push({p:q0,s:[2.5,1,3.8],rot:Math.atan2(-a.nz,a.nx)});
  // A translucent vertical-color reflection strip lying directly on water, no mirror render.
  const q=a.shore,rx=q.x-q.nx*4.7,rz=q.z-q.nz*4.7;if([2.5,4.7,6.9].every(d=>isWater(q.x-q.nx*d,q.z-q.nz*d)))ref.push({p:[rx,groundAt(rx,rz)+.07,rz],s:[1.05,1,4.1],rot:Math.atan2(q.nx,q.nz)});}
- if(run%11===5){const p=edge(a,1.45,.14),[x,y,z]=p,ang=Math.atan2(a.nz,-a.nx);rests.push({p:[x,y+.36,z],s:[1.15,.13,.44],rot:ang});}
+ if(run%11===5){const p=edge(a,1.45,.14),[x,y,z]=p,ang=Math.atan2(a.nz,-a.nx);rests.push({p:[x,y+.36,z],s:[1.15,.13,.44],rot:ang});seats.push({x,z,y:y+.425,nx:a.nx,nz:a.nz});}
  if(run%5===1){const x=a.x+a.nx*3.15,z=a.z+a.nz*3.15,y=groundAt(x,z);if(free(x,z)&&free(x+a.nx*.8,z+a.nz*.8)&&free(x-a.nz*.7,z+a.nx*.7)&&!nodes.some(p=>p&&dist(p,{x,z})<2.5)){trunks.push({p:[x,y+.63,z],s:[.12,1.26,.12]});const h=1.1+(i%4)*.14;leaves.push({p:[x,y+1.48,z],s:[.83,h,.83]});leaves.push({p:[x-.23,y+2.09,z+.13],s:[.60,.74,.60]});}}
  if(run%5===3){const x=a.x+a.nx*2.55,z=a.z+a.nz*2.55,y=groundAt(x,z);if(free(x,z))for(let f=0;f<3;f++)flowers.push({p:[x+Math.sin(f*2.1)*.36,y+.20,z+Math.cos(f*2.1)*.36],s:[.20,.23,.20]});}
  run++;}
@@ -88,5 +88,5 @@ const growWaterfront267=(()=>{
  function signature(){let h=2166136261;for(let i=-55;i<=15;i++)for(let j=55;j<=105;j++){const k=key(i,j),r=roads.get(k),o=occ.get(k);if(r||o||UW.has(k))h=Math.imul(h^(i*1009+j*17+(r?.id||0)*7+(o?.uid||0)*13+(UW.has(k)?1:0)),16777619);}return h;}
  let next=0;const fx=fxFrame;fxFrame=function(dt,now){fx(dt,now);if(ready&&now>=next){next=now+2000;const sig=signature();if(sig!==lastSig)rebuild();}};
  function light(v){if(poolMesh){poolMesh.visible=v>.03;poolMat.opacity=.48*v;}if(reflector){reflector.visible=v>.03;reflectorMat.opacity=.38*v;}pMat.emissive.setRGB(.22*v,.14*v,.075*v);eMat.emissive.setRGB(.10*v,.065*v,.035*v);capMat.emissiveIntensity=2.0*v;edgeLight.emissiveIntensity=1.65*v;}
- return {init,light,walkHeight,segments:()=>segments.map(p=>p.map(q=>({...q}))),stats:()=>({...stats}),root};
+ return {init,light,walkHeight,segments:()=>segments.map(p=>p.map(q=>({...q}))),seats:()=>seats,rawSegments:()=>segments,stats:()=>({...stats}),root};
 })();

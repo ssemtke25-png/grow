@@ -1,7 +1,7 @@
 // 내 땅 키우기 · 땅 · 물 · 장면 · 빛 (1~3)
 // 순서대로 불러옴 (index.html → 00_data → 10 … 80). 앞 파일의 이름(변수·함수)을 그대로 씀
 
-const DOCHEONG={lat:36.5760,lon:128.5052};
+const DOCHEONG=DC?{lat:36.5760,lon:128.5052}:(([lat,lon])=>({lat,lon}))(META.at||META.center);   // 맵 가운데 건물 자리 (도청 · 시청 · 군청)
 const Z=META.z,N=META.n,SEG=255,tx0=META.tx0,ty0=META.ty0;
 const lon2x=(lon,z)=>(lon+180)/360*Math.pow(2,z);
 const lat2y=(lat,z)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z);};
@@ -19,20 +19,33 @@ for(let k=0;k<W*W;k++)H[k]=px[k*4]*256+px[k*4+1]+px[k*4+2]/256-32768;
 function hAtPix(u,v){u=Math.max(0,Math.min(W-1.001,u));v=Math.max(0,Math.min(W-1.001,v));const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j;
   return H[j*W+i]*(1-fu)*(1-fv)+H[j*W+i+1]*fu*(1-fv)+H[(j+1)*W+i]*(1-fu)*fv+H[(j+1)*W+i+1]*fu*fv;}
 const pixOf=(lat,lon)=>[(lon2x(lon,Z)-tx0)*256,(lat2y(lat,Z)-ty0)*256];
+// 2.8.0 : 바다 (포항·영덕·울진·울릉) — 바다 칸은 높이 0 · 바닷가 땅은 1.5m 이상. 면에 구멍(섬)이 있으면 비워 둠
+const ringsPath=(g,R,k)=>{for(const r of R){r.forEach(([u,v],i)=>i?g.lineTo(u*k,v*k):g.moveTo(u*k,v*k));g.closePath();}};
+const SEA=(META.sea||[]).map(s=>[s.o,...(s.h||[])].map(r=>r.map(([a,b])=>pixOf(a,b))));
+const SEAM=SEA.length?new Uint8Array(W*W):null,isSea=(x,z)=>{if(!SEAM)return false;const[u,v]=toPix(x,z),a=Math.max(0,Math.min(W-1,Math.round(u))),b=Math.max(0,Math.min(W-1,Math.round(v)));return SEAM[b*W+a]===1;};
+if(SEA.length){const c=document.createElement('canvas');c.width=c.height=W;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';for(const s of SEA){g.beginPath();ringsPath(g,s,1);g.fill('evenodd');}
+  const q=g.getImageData(0,0,W,W).data;for(let k=0;k<W*W;k++){const s=q[k*4+3]>127;SEAM[k]=s?1:0;H[k]=s?0:Math.max(H[k],1.5);}}
 let minH=1e9,maxH=-1e9;for(const h of H){if(h<minH)minH=h;if(h>maxH)maxH=h;}
 
 // ── 2. 강·호수 · 땅 색 ──
-const wl=(META.water&&META.water.lines)||[],wp=(META.water&&META.water.polys)||[];
-const water={lines:wl.map(l=>({w:l.w,pts:l.pts.map(([a,b])=>pixOf(a,b))})),polys:wp.map(p=>p.map(([a,b])=>pixOf(a,b)))};
+const wl=((META.water&&META.water.lines)||[]).concat(META.join||[]),wp=(META.water&&META.water.polys)||[];
+const water={lines:wl.map(l=>({w:l.w,pts:l.pts.map(([a,b])=>pixOf(a,b))})),polys:wp.map(p=>p.map(([a,b])=>pixOf(a,b))),holes:wp.map((p,i)=>(((META.water||{}).holes||[])[i]||[]).map(r=>r.map(([a,b])=>pixOf(a,b))))};
 const TEX=2048,tc=document.createElement('canvas');tc.width=tc.height=TEX;const tg=tc.getContext('2d');
 const img=tg.createImageData(TEX,TEX),dd=img.data,sc=W/TEX,mpp=sizeX/W;
-function col(h,sl){const t=(h-minH)/Math.max(1,maxH-minH),u=Math.max(0,Math.min(1,(t-.25)/.6)),e=u*u*(3-2*u);   // 1.1.0 : 얼룩 없는 밝은 잔디 (높을수록 조금 진한 초록 · 비탈은 살짝만 어둡게)
-  const c=[140-38*e,161-37*e,119-25*e],k=Math.max(.86,1-sl*.5);return c.map(v=>v*k);}
-for(let y=0;y<TEX;y++)for(let x=0;x<TEX;x++){const u=x*sc,v=y*sc,h=hAtPix(u,v);
-  const ddx=(hAtPix(u+1,v)-hAtPix(u-1,v))/(2*mpp),ddz=(hAtPix(u,v+1)-hAtPix(u,v-1))/(2*mpp);const c=col(h,Math.hypot(ddx,ddz)),o=(y*TEX+x)*4;dd[o]=c[0];dd[o+1]=c[1];dd[o+2]=c[2];dd[o+3]=255;}
+// 1.1.0 : 얼룩 없는 밝은 잔디 (높을수록 조금 진한 초록 · 비탈은 살짝만 어둡게)
+// 2.9.2 : 점마다 hAtPix 를 다섯 번 부르던 것을 가로·세로 자리표로 미리 셈해 둠 (나오는 색은 한 점도 다르지 않음 · 여는 시간 줄임)
+(()=>{const ax=d=>{const I=new Int32Array(TEX),F=new Float64Array(TEX),G=new Float64Array(TEX);for(let x=0;x<TEX;x++){const u=Math.max(0,Math.min(W-1.001,x*sc+d)),i=Math.floor(u);I[x]=i;F[x]=u-i;G[x]=1-F[x];}return[I,F,G];};
+  const[I0,F0,G0]=ax(0),[I1,F1,G1]=ax(1),[I2,F2,G2]=ax(-1),m2=2*mpp,R=Math.max(1,maxH-minH);
+  for(let y=0,o=0;y<TEX;y++){const a0=I0[y]*W,b0=a0+W,f0=F0[y],g0=G0[y],a1=I1[y]*W,b1=a1+W,f1=F1[y],g1=G1[y],a2=I2[y]*W,b2=a2+W,f2=F2[y],g2=G2[y];
+    for(let x=0;x<TEX;x++,o+=4){const i=I0[x],f=F0[x],g=G0[x],p=I1[x],pf=F1[x],pg=G1[x],q=I2[x],qf=F2[x],qg=G2[x];
+      const h=H[a0+i]*g*g0+H[a0+i+1]*f*g0+H[b0+i]*g*f0+H[b0+i+1]*f*f0;
+      const ddx=((H[a0+p]*pg*g0+H[a0+p+1]*pf*g0+H[b0+p]*pg*f0+H[b0+p+1]*pf*f0)-(H[a0+q]*qg*g0+H[a0+q+1]*qf*g0+H[b0+q]*qg*f0+H[b0+q+1]*qf*f0))/m2;
+      const ddz=((H[a1+i]*g*g1+H[a1+i+1]*f*g1+H[b1+i]*g*f1+H[b1+i+1]*f*f1)-(H[a2+i]*g*g2+H[a2+i+1]*f*g2+H[b2+i]*g*f2+H[b2+i+1]*f*f2))/m2;
+      const t=(h-minH)/R,u=Math.max(0,Math.min(1,(t-.25)/.6)),e=u*u*(3-2*u),k=Math.max(.86,1-Math.sqrt(ddx*ddx+ddz*ddz)*.5);
+      dd[o]=(140-38*e)*k;dd[o+1]=(161-37*e)*k;dd[o+2]=(119-25*e)*k;dd[o+3]=255;}}})();
 tg.putImageData(img,0,0);
 const k2=TEX/W;tg.fillStyle=tg.strokeStyle='#4f8fc4';tg.lineCap=tg.lineJoin='round';
-for(const p of water.polys){tg.beginPath();p.forEach(([u,v],i)=>i?tg.lineTo(u*k2,v*k2):tg.moveTo(u*k2,v*k2));tg.closePath();tg.fill();}
+water.polys.forEach((p,i)=>{tg.beginPath();ringsPath(tg,[p,...water.holes[i]],k2);tg.fill('evenodd');});for(const s of SEA){tg.beginPath();ringsPath(tg,s,k2);tg.fill('evenodd');}
 for(const l of water.lines){tg.lineWidth=l.w*k2*(30/mpp);tg.beginPath();l.pts.forEach(([u,v],i)=>i?tg.lineTo(u*k2,v*k2):tg.moveTo(u*k2,v*k2));tg.stroke();}
 const texPix=tg.getImageData(0,0,TEX,TEX).data;
 const isWaterPix=(u,v)=>{const x=Math.max(0,Math.min(TEX-1,Math.round(u*k2))),y=Math.max(0,Math.min(TEX-1,Math.round(v*k2))),o=(y*TEX+x)*4;return texPix[o]===0x4f&&texPix[o+1]===0x8f&&texPix[o+2]===0xc4;};
@@ -62,8 +75,11 @@ for(let k=0;k<pos.count;k++){const i=k%(SEG+1),j=Math.floor(k/(SEG+1)),u=i/SEG*(
   let h=(hAtPix(u,v)-minH)/S;GH0[k]=h;
   if(isWaterPix(u,v)){let n=0;for(const[a,b]of[[3,0],[-3,0],[0,3],[0,-3]])if(isWaterPix(u+a,v+b))n++;h-=n===4?1.2:.5;}
   GH[k]=h;pos.setY(k,h);}
+// 2.8.0 : 시청·군청 마당 자리는 땅을 고르게 (비탈에 받침이 뜨거나 묻히지 않게 · 도청신도시는 그대로)
+if(!DC){const[u0,v0]=pixOf(DOCHEONG.lat,DOCHEONG.lon),hw=sizeX/S/2,q=2*hw/SEG,gx=u0/W*SEG,gz=v0/W*SEG,R=[];for(let j=0;j<=SEG;j++)for(let i=0;i<=SEG;i++){const d=Math.hypot(i-gx,j-gz)*q;if(d<58)R.push([j*(SEG+1)+i,d]);}
+  let s=0,n=0;for(const[k,d]of R)if(d<27){s+=GH0[k];n++;}const m=s/Math.max(1,n);for(const[k,d]of R){const t=Math.max(0,Math.min(1,(56-d)/22)),f=t*t*(3-2*t),w=GH0[k]-GH[k];if(w>.4&&d>34)continue;GH0[k]+=(m-GH0[k])*f;GH[k]=GH0[k];pos.setY(k,GH[k]);}}
 geo.computeVertexNormals();
-const tex=new THREE.CanvasTexture(tc);tex.anisotropy=8;
+const tex=new THREE.CanvasTexture(tc);tex.anisotropy=8;try{renderer.initTexture(tex);}catch(e){}   // 2.9.2 : 땅 그림을 미리 보내 둠 (다른 파일을 여는 동안 뒤에서 준비됨)
 const land=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:1}));land.receiveShadow=true;scene.add(land);
 const HX=sizeX/S/2,HZ=sizeZ/S/2;
 function gAt(A,x,z){const gx=(x+HX)/(2*HX)*SEG,gz=(z+HZ)/(2*HZ)*SEG;

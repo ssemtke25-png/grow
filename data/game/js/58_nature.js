@@ -23,7 +23,7 @@ function weatherTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,w=WX
   // 젖은 땅 · 흐린 하늘 (그림 속임수 : 진짜 물웅덩이·반사는 무거워서 안 씀)
   const rk=WEATHER.rain?1:0;WEATHER.k+=(rk-WEATHER.k)*Math.min(1,dt*1.5);const k=WEATHER.k;
   if(k>.01){hemi.intensity*=1-.22*k;sun.intensity*=1-.65*k;scene.background.lerp(GREY,.45*k);scene.fog.color.copy(scene.background);}
-  const wd=1-.22*wetK;roadMatA.color.setRGB(wd,wd,wd);roadMatB.color.copy(roadMatA.color);roadMatA.roughness=roadMatB.roughness=.95-.45*wetK;
+  const wd=1-.22*wetK;roadMatA.color.setRGB(wd,wd,wd);roadMatB.color.copy(roadMatA.color);roadMatA.roughness=roadMatB.roughness=roadMatS.roughness=.95-.45*wetK;
   rainL.visible=k>.3;if(rainL.visible){rainL.position.set(controls.target.x,controls.target.y-8,controls.target.z);const a=rG.attributes.position.array,fall=dt*38;
     for(let n=0;n<RN;n++){const o=n*6;a[o+1]-=fall;a[o+4]-=fall;if(a[o+1]<0){a[o+1]+=60;a[o+4]+=60;}}rG.attributes.position.needsUpdate=true;rainL.material.opacity=.55*k;}
   // 천둥 : 번쩍

@@ -17,11 +17,13 @@ const ST_LIST=[['small','home','작은 마을에서 (추천)','길 몇 개와 �
   ['core','pub','도청 앞 동네','본보기 도시에서 도청 둘레 한 동네만 남겼어요 · 4~5백 명이 살아요'],
   ['farm','farmland','강가 농촌 마을','물가 쪽에 밭·논·과수원·목장과 집 열 채쯤이 있어요'],
   ['demo','town','본보기 도시','4천 명이 사는 완성된 도시를 내 마을로 가져와 이어서 꾸며요']];
-startEl.querySelector('.in').innerHTML=`<h2>어떻게 시작할까요?</h2><p>나중에 저장 창의 「새로 시작」에서 언제든 다시 고를 수 있어요</p>`+ST_LIST.map(([v,ic,t,s])=>`<button data-v="${v}"><i>${skIcon(ic)}</i><div><b>${t}</b><small>${s}</small></div></button>`).join('');
+// 2.8.0 : 본보기 도시는 도청신도시 땅에 지은 것이라 다른 맵에서는 세 가지만
+if(!DC){ST_LIST.splice(0,ST_LIST.length,...ST_LIST.filter(x=>['small','empty','farm'].includes(x[0])));}
+startEl.querySelector('.in').innerHTML=`<h2>${DC?'어떻게 시작할까요?':PN+'에서 어떻게 시작할까요?'}</h2><p>나중에 저장 창의 「새로 시작」에서 언제든 다시 고를 수 있어요</p>`+ST_LIST.map(([v,ic,t,s])=>`<button data-v="${v}"><i>${skIcon(ic)}</i><div><b>${t}</b><small>${s}</small></div></button>`).join('');
 function stSample(fn){toast('본보기 도시에서 가져오는 중이에요…');fetch(`data/game/sample_${PLACE}.json?v=${GAME_V}`,{cache:'no-cache'}).then(r=>r.json()).then(s=>{const o=fn(s);delete o.z;delete o.f;openTown(JSON.stringify(o));}).catch(e=>{console.warn(e);toast('본보기 도시를 못 불러왔어요');});}
 const stLv=pop=>{let lv=0;LEVELS.forEach((L,n)=>{if(pop>=L.pop)lv=n;});return lv;};
 startEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v;startEl.style.display='none';try{localStorage.setItem(ST_KEY,'1');}catch(e){}
-  if(v==='small'||v==='farm'){toast(v==='farm'?'강가 농촌 마을을 짓고 있어요…':'작은 마을을 짓고 있어요…');setTimeout(()=>{
+  if(v==='small'||v==='farm'){if(PLAY.on)playEnd();toast(v==='farm'?'강가 농촌 마을을 짓고 있어요…':'작은 마을을 짓고 있어요…');setTimeout(()=>{
       const n=v==='farm'?smallTown({near:'water',farm:1,kinds:['farmland','farmland','paddy','orchard','greenhouse','coop','dairy','apiary','farmshop','busstop','pavil','hanok','house','hanok','house','hanok','house','hanok','house','hanok','house'],homes:0,shops:0}):smallTown();
       toast(n?(v==='farm'?`강가 농촌 마을이 생겼어요! 집 ${n}채 · 밭에 씨앗을 심어 보세요`:`작은 마을이 생겼어요! 집 ${n}채 · 이제 마음껏 꾸며 보세요`):'여기 땅이 좁아 마을을 못 지었어요 · 빈 땅에서 시작해요');save();tutShow();},60);}
   else if(v==='demo')stSample(s=>s);
@@ -31,7 +33,7 @@ startEl.querySelectorAll('button').forEach(b=>b.onclick=()=>{const v=b.dataset.v
     const p2=keep.reduce((a,x)=>a+(B[x[0]].pop||0),0);return Object.assign(s,{b:keep,lv:stLv(p2)});});
   else tutShow();});
 // 저장 창 : 「새로 시작」을 맨 위로
-{const _rs=renderSave;renderSave=function(){_rs();if(DEMO)return;const n=[...iA.querySelectorAll('button')].find(b=>b.textContent.includes('새로 시작'));if(n){n.textContent='🆕 새로 시작 (시작 6가지 중 고르기)';iA.prepend(n);}};}
+{const _rs=renderSave;renderSave=function(){_rs();if(DEMO)return;const n=[...iA.querySelectorAll('button')].find(b=>b.textContent.includes('새로 시작'));if(n){n.textContent='🆕 이 맵 새로 시작 (시작 방법 고르기)';iA.prepend(n);}};}
 
 // ── 3. 주민 되어 보기 : 작아져서 걷기 · 차 골라 타기 · 그동안 주민·차는 숨김 ──
 //   카메라는 등 뒤에서 천천히 따라옴 (출렁임·흔들림 없음) · A/D 돌기 · W/S 앞뒤 · 폰은 조이스틱
@@ -85,7 +87,7 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
   else{const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x),mv=Math.min(1,Math.hypot(f,t));
     if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv;
       const nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,rc=roads.get(key(...cellOf(nx,nz)));
-      if(growSocial273.safe(nx,nz)){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast('물이라 못 건너요');}
+      if(growSocial273.safe(nx,nz)){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast(isWater(nx,nz)?'물이라 못 건너요':'벽이라 못 지나가요');}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-PLAY.h;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.h+=da*Math.min(1,dt*10);PLAY.walkT+=dt*9*mv;}
     else PLAY.walkT+=(Math.round(PLAY.walkT/Math.PI)*Math.PI-PLAY.walkT)*Math.min(1,dt*10);
     hero.rotation.y=PLAY.h;if(U.legs){const sw=Math.sin(PLAY.walkT)*.6;U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.7;if(!U.arms[1].userData.hold)U.arms[1].rotation.x=sw*.7;hero.rotation.x=0;U.head.rotation.x=0;}

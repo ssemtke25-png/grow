@@ -5,6 +5,7 @@
 //  10. 건물
 // ════════════════════════════════════════════════════════════════
 const built=[];
+const SLOPE_MAX=PLACE==='ulleung'?.55:.32;   // 2.8.0 : 울릉은 온통 비탈이라 조금 더 가파른 곳에도 지음 (축대 위에)
 function dims(k,rot){const b=B[k];return rot%2?[b.d,b.w]:[b.w,b.d];}
 function cellsOf(k,i0,j0,rot){const[w,d]=dims(k,rot),c=[];for(let a=0;a<w;a++)for(let e=0;e<d;e++)c.push([i0+a,j0+e]);return c;}
 function anchorFor(k,x,z,rot){const[w,d]=dims(k,rot);return[Math.round(x/CS-w/2),Math.round(z/CS-d/2)];}
@@ -14,16 +15,19 @@ function frontCells(k,i0,j0,rot){const[w,d]=dims(k,rot),[fi,fj]=FRONT[rot],c=[];
   if(fi===1)for(let e=0;e<d;e++)c.push([i0+w,j0+e]);if(fi===-1)for(let e=0;e<d;e++)c.push([i0-1,j0+e]);return c;}
 function ringCells(k,i0,j0,rot){const[w,d]=dims(k,rot),c=[];for(let a=0;a<w;a++){c.push([i0+a,j0-1],[i0+a,j0+d]);}for(let e=0;e<d;e++){c.push([i0-1,j0+e],[i0+w,j0+e]);}return c;}
 const touchesRoad=(cs)=>cs.some(([i,j])=>{const r=roads.get(key(i,j));return r&&!r.tn;});   // 터널 칸은 길가가 아님
+// 2.9.3 : 굽은 길은 제 칸 밖으로 조금 나가므로 그려진 차도에 셋 중 하나 넘게 걸리는 칸에는 짓지 못하게 (나무·꽃밭이 찻길 위에 서던 것) · 이미 지은 것은 그대로
+function overDrawnRoad(i,j){let n=0;for(const a of[.2,.5,.8])for(const b of[.2,.5,.8])if(RD.zone((i+a)*CS,(j+b)*CS)===2)n++;if(n<3)return false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const r=roads.get(key(i+a,j+b));if(r&&r.tn&&!RD.open(i+a,j+b))return false;}return true;}
 function check(k,i0,j0,rot,skip){const hs=[];let bad='';
   for(const[i,j]of cellsOf(k,i0,j0,rot)){const x=cx(i),z=cz(j);
     if(Math.abs(x)>HX-4||Math.abs(z)>HZ-4){bad='지도 끝이에요';break;}
     if(isWater(x,z)){bad='물 위에는 못 지어요';break;}
-    {const rr=roads.get(key(i,j));if(rr&&!rr.tn){bad='길 위예요';break;}}   // 터널 위에는 지을 수 있음
+    {const rr=roads.get(key(i,j));if(rr&&(!rr.tn||RD.open(i,j))){bad='길 위예요';break;}}   // 터널 위에는 지을 수 있음
     const o=occ.get(key(i,j));if(o&&o!==skip){bad='다른 건물이 있어요';break;}
-    if(nearDocheong(x,z)){bad='도청 마당이에요';break;}
+    if(!LOADING&&!roads.has(key(i,j))&&overDrawnRoad(i,j)){bad='굽은 길에 걸려요 · 한 칸 띄워 주세요';break;}
+    if(nearDocheong(x,z)){bad=HN+' 마당이에요';break;}
     for(const[a,e]of[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]])hs.push(groundAt(x+a*CS,z+e*CS));}
   const[w,d]=dims(k,rot),lo=hs.length?Math.min(...hs):0,hi=hs.length?Math.max(...hs):0;
-  if(!bad&&(hi-lo)/(Math.max(w,d)*CS)>.32)bad='너무 비탈이에요';
+  if(!bad&&(hi-lo)/(Math.max(w,d)*CS)>SLOPE_MAX)bad='너무 비탈이에요';
   return{bad,lo,hi,x:(i0+w/2)*CS,z:(j0+d/2)*CS};}
 function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m=getModel(k);m.rotation.y=-rot*Math.PI/2;g.add(m);varyModel(m,k,i0,j0);if(!m.userData.native222)mergeModel(m);
   if(r.hi-r.lo>.05){const[w,d]=dims(k,rot);const base=new THREE.Mesh(new THREE.BoxGeometry(w*CS,r.hi-r.lo+.4,d*CS),M(k==='millenniumForest'?'#779f60':'#b9ae96'));base.position.y=(r.hi-r.lo)/2-.2;base.receiveShadow=true;g.add(base);m.position.y=r.hi-r.lo;}
@@ -50,6 +54,9 @@ function addressOf(o){const cand=frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCell
 // ════════════════════════════════════════════════════════════════
 let POP=0,JOB=0,HAP=null;
 const FRONT_INFO={},plateTexC={};
+// 2.7.7 : 모형에 달린 이름판 자리 [x,y,z,가로,세로] · 없으면 null (전광판·뒤쪽 글씨판은 뺌)
+const SIGN_AT={};function signAt(k){if(SIGN_AT[k]!==undefined)return SIGN_AT[k];let best=null;try{const m=getModel(k);m.position.set(0,0,0);m.rotation.y=0;m.updateMatrixWorld(true);const P=new THREE.Vector3(),n=new THREE.Vector3(),a=new THREE.Vector3(),b=new THREE.Vector3();
+  m.traverse(o=>{if(!o.isMesh||o.geometry.type!=='PlaneGeometry'||!o.material.map||o.material.isMeshStandardMaterial||o.material.userData.growLED||o.userData.growLEDKind)return;n.set(0,0,1).transformDirection(o.matrixWorld);if(n.z<.9)return;const p=o.geometry.parameters;P.setFromMatrixPosition(o.matrixWorld);const w=a.set(p.width,0,0).applyMatrix4(o.matrixWorld).distanceTo(P),h=b.set(0,p.height,0).applyMatrix4(o.matrixWorld).distanceTo(P);if(!best||w*h>best[3]*best[4])best=[P.x,P.y,P.z,w,h];});}catch(e){}return SIGN_AT[k]=best;}
 function frontInfo(k){if(FRONT_INFO[k])return FRONT_INFO[k];const m=getModel(k);m.updateMatrixWorld(true);let best=null;const bb=new THREE.Box3();
   m.traverse(o=>{if(!o.isMesh)return;bb.setFromObject(o);if(bb.max.y>1.6&&bb.min.y<1.0&&bb.max.x-bb.min.x>1.2&&(!best||bb.max.z>best.z))best={z:bb.max.z,x:bb.max.x};});
   return FRONT_INFO[k]=best?{z:best.z+.04,x:Math.max(.35,best.x-.5),wall:1}:{z:B[k].d*CS/2-.35,x:B[k].w*CS/2-.6,wall:0};}
@@ -60,6 +67,8 @@ function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[
     g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,128,88);g.font='bold 62px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(no),128,146);}
   else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,128,38);g.font='bold 58px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(no),128,86);}
   return plateTexC[k]=new THREE.CanvasTexture(cv);}
+// 번호판 자리는 모형·바라보는 쪽·크기가 같으면 늘 같으므로 한 번 찾은 것을 다시 씀 (집집마다 모형을 훑던 것 → 큰 마을 여는 시간 줄임)
+const PLATE_AT=new Map();function plateSig(o,nx,nz,pent){const s=o.m.scale;let k=o.k+'|'+((FRONT.findIndex(([a,b])=>a===nx&&b===nz)-o.rot+4)&3)+'|'+s.x+','+s.y+','+s.z+'|'+(pent?1:0);o.m.traverse(m=>{if(m===o.m)return;const p=m.position,q=m.quaternion,c=m.scale;k+=m.isMesh?'/'+m.geometry.id:'/g';k+=','+p.x.toFixed(4)+','+p.y.toFixed(4)+','+p.z.toFixed(4)+','+q.x.toFixed(4)+','+q.y.toFixed(4)+','+q.z.toFixed(4)+','+q.w.toFixed(4)+','+c.x.toFixed(4)+','+c.y.toFixed(4)+','+c.z.toFixed(4);});if(o.m.isMesh)k+='//'+o.m.geometry.id;return k;}
 function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
   if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
   const g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(1.02,pent?.81:.51),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
@@ -69,13 +78,15 @@ function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.de
   if(!best){const [nx,nz]=FRONT[o.rot];best={nx,nz};}
   const {nx,nz}=best,angle=Math.atan2(nx,nz),edge=nx?ww*CS/2:dd*CS/2,span=(nx?dd:ww)*CS/2,side=Math.max(.1,Math.min(span-.5,span*.43));
   o.g.updateMatrixWorld(true);const sy=Math.abs(o.m.scale.y)||1,sx=Math.abs(o.m.scale.x)||1,sz=Math.abs(o.m.scale.z)||1,hs=nx?sz:sx,ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(-nx,0,-nz),0,edge*1.7);
-  let pt=null,ratio=1;const base=o.g.position.y+o.m.position.y;
+  let pt=null,ratio=1;const base=o.g.position.y+o.m.position.y,FR=FRONT[o.rot],SA=FR[0]===nx&&FR[1]===nz?signAt(o.k):null,sig=plateSig(o,nx,nz,pent),was=PLATE_AT.get(sig);
+  if(was){if(was.q){pt=new THREE.Vector3(cx0+nx*was.dep+nz*was.dx,base+was.dy,cz0+nz*was.dep-nx*was.dx);ratio=was.q;}}else{
   for(const q of [1,.73,.55]){if(pt)break;const w=.51*q*hs,h=(pent?.405:.255)*q*sy;
-   for(const [dx,dy] of [[side,1.55],[side,1.22],[-side,1.55]]){let hits=[];
+   for(const [dx,dy] of [[side,1.55],[side,1.22],[-side,1.55],[side,.86],[-side,.86],[side,.62]]){if(SA&&Math.abs(dx)-w<SA[3]/2+.04&&Math.abs(dy-SA[1])<SA[4]/2+h+.04||dy-h<.12)continue;let hits=[];   // 이름판을 가리지 않는 자리만 (2.7.7)
     for(const [u,v] of [[0,0],[-w,-h],[-w,h],[w,-h],[w,h]]){ray.ray.origin.set(cx0+nx*(edge+.45)+nz*(dx+u),base+dy+v,cz0+nz*(edge+.45)-nx*(dx+u));const hit=ray.intersectObject(o.m,true).find(h=>h.object.isMesh);if(hit)hits.push(hit.distance);else break;}
-    if(hits.length===5&&Math.max(...hits)-Math.min(...hits)<.38){const dep=edge+.45-Math.min(...hits)+.095;pt=new THREE.Vector3(cx0+nx*dep+nz*dx,base+dy,cz0+nz*dep-nx*dx);ratio=q;break;}
+    if(hits.length===5&&Math.max(...hits)-Math.min(...hits)<.38){const dep=edge+.45-Math.min(...hits)+.095;pt=new THREE.Vector3(cx0+nx*dep+nz*dx,base+dy,cz0+nz*dep-nx*dx);ratio=q;PLATE_AT.set(sig,{q,dx,dy,dep});break;}
    }
   }
+  if(!pt)PLATE_AT.set(sig,{q:0});}
   if(!pt){ratio=.7;const dep=edge-.10;pt=new THREE.Vector3(cx0+nx*dep+nz*side,base+1.35,cz0+nz*dep-nx*side);const pl=o.m.worldToLocal(pt.clone());cyl(g,.035,.045,1.25/sy,'#8a96a6',pl.x,pl.y-.625/sy,pl.z,6);}
   pm.scale.setScalar(ratio);
   pm.position.copy(o.m.worldToLocal(pt));pm.rotation.y=angle+o.rot*Math.PI/2;

@@ -11,8 +11,8 @@ function tree(g,x,z,r=1){cyl0(g,'#9a7957',x,.66,z,.12,.95);ball(g,'#709e69',x,1.
 function flowers(g,x,z){b(g,'#a18a69',x,.16,z,1.1,.23,.72);for(let i=0;i<7;i++){const a=i*2.4;ball(g,['#e999ad','#f2c870','#fff3d7'][i%3],x+Math.cos(a)*.35,.38,z+Math.sin(a)*.25,.15,.14,.15);}}
 function lamp(g,x,z){cyl0(g,'#637b78',x,.96,z,.055,1.8);ball(g,glow,x,1.93,z,.16,.22,.16);}
 function base(g,w,d){b(g,'#91b67b',0,.075,0,w-.15,.15,d-.15);b(g,'#e5d6b8',0,.17,d/2-.95,w-.3,.06,1.65);for(const x of [-w/2+.8,w/2-.8]){for(let z=-d/2+1;z<d/2-2;z+=2.7)tree(g,x,z,.9);lamp(g,x,d/2-1);}}
-function sign(g,txt,x,y,z,w){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#385b66';c.fillRect(0,0,512,128);c.strokeStyle='#ffe9b0';c.lineWidth=6;c.strokeRect(7,7,498,114);c.textAlign='center';c.textBaseline='middle';c.font='bold 64px "Malgun Gothic", "맑은 고딕", sans-serif';c.fillStyle='#fff5df';c.fillText(txt,256,67,480);const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;const q=m(g,new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:tex,toneMapped:false}),x,y,z);return q;}
-function entry(g,txt,w,d){for(const x of [-w*.19,w*.19])b(g,'#ebbf7c',x,1.2,d/2-.7,.22,2.25,.28);b(g,'#e7b971',0,2.3,d/2-.7,w*.42,.8,.28);sign(g,txt,0,2.3,d/2-.53,w*.39);}
+function sign(g,txt,x,y,z,w,q=1){const cv=document.createElement('canvas');cv.width=512;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#385b66';c.fillRect(0,0,512,128);c.strokeStyle='#ffe9b0';c.lineWidth=6;c.strokeRect(7,7,498,114);c.textAlign='center';c.textBaseline='middle';c.font='bold 64px "Malgun Gothic", "맑은 고딕", sans-serif';c.fillStyle='#fff5df';c.save();c.translate(256,67);c.scale(q,1);c.fillText(txt,0,0,480/q);c.restore();const tex=new T.CanvasTexture(cv);tex.encoding=T.sRGBEncoding;return m(g,new T.PlaneGeometry(w,w/4),new T.MeshBasicMaterial({map:tex,toneMapped:false}),x,y,z);}
+function entry(g,txt,w,d){for(const x of [-w*.19,w*.19])b(g,'#ebbf7c',x,1.2,d/2-.7,.22,2.25,.28);b(g,'#e7b971',0,2.3,d/2-.7,w*.42,w*.0975+.16,.24);sign(g,txt,0,2.3,d/2-.555,w*.39,1.27);}
 const defs={
  ferrisPark:{cat:'fun',n:'대관람차',ic:'🎡',w:7,d:7,job:12,svc:22,lv:1,noPlate:1,info:'하늘 전망대 · 움직이는 관람차'},
  carouselPark:{cat:'fun',n:'회전목마',ic:'🎠',w:5,d:5,job:6,svc:14,lv:1,noPlate:1,info:'파스텔 지붕과 움직이는 목마'},
@@ -44,7 +44,7 @@ function model(k){
   b(g,'#ddc6a1',0,.18,0,w-2.8,.07,1.5);for(let i=-4;i<=4;i+=2){flowers(g,i,-1.8);flowers(g,i,1.8);}
   cyl0(g,'#dfd0af',0,.23,-2.3,1.05,.28);cyl0(g,'#75bfd7',0,.4,-2.3,.85,.12);ball(g,'#c7eced',0,.75,-2.3,.14,.43,.14);
   for(const x of [-3,3]){b(g,'#b98e66',x,.5,.98,1.6,.14,.45);for(const q of [-.5,.5])b(g,'#6a8579',x+q,.29,.98,.13,.42,.32);lamp(g,x,-.95);}
-  sign(g,'호수 정원',0,1.05,d/2-.17,2.8);
+  for(const x of [-1.2,1.2])b(g,'#8b7355',x,.45,d/2-.26,.1,.8,.1);b(g,'#385b66',0,1.15,d/2-.26,2.9,.8,.12);sign(g,'호수 정원',0,1.15,d/2-.18,2.8);
  }
  if(k==="ferrisPark"||k==="carouselPark"||k==="coasterPark"){const q=new T.Group();for(const child of g.children.slice())q.add(child);q.scale.y=1.27;g.add(q);}mergeModel(g);g.userData.native222=k;cache.set(k,g);return g.clone(true);
 }

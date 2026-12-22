@@ -240,7 +240,7 @@ body.playing #bar,body.playing #strip,body.playing #tut,body.playing #info,body.
 /* 현재 인게임 UI */
 
 :root{--grow-cream:#fffbed;--grow-line:#d7c697;--grow-ink:#354e3c;--grow-shadow:0 3px 12px #263c3024;--grow-top:62px}
-body{--ia:#eab45b;--ib:#6daf75;--ik:#3f534d;--iw:#fff9e9}
+body{--ia:#eab45b;--ib:#6daf75;--ik:#3f534d;--iw:#fff9e9;word-break:keep-all;overflow-wrap:break-word}/* 2.9.1 : 낱말 가운데에서 줄이 바뀌지 않게 */
 #top{height:var(--grow-top)!important;box-sizing:border-box!important;background:linear-gradient(180deg,#fff9e8f5,#f4ead3f5)!important;border-bottom:1px solid #d3c49d!important;gap:8px!important;padding:6px 10px!important;box-shadow:0 1px 8px #223b2520;overflow:visible}
 #top h1{display:block!important;flex:0 0 auto;min-width:92px;font:bold 27px 'Jua',sans-serif;color:#365b43!important;line-height:1;letter-spacing:1px;margin:0 3px 0 0!important;text-shadow:0 1px white}
 #top h1 small{display:block;font:10px 'Gowun Dodum',sans-serif;color:#62765a;letter-spacing:0;text-align:left;margin-top:3px}
@@ -322,6 +322,16 @@ body.playing #growNav,body.playing #growBottom,body.playing #bar,body.playing #s
 #bootScreen{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#202429;color:#f6efd9;font-family:'Gowun Dodum','Malgun Gothic',sans-serif;text-align:center;touch-action:auto}
 .bootBrand{font:bold 68px 'Jua',sans-serif;letter-spacing:2px}.bootBrand span{color:#d8bd83;font-size:34px;vertical-align:top}
 #bootStatus{font-size:16px;margin:0 24px;max-width:660px}
+/* 2.9.0 : 시군 사이 이동 */
+.bootWay{display:flex;flex-direction:column;align-items:center;gap:18px}
+#wayCover{position:fixed;inset:0;z-index:10060;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding-bottom:86px;box-sizing:border-box;background:#202429;color:#f6efd9;text-align:center;opacity:0;transition:opacity .45s}
+#wayCover.on{opacity:1}
+#wayBar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:10030;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;max-width:min(560px,calc(100vw - 28px));padding:10px 14px;background:#faf4e5;color:#30423d;border:1px solid #c9bda1;border-radius:12px;box-shadow:0 6px 20px #0003}
+#wayBar[hidden]{display:none}
+#wayBar strong{flex-basis:100%;text-align:center;font:22px Jua,JuaFull,sans-serif;font-weight:400}
+#wayBar small{flex-basis:100%;text-align:center;font:14px "Gowun Dodum","Malgun Gothic",sans-serif;color:#53635b}
+#wayBar button{padding:8px 14px;background:#fffaf0;color:#30423d;border:1px solid #d1c4a8;border-radius:7px;cursor:pointer;font:16px Jua,JuaFull,sans-serif}
+#wayBar button:first-of-type{background:#2d6a96;border-color:#2d6a96;color:#fff}
 #bootProgress{width:170px;height:4px;overflow:hidden;border-radius:4px;background:#ffffff24}
 #bootProgress::after{content:'';display:block;width:45%;height:100%;background:#d8bd83;animation:bootMove 1.3s ease-in-out infinite}
 #bootProgress[hidden]{display:none}#bootScreen a{color:#d8bd83;font-size:13px;text-decoration:none;padding:10px}
@@ -354,7 +364,7 @@ body.grow-night #top .stat,body.grow-night #top .stat b,body.grow-night #clock,b
 #grow270search input{padding:10px;border:1px solid #cabb9d;border-radius:7px;min-width:0;font:inherit;user-select:text}
 #grow270sound label{display:flex;align-items:center;justify-content:space-between}
 #grow270travel[hidden],#grow270search[hidden]{display:none!important}
-body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(#grow272bubble):not(.gs-panel):not(.gs-bubble):not(script):not(style){visibility:hidden!important}
+body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(#wayBar):not(#wayCover):not(#grow272bubble):not(.gs-panel):not(.gs-bubble):not(script):not(style){visibility:hidden!important}
 body.grow270-travel #grow270travel{visibility:visible!important}
 #growExtras{max-height:80vh;overflow-y:auto}
 
@@ -406,3 +416,8 @@ body.grow-night .gs-log{background:#202a34}body.grow-night .gs-line{background:#
 body.grow270-travel #grow273panel,body.grow270-travel .gs-bubble{visibility:visible!important}
 body.grow271-hide #grow273panel,body.grow271-hide .gs-bubble{display:none!important}
 @media(max-width:1550px){#top .gs-heart span{font-size:0}#top .gs-heart b{font-size:13px}#top .gs-heart svg{width:21px;height:21px}#top .gs-heart{padding:3px 5px!important}}
+
+/* 2.8.0 : 위쪽 줄 — 「맵」 단추를 더하면서 좁은 화면에서도 「더보기」까지 다 보이게 (도시 둘러보기는 「힐링 여행」 안에도 있음) */
+#top #bMap{white-space:nowrap}
+@media (min-width:761px) and (max-width:1535px){#top{gap:4px!important}#top #bTour{display:none!important}}
+@media (min-width:761px) and (max-width:1330px){#top #growMore{font-size:0!important;gap:0!important}#top #growMore::before{content:'⚙';font-size:17px;line-height:1.2}}

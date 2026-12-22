@@ -44,9 +44,9 @@ const growSoft275=(()=>{
  // ── 3. 정지층 전용 모형 : 땅은 16×16 조각 · 붙박이 「찍어 그리기」는 구역별 덩어리 (CPU 로 그릴 땐 하나하나 찍는 게 비쌈) ──
  const root=new T.Group();root.name='soft275';root.visible=false;scene.add(root);
  // 땅은 16×16 칸씩 묶음 · A 보통 땅 · B 기차 굴 입구가 있는 묶음 (구멍을 내는 원래 재질로)
- const LR=(()=>{const ix=geo.index.array,st=16,I=new Uint32Array(ix.length),cells=[];let w=0;for(let pj=0;pj<SEG;pj+=st)for(let pi=0;pi<SEG;pi+=st){const a=w/3;for(let j=pj;j<Math.min(SEG,pj+st);j++)for(let i=pi;i<Math.min(SEG,pi+st);i++)for(let q=0;q<6;q++)I[w++]=ix[(j*SEG+i)*6+q];cells.push([a,w/3]);}
+ const LR=(()=>{const ix=geo.index.array,st=16,I=new Uint32Array(ix.length),cells=[];const fill=()=>{let w=0;cells.length=0;for(let pj=0;pj<SEG;pj+=st)for(let pi=0;pi<SEG;pi+=st){const a=w/3;for(let j=pj;j<Math.min(SEG,pj+st);j++)for(let i=pi;i<Math.min(SEG,pi+st);i++)for(let q=0;q<6;q++)I[w++]=ix[(j*SEG+i)*6+q];cells.push([a,w/3]);}};
   const mk=()=>{const m=new T.Mesh(geo,land.material);m.matrixWorld=land.matrixWorld;m.userData.far=1e5;return m;},A=mk(),B=mk();let ver=-1,key=null;
-  return{A,B,tick(){const P=geo.attributes.position,u=renderer.properties.get(land.material).uniforms,k=u?(u.railCuts?u.railCuts.value:0):-1;if(ver===P.version&&key===k)return;ver=P.version;key=k;const cuts=k||[],a=[],b=[];
+  return{A,B,tick(){const P=geo.attributes.position,u=renderer.properties.get(land.material).uniforms,k=u?(u.railCuts?u.railCuts.value:0):-1;if(ver===P.version&&key===k)return;ver=P.version;key=k;fill();const cuts=k||[],a=[],b=[];
    for(const[s,t]of cells){const c=growLight275.boxOf(P.array,I,s,t,[[s,t]]);c.hy+=.2;c.r+=.2;(!u||k&&cuts.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<c.r+18)?b:a).push(c);}
    A.userData.L275={P:P.array,I:[I],E:[],cells:a};B.userData.L275={P:P.array,I:[I],E:[],cells:b};}};})();
  const BAKED=new Map();   // 찍어 그리기 원본 → 덩어리들

@@ -50,7 +50,7 @@ Object.assign(MAKE,{
     for(const[x,z,sx,sz]of[[0,-2.9,5.8,.05],[-2.9,0,.05,5.8],[2.9,0,.05,5.8]])box(g,sx,.06,sz,'#8b5a2b',x,.7,z);return g;},
   farmshop(){const g=new THREE.Group();box(g,3.6,2.2,2.6,'#f4efe2',0,1.1,-.4);box(g,3.9,.3,3,'#6b8e3a',0,2.35,-.4);
     for(let q=0;q<6;q++)box(g,.6,.08,.9,q%2?'#ffffff':'#6b8e3a',-1.5+q*.6,1.9,1.15).rotation.x=.35;
-    txtPlane(g,'로컬푸드 직매장',2.8,.5,'#6b8e3a','#ffffff',0,2.65,.92);box(g,1.2,1.6,.06,'#9ec7e8',0,.8,.92);
+    for(const x of[-1.2,1.2])box(g,.08,.5,.08,'#4f6b2a',x,2.62,.86);signBoard(g,'로컬푸드 직매장',2.8,.5,'#6b8e3a','#ffffff',0,2.82,.96);box(g,1.2,1.6,.06,'#9ec7e8',0,.8,.92);
     for(const[x,c]of[[-1.3,'#d9302c'],[-.75,'#f2c400'],[.75,'#e53935'],[1.3,'#2f7d32']]){box(g,.45,.3,.45,'#b07a44',x,.15,1.4);sph(g,.16,c,x,.38,1.4,1,.7,1);}return g;}});
 
 // ── 상태 ──
@@ -90,7 +90,7 @@ function demoFarm(){FARM.demoDone=1;if(window.DEMO_DATA?.planningPreview?.layout
   for(const R of ids){const placed=[];for(const[k,c,st]of want){let o=null;for(let n=2;n<R.path.length-2&&!o;n++){const[pi,pj]=R.path[n];for(const[di,dj,rot]of[[0,-B[k].d,0],[0,R.w,2],[-B[k].w,0,1],[R.w,0,3]]){if(o)break;const i=pi+di,j=pj+dj;if(Math.hypot(i,j)<40)continue;if(!check(k,i,j,rot).bad)o=addBuilt(k,i,j,rot,false);}}
       if(o){placed.push(o);if(c){const C=CROPS[c],f=fmOf(o);f.c=c;if(C.tree){f.age=TREE_GROW;f.ripe=st>=9;}else{f.age=st>=9?C.d:Math.min(C.d-1,st);f.ripe=st>=9;}f.w=st===1?2:0;farmDraw(o);}if(RANCHK[k]&&st){o.an={n:st.n,fed:st.fed||0,ready:st.ready||0};ranchDraw(o);}}}
     if(placed.length>=10)break;for(const o of placed)removeBuilt(o),scene.remove(o.g);}}
-function farmTick(dt,now){if(DEMO&&!FARM.demoDone&&built.length)demoFarm();const D=fDay();if(FARM.day<0)FARM.day=D;if(D!==FARM.day){const n=Math.min(30,D-FARM.day);for(let q=n-1;q>=0;q--)farmNewDay(D-q);FARM.day=D;}
+function farmTick(dt,now){if(DEMO_DC&&!FARM.demoDone&&built.length)demoFarm();const D=fDay();if(FARM.day<0)FARM.day=D;if(D!==FARM.day){const n=Math.min(30,D-FARM.day);for(let q=n-1;q>=0;q--)farmNewDay(D-q);FARM.day=D;}
   // 오후 5시 : 아직 목마른 밭은 일하는 농부가 물을 줌 (1칸)
   const h=(gameMin/60)%24;if(h>=17&&FARM.wDay!==D){FARM.wDay=D;for(const o of built)if(needsWater(o)&&!o.fm.w&&o.staff&&o.staff.length){o.fm.w=1;farmDraw(o);}}
   for(const[uid,G]of FG){const s=G.userData.bub;if(s)s.position.y=G.userData.by+Math.sin(now/300)*.12;}}
@@ -213,21 +213,21 @@ Object.assign(B,{
   apiary:{cat:'farm',noPlate:1,n:'양봉장',ic:'🐝',w:2,d:2,job:2,lv:0,info:'꿀벌통을 놓아요 · 꽃 피는 철(4~10월)에 꿀이 모여요'}});
 Object.assign(ROLES,{coop:[['농장주'],['농부',1]],dairy:[['목장주'],['목장 직원',1]],apiary:[['양봉가'],['농부',1]]});
 Object.assign(MAKE,{
-  coop(){const g=new THREE.Group();box(g,3.9,.1,3.9,'#c9b27a',0,.05,0);box(g,1.6,1.1,1.3,'#f4efe2',-.9,.55,-1.1);const r=box(g,1.9,.12,1.0,'#c94b3a',-.9,1.25,-1.35);r.rotation.x=.5;const r2=box(g,1.9,.12,1.0,'#c94b3a',-.9,1.25,-.85);r2.rotation.x=-.5;
+  coop(){const g=new THREE.Group();box(g,3.9,.1,3.9,'#c9b27a',0,.05,0);box(g,1.6,1.05,1.3,'#f4efe2',-.9,.52,-1.1);const r=box(g,1.9,.1,.98,'#c94b3a',-.9,1.27,-1.5);r.rotation.x=-.5;const r2=box(g,1.9,.1,.98,'#c94b3a',-.9,1.27,-.7);r2.rotation.x=.5;box(g,1.94,.1,.16,'#a83b2c',-.9,1.52,-1.1);for(const x of[-1.67,-.13])gable(g,1.3,.4,.06,'#f4efe2',x,1.03,-1.1,Math.PI/2);
     box(g,.4,.5,.06,'#6b4a2b',-.9,.25,-.44);for(let q=0;q<4;q++)box(g,.06,.06,.9,'#8b5a2b',-.4+q*.15,.4-q*.08,-.2);box(g,.7,.12,.4,'#b0b6bc',1.1,.1,-1.3);
     for(const[x,z]of[[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9],[0,1.9],[1.9,0],[-1.9,0]])box(g,.08,.7,.08,'#e8e8e8',x,.35,z);for(const[x,z,sx,sz]of[[0,1.9,3.8,.03],[1.9,0,.03,3.8],[-1.9,0,.03,3.8],[0,-1.9,3.8,.03]])box(g,sx,.5,sz,'#dcdcdc',x,.4,z);return g;},
   dairy(){const g=new THREE.Group();box(g,5.9,.1,5.9,'#8fbf6a',0,.05,0);box(g,2.8,1.8,1.8,'#a8402f',-1.2,.9,-1.9);box(g,3.0,.15,2.0,'#f4efe2',-1.2,1.85,-1.9);box(g,.9,1.2,.06,'#f4efe2',-1.2,.6,-.98);
     cyl(g,.45,.45,2.4,'#d8dde2',1.6,1.2,-2.2,10);sph(g,.45,'#d8dde2',1.6,2.4,-2.2);box(g,1.6,.3,.5,'#8b5a2b',1.4,.2,.8);box(g,1.4,.1,.36,'#d9c26a',1.4,.38,.8);
     for(const[x,z]of[[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9],[0,2.9],[2.9,0],[-2.9,0],[0,-2.9]])box(g,.12,.9,.12,'#8b5a2b',x,.45,z);for(const y of[.4,.75])for(const[x,z,sx,sz]of[[0,2.9,5.8,.05],[2.9,0,.05,5.8],[-2.9,0,.05,5.8]])box(g,sx,.06,sz,'#8b5a2b',x,y,z);return g;},
-  apiary(){const g=new THREE.Group();box(g,3.9,.1,3.9,'#86b86e',0,.05,0);for(const[x,z,c]of[[-1.3,-1.2,'#f4d06f'],[1.3,-1.2,'#ef8fb1'],[-1.3,.9,'#b39ddb'],[1.3,.9,'#ffffff']])for(let q=0;q<5;q++)sph(g,.12,c,x+Math.cos(q*1.3)*.35,.2,z+Math.sin(q*1.3)*.35);
+  apiary(){const g=new THREE.Group();box(g,3.9,.1,3.9,'#86b86e',0,.05,0);for(const[x,z,c]of[[-1.3,-1.2,'#f4d06f'],[1.3,-1.2,'#ef8fb1'],[-1.3,.9,'#b39ddb'],[1.3,.9,'#ffffff']])for(let q=0;q<5;q++){const a=x+Math.cos(q*1.3)*.35,b=z+Math.sin(q*1.3)*.35;sph(g,.1,c,a,.36,b);cyl(g,.02,.02,.26,'#5f8f45',a,.2,b,4);sph(g,.09,'#7fae62',a,.13,b,1.2,.5,1.2);}
     for(const[x,z]of[[-1.9,-1.9],[1.9,-1.9],[-1.9,1.9],[1.9,1.9]])box(g,.08,.6,.08,'#8b5a2b',x,.3,z);for(const[x,z,sx,sz]of[[0,1.9,3.8,.04],[1.9,0,.04,3.8],[-1.9,0,.04,3.8],[0,-1.9,3.8,.04]])box(g,sx,.05,sz,'#8b5a2b',x,.5,z);return g;}});
 // Additional rounded stock and the same feed, gather, save, and inventory mechanics.
 Object.assign(PRODS,{wool:{n:'양털',ic:'🧶',sell:9},compost:{n:'퇴비',ic:'🌱',sell:3},goatmilk:{n:'염소 우유',ic:'🥛',sell:7},duckegg:{n:'오리알',ic:'🥚',sell:4}});
 for(const [k,n,a,ic,p,col] of [['pigpen','돼지 농장','돼지','🐷','compost','#e99ca1'],['sheepfold','양 목장','양','🐑','wool','#e0ddd0'],['goatpen','염소 목장','염소','🐐','goatmilk','#b99b7d'],['duckpen','오리 농장','오리','🦆','duckegg','#f0c756']]){
  B[k]={cat:'farm',noPlate:1,n,ic,w:4,d:4,job:3,lv:0,info:'먹이를 주고 돌보는 가족 농장'};
  ANIM[k]={a,ic,p,max:5,price:35,per:1};RANCHK[k]=1;ROLES[k]=[['농장주'],['농부',2]];
- MAKE[k]=()=>{const g=new THREE.Group();box(g,7.9,.13,7.9,'#9bb77a',0,.06,0);box(g,3.4,1.8,2.1,'#f3ddbc',-1.6,.96,-2.7);roof(g,3.8,2.5,.72,-1.6,1.85,-2.7,col);
- box(g,.9,1.05,.09,'#775a48',-1.6,.6,-1.62);box(g,2.3,.23,.55,'#a8794f',1.7,.22,-1.0);
+ MAKE[k]=()=>{const g=new THREE.Group();box(g,7.9,.13,7.9,'#9bb77a',0,.06,0);box(g,3.4,1.8,2.1,'#f3ddbc',-1.6,.96,-2.4);roof(g,3.8,2.5,.72,-1.6,1.85,-2.4,col);
+ box(g,.9,1.05,.09,'#775a48',-1.6,.6,-1.32);box(g,2.3,.23,.55,'#a8794f',1.7,.22,-1.0);
  for(let i=-3.7;i<=3.7;i+=1.84)for(const z of [-3.7,3.7])box(g,.12,.9,.12,'#9b8058',i,.51,z);
  for(let i=-3.7;i<=3.7;i+=1.84)for(const x of [-3.7,3.7])box(g,.12,.9,.12,'#9b8058',x,.51,i);
  for(const y of [.4,.8]){for(const x of [-3.7,3.7])box(g,.09,.10,7.4,'#c1a47a',x,y,0);for(const z of [-3.7,3.7])box(g,7.4,.10,.08,'#c1a47a',0,y,z);}

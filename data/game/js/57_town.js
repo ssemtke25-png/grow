@@ -8,7 +8,8 @@
 B.gate={n:'마을 밖',ic:'🛣'};
 const GATE_LIM=()=>HX-12;
 function gateSide(x,z){const l=GATE_LIM();return x<-l?'W':x>l?'E':z<-(HZ-12)?'N':z>HZ-12?'S':null;}
-const GATE_NAME={W:'예천 방향',E:'안동 방향',N:'마을 밖',S:'마을 밖'};
+// 2.8.0 : 쪽마다 그쪽에 있는 시군 이름 (도 밖이면 그쪽 이름)
+const GATE_NAME={};for(const s of['N','E','S','W']){const L=((GP.nb||{})[s]||[]).slice(0,2).map(k=>GROW.place(k).s),o=(GP.out||{})[s];GATE_NAME[s]=DC&&s==='W'?'예천 방향':DC&&s==='E'?'안동 방향':L.length&&!(o&&!(GP.adj||[]).includes(((GP.nb||{})[s]||[])[0]))?L.join('·')+' 방향':(o||L.join('·')||'마을 밖')+' 방향';}
 // 바깥과 이어진 끝 칸 (쪽마다 하나)
 function gateEnds(){const best={};for(const[k,r]of roads){if(r.tn||r.br)continue;const[i,j]=k.split(',').map(Number),x=cx(i),z=cz(j),sd=gateSide(x,z);if(!sd)continue;
     const far=sd==='W'?-x:sd==='E'?x:sd==='N'?-z:z;if(!best[sd]||far>best[sd].far)best[sd]={k,i,j,x,z,far,sd};}
@@ -21,24 +22,32 @@ function tryGateFrom(start,sd,type){const w=B[type].road;
     const st=strokeCells(start,end,w);if(checkStroke(st))continue;if([...st.cells.keys()].some(k=>roads.has(k)&&!(k===key(...start))))continue;
     const{id,added}=addStroke(type,st,{noJoin:true});if(added){RR[id].gate=1;return id;}}
   return null;}
-function fixGateGap(){let bad=0;for(const R of Object.values(RR)){if(!R.gate)continue;let touch=false;   // 0.8.1 : 다른 길과 안 닿은 바깥길은 다시 깔기
+function fixGateGap(){let bad=0;for(const R of Object.values(RR)){if(!R.gate||R.gate>=2)continue;let touch=false;   // 0.8.1 : 다른 길과 안 닿은 바깥길은 다시 깔기
     for(const[k,r]of roads){if(r.id!==R.id)continue;const[i,j]=k.split(',').map(Number);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id&&!RR[q.id].gate){touch=true;break;}}if(touch)break;}
     if(!touch){removeRoad(R.id);bad++;}}return bad;}
-function ensureGate(){const fixed=fixGateGap();if(fixed)rebuildRoads();else if(gateEnds().length)return false;let made=0;
+function ensureGate(){const fixed=fixGateGap();if(fixed)rebuildRoads();else if(gateEnds().length||PLACE==='ulleung'&&Object.keys(RR).length)return false;let made=0;
   const cand=Object.values(RR).filter(R=>R.path&&R.path.length>1&&!CV(R).some(c=>c.ring)).sort((a,b)=>({blvd:3,street:2,alley:1}[b.type]-{blvd:3,street:2,alley:1}[a.type])||b.path.length-a.path.length);
   for(const R of cand.slice(0,6)){for(const end of[0,1]){const P=R.path,n=end?P.length-1:0,c=P[n],o=P[end?n-1:1],d=[c[0]-o[0],c[1]-o[1]];
       const sd=d[0]<0?'W':d[0]>0?'E':d[1]<0?'N':'S',nw=B.street.road,off=Math.floor((R.w-nw)/2);   // 0.8.1 : 큰길 끝에 딱 붙여 · 가운데 맞춰 시작 (서·북쪽 틈 고침)
       const start=d[0]?[d[0]<0?c[0]-nw:c[0]+R.w,c[1]+off]:[c[0]+off,d[1]<0?c[1]-nw:c[1]+R.w];if(gateEnds().some(g=>g.sd===sd))continue;
       if(tryGateFrom(start,sd,'street'))made++;}if(made>=2)break;}
+  // 2.8.0 : 새 마을은 미리 찾아 둔 바탕 길 (네거리 + 동서남북)
+  if(!made&&!Object.keys(RR).length&&META.net){const rep=NET.lay(META.net);if(rep.length)console.warn('바탕 길',JSON.stringify(rep));made=Object.keys(RR).length;if(made&&META.net.rail)RAIL290.setup(META.net.rail);}
   if(!made&&!Object.keys(RR).length){   // 새 마을 : 도청 남쪽으로 서쪽 끝 ↔ 동쪽 끝 바깥길
     const[,j0]=cellOf(dX,dZ+60);const w=B.street.road;
     for(let t=0;t<30&&!made;t++){const j=j0+(t%2?-1:1)*Math.ceil(t/2)*3;const st=strokeCells([edgeI('W',w),j],[edgeI('E',w),j],w);if(checkStroke(st))continue;const{id,added}=addStroke('street',st,{noJoin:true});if(added){RR[id].gate=1;made++;}}}
   if(made){rebuildRoads();if(!LOADING)news('마을과 바깥을 잇는 길이 생겼어요. 이 길로 새 가족이 이사 와요','🛣');}return made>0;}
 // 바깥길 표지판
-function gateDeco(deco){for(const g of gateEnds()){if(g.sd==='N'||g.sd==='S')continue;const R=RR[roads.get(g.k).id];if(!R)continue;
-    const grp=new THREE.Group(),t=g.sd==='W'?'← '+GATE_NAME.W:GATE_NAME.E+' →';cyl(grp,.12,.12,5,'#8a96a6',-2,2.5,0,6);cyl(grp,.12,.12,5,'#8a96a6',2,2.5,0,6);
-    txtPlane(grp,t,5.2,1.3,'#1f6f4a','#ffffff',0,4.6,.02);txtPlane(grp,t,5.2,1.3,'#1f6f4a','#ffffff',0,4.6,-.02,Math.PI);
-    const z=(g.j+R.w)*CS+1.2,x=g.x+(g.sd==='W'?6:-6);grp.position.set(x,groundAt(x,z),z);grp.rotation.y=Math.PI/2;deco.add(grp);}}
+// 2.8.0 : 길 위로 지나는 문 (안쪽 : 어디로 가는 길인지 · 바깥쪽 : 어서 오세요) · 굽은 길이면 길 방향을 따라 섬
+const GATE_ARCH=[];
+function gateDeco(deco){GATE_ARCH.length=0;for(const g of gateEnds()){const id=roads.get(g.k).id;let b=null;for(const L of RD.lines)if(L.id===id){const n=RD.near(L,g.x,g.z);if(!b||n.d<b.d)b={L,s:n.s,d:n.d};}if(!b)continue;
+    const L=b.L,far=q=>g.sd==='W'?-q.x:g.sd==='E'?q.x:g.sd==='N'?-q.z:q.z;let best=null;for(const d of[12,-12,9,-9]){const s=b.s+d;if(s<1||s>L.len-1)continue;const q=RD.at(L,s),c=roads.get(key(...cellOf(q.x+.01,q.z+.01)));if(c&&(c.tn||c.br))continue;if(far(q)<far(RD.at(L,b.s))){best={q,s};break;}}
+    if(!best)best={q:RD.at(L,b.s),s:b.s};const q=best.q,p=RD.at(L,Math.max(0,Math.min(L.len,best.s+(b.s>best.s?1:-1))));let ox=p.x-q.x,oz=p.z-q.z,l=Math.hypot(ox,oz)||1;ox/=l;oz/=l;   // (ox,oz) : 바깥쪽
+    const grp=new THREE.Group(),w=2*L.hw+2.1,y=surfY(q.x,q.z),gl=k=>groundAt(q.x+oz*k*w/2,q.z-ox*k*w/2)-y;
+    for(const k of[-1,1]){const h=6.1-gl(-k)+.4;box(grp,.62,h,.62,'#e6dcc6',k*w/2,6.1-h/2,0);box(grp,.95,.7,.95,'#b9ae96',k*w/2,gl(-k)+.25,0);}
+    box(grp,w+.5,1.62,.34,'#1f6f4a',0,5.45,0);box(grp,w+2,.22,1.35,'#475967',0,6.42,0);box(grp,w+1.2,.26,.62,'#3b4a58',0,6.64,0);
+    txtPlane(grp,GATE_NAME[g.sd],w-.95,1.3,'#1f6f4a','#ffffff',0,5.45,.2);txtPlane(grp,'어서 오세요 · '+PN,w-.95,1.3,'#1f6f4a','#fff3cf',0,5.45,-.2,Math.PI);
+    grp.position.set(q.x,y,q.z);grp.rotation.y=Math.atan2(-ox,-oz);deco.add(grp);GATE_ARCH.push({sd:g.sd,x:q.x,y:y+5.4,z:q.z,ox,oz});}}
 // 마을 안에서 길 찾기에 쓰는 「마을 밖」 자리
 let GATES=[];
 function buildGates(){GATES=gateEnds().map(g=>({uid:'gate'+g.sd,k:'gate',sd:g.sd,door:RI.get(g.k),doorPt:[g.x,g.z],g:{position:new THREE.Vector3(g.x,groundAt(g.x,g.z),g.z)},i0:g.i,j0:g.j}))
@@ -52,10 +61,8 @@ const KNOWN_HOMES=new Set();let homesInit=false;const MOVERS=[];
 function makeMover(){const g=new THREE.Group();box(g,1.2,1.3,2.2,'#f4f1ea',0,1.0,-.5);box(g,1.15,.9,1.0,'#2f6fd0',0,.75,1.15);box(g,1.0,.35,.06,'#cfe3f2',0,.95,1.66);
   txtPlane(g,'이사',1.0,.5,'#f4f1ea','#2f6fd0',.61,1.1,-.5,Math.PI/2);txtPlane(g,'이사',1.0,.5,'#f4f1ea','#2f6fd0',-.61,1.1,-.5,-Math.PI/2);g.scale.setScalar(.8);return g;}
 function newHomes(homes){const fresh=[];for(const h of homes){const id=h.k+'@'+h.i0+','+h.j0;if(!KNOWN_HOMES.has(id)){KNOWN_HOMES.add(id);if(homesInit)fresh.push(h);}}homesInit=true;
-  for(const h of fresh.slice(0,6)){const G=gateFor(h);if(!G)continue;const p=polyFor(G,h);if(!p)continue;const m=makeMover();scene.add(m);MOVERS.push({h,p:vpoly(p),t0:gameMin,dur:Math.max(6,Math.min(180,p.len/3)),m});}}
-function moverTick(){for(let n=MOVERS.length-1;n>=0;n--){const M0=MOVERS[n],f=(gameMin-M0.t0)/M0.dur;
-    if(f>=1||!built.includes(M0.h)){scene.remove(M0.m);MOVERS.splice(n,1);if(f>=1&&built.includes(M0.h))news(`${addrText(M0.h)} ${B[M0.h.k].n}에 새 가족이 이사 왔어요!`,'🚚',{o:M0.h});continue;}
-    const q=polyAt(M0.p,Math.max(0,f)*M0.p.len,0);M0.m.position.set(q.x,surfY(q.x,q.z),q.z);if(q.dx||q.dz)M0.m.rotation.y=Math.atan2(q.dx,q.dz);}}
+  for(const h of fresh.slice(0,6)){const G=gateFor(h);if(!G)continue;const A=MV.mover(G,h);if(!A)continue;const m=makeMover();scene.add(m);MOVERS.push({h,m,A});}}
+function moverTick(){}   // 2.7.8 : 이삿짐차도 51_moves.js 에서 스스로 달림
 // 아파트·빌라는 만족도 따라 일부만 참 (꽉 차면 창문 불이 다 켜짐)
 const MULTI={villa:1,aptL:1,aptH:1,officetel:1};
 function occOf(h){if(!MULTI[h.k])return 1;return Math.max(.45,Math.min(1,.45+(((h.hap||50)-45)/40)*.55));}
@@ -76,16 +83,17 @@ function homeSigns(allHomes){const keep=new Set();
 //  3. 일하는 차 · 지나가는 차 : 주민이 아닌 차 (택배차 · 택시 · 지나가는 차)
 // ════════════════════════════════════════════════════════════════
 let SVC=[],svcDay=-1;const OUTSTAT={day:-1,out:{},moved:0};
-function planSvc(d){svcDay=d;SVC=[];const R=rng(hashStr('svc'+d)),lvK=[.5,.8,1.1,1.5][TOWN_LV]||1;
-  const shops=built.filter(o=>o.door!=null&&['shop','work'].includes(B[o.k].cat)),homes=built.filter(o=>o.door!=null&&o.people&&o.people.length);
-  const add=(a,b,t,kind,col)=>{const L=roadDist(a,b);if(L>=1e9||L<12)return;const dur=Math.max(4,Math.min(200,L/3.2));if(t+dur>1439)return;SVC.push({t,dur,kind,col,from:a,to:b,get p(){return this._p||(this._p=polyFor(this.from,this.to));}});};   // 길은 다닐 때 계산
-  if(shops.length&&homes.length){const nT=Math.min(60,Math.round(shops.length*.6*lvK)),nX=Math.min(40,Math.round(homes.length*.08*lvK));
-    for(let n=0;n<nT;n++){const s=shops[Math.floor(R()*shops.length)],h=homes[Math.floor(R()*homes.length)],t=8*60+R()*11*60;add(s,h,t,'택배차','#f4f1ea');}
-    for(let n=0;n<nX;n++){const a=homes[Math.floor(R()*homes.length)],b=R()<.5?shops[Math.floor(R()*shops.length)]:homes[Math.floor(R()*homes.length)],t=6*60+R()*16*60;add(a,b,t,'택시','#f28c28');}}
-  if(GATES.length>=2){const nP=Math.round((24+TOWN_LV*16));for(let n=0;n<nP;n++){const a=GATES[Math.floor(R()*GATES.length)];let b=GATES[Math.floor(R()*GATES.length)];if(a===b)b=GATES[(GATES.indexOf(a)+1)%GATES.length];
-      add(a,b,5*60+R()*18*60,'지나가는 차',CARC[Math.floor(R()*CARC.length)]);}}
-  if(GATES.length&&shops.length){const nG=Math.round(6+TOWN_LV*4);for(let n=0;n<nG;n++){const G=GATES[Math.floor(R()*GATES.length)],s=shops[Math.floor(R()*shops.length)];add(G,s,7*60+R()*10*60,'화물차','#9aa0a8');}}}
-const SVCTXT={'택배차':['📦','새싹택배 차예요. 오늘도 상자가 한가득!'],'택시':['🚕','동네를 도는 택시예요'],'지나가는 차':['🚗','우리 마을을 지나 다른 도시로 가는 차예요'],'화물차':['🚛','마을 밖에서 가게에 물건을 싣고 와요']};
+// 2.7.8 : 한 번 가고 끝이 아니라 여러 곳을 이어 돎 (stops 차례대로 · stay 머무는 분 · more 다음 손님)
+function planSvc(d){svcDay=d;SVC=[];const R=rng(hashStr('svc'+d)),lvK=[.5,.8,1.1,1.5][TOWN_LV]||1,all=built.filter(o=>o.door!=null&&!B[o.k].deco);
+  const shops=all.filter(o=>['shop','work'].includes(B[o.k].cat)),homes=all.filter(o=>o.people&&o.people.length),fun=all.filter(o=>B[o.k].cat==='fun'||B[o.k].land),pick=L=>L[Math.floor(R()*L.length)];
+  const tour=(s,L,n)=>{const T=[],P=Array.from({length:Math.min(L.length*2,n*4)},()=>pick(L));let c=s;while(T.length<n&&P.length){let b=0;for(let q=1;q<P.length;q++)if(d2(c,P[q])<d2(c,P[b]))b=q;const o=P.splice(b,1)[0];if(o!==c&&!T.includes(o)&&reach(s,o)){T.push(o);c=o;}}return T;};   // 가까운 집부터 차례로
+  if(shops.length&&homes.length){const nT=Math.max(1,Math.min(9,Math.round(homes.length*.03*lvK))),nX=homes.length<6?0:Math.max(1,Math.min(10,Math.round(homes.length*.028*lvK)));
+    for(let n=0;n<nT;n++)for(const h of[8+R()*2.5,13+R()*3]){const s=pick(shops);SVC.push({t:h*60,kind:'택배차',col:'#f4f1ea',stay:4,stops:[s,...tour(s,homes,4+Math.floor(R()*5)),s]});}
+    const any=homes.concat(shops,fun,GATES.length?GATES:[]);for(let n=0;n<nX;n++)SVC.push({t:6*60+R()*150,kind:'택시',col:'#f28c28',stay:3,stops:[pick(any)],more:a=>{let b=null;for(let q=0;q<4;q++){const o=any[Math.floor(Math.random()*any.length)];if(o===a||!reach(a,o))continue;const l=Math.sqrt(d2(a,o));if(l<24)continue;if(!b||l<b.l)b={o,l};}return b&&b.o;}});}
+  if(GATES.length>=2){const nP=Math.round(24+TOWN_LV*16);for(let n=0;n<nP;n++){const a=pick(GATES);let b=pick(GATES);if(a===b)b=GATES[(GATES.indexOf(a)+1)%GATES.length];const v=fun.length&&R()<.4?pick(fun):shops.length&&R()<.25?pick(shops):null;
+      SVC.push({t:5*60+Math.min(R(),R()*1.25)*15.5*60,kind:'지나가는 차',col:CARC[Math.floor(R()*CARC.length)],stay:v?40+R()*60:0,stops:v&&reach(a,v)?[a,v,R()<.5?a:b]:[a,b]});}}
+  if(GATES.length&&shops.length){const nG=Math.round(6+TOWN_LV*4);for(let n=0;n<nG;n++){const G=pick(GATES);SVC.push({t:7*60+R()*9*60,kind:'화물차',col:'#9aa0a8',stay:14,stops:[G,...tour(G,shops,1+Math.floor(R()*3)),G]});}}}
+const SVCTXT={'택배차':['📦','새싹택배 차예요. 오늘도 상자가 한가득!'],'택시':['🚕','동네를 도는 택시예요'],'지나가는 차':['🚗','다른 도시에서 온 차예요. 마을을 지나가거나 잠깐 들렀다 가요'],'화물차':['🚛','마을 밖에서 가게에 물건을 싣고 와요']};
 
 // ── 세워 둔 차 : 주차장 · 마트 · 아파트 앞 (움직이지 않아 가벼움) ──
 const PMAX=600,pBody=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.55,2.2).translate(0,.45,0),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.5}),PMAX),
