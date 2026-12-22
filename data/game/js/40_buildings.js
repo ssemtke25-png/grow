@@ -147,7 +147,7 @@ function bakeBld(o){const by=o.g.position.y,bulb=o.m.userData.bulb,vc=[],win=[];
 function rebuildOne(c){c.dirty=false;c.firstDirty=null;c.lastDirty=null;
     if(c.g){chunkRoot.remove(c.g);c.g.traverse(m=>{if(m.userData.cg)m.geometry.dispose();});c.g=null;}
     if(c.small.length){const rm=new Set(c.small);for(let i=smallObjs.length-1;i>=0;i--)if(rm.has(smallObjs[i]))smallObjs.splice(i,1);}c.small=[];
-    const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length)return;
+    const L=built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead);if(!L.length){if(window.growChunkBuilt)growChunkBuilt(c,L);return;}
     const g=new THREE.Group(), textured=new Map();
     for(const o of L){o.g.visible=true;o.g.updateMatrixWorld(true);if(!o.cc)o.cc=bakeBld(o);const bulb=o.m.userData.bulb;
       o.g.traverse(m=>{if(!m.isMesh)return;const mt=m.material;
@@ -163,7 +163,7 @@ function rebuildOne(c){c.dirty=false;c.firstDirty=null;c.lastDirty=null;
       const out=new THREE.BufferGeometry();out.setAttribute('position',new THREE.BufferAttribute(P,3));out.setAttribute('normal',new THREE.BufferAttribute(N,3));if(Cc)out.setAttribute('color',new THREE.BufferAttribute(Cc,3));if(la)out.setAttribute('lit',la);out.computeBoundingSphere();
       const mesh=new THREE.Mesh(out,isW?winMC:VCM);mesh.castShadow=mesh.receiveShadow=true;mesh.userData.cg=1;g.add(mesh);}
     for(const [mt,list] of textured){const geo=mergeGeos(list);list.forEach(q=>q.dispose());if(geo){const mesh=new THREE.Mesh(geo,mt);mesh.userData.cg=1;mesh.receiveShadow=true;mesh.castShadow=true;g.add(mesh);}}
-    c.g=g;chunkRoot.add(g);}
+    c.g=g;chunkRoot.add(g);if(window.growChunkBuilt)growChunkBuilt(c,L);}   // 2.7.5 : 새로 만든 구역을 남는 시간에 가볍게 정리 (79_light275)
 // Runtime: one small chunk per frame; retain original meshes until commit.
 const chunkPerf={count:0,max:0,total:0};
 function rebuildChunks(runtime=false){let did=0;const now=performance.now();

@@ -39,7 +39,12 @@ const isWaterPix=(u,v)=>{const x=Math.max(0,Math.min(TEX-1,Math.round(u*k2))),y=
 
 // ── 3. 장면 · 지형 ──
 const canvas=document.getElementById('c');
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;
+// 2.7.5 : 그래픽 가속이 꺼져 CPU 로만 그리는 브라우저(엣지 등)인지 먼저 알아봄 → 그러면 79_soft275 가 다르게 그림 · ?soft=1 억지로 켜기 · ?soft=0 끄기
+const GL_INFO=(()=>{try{const g2=document.createElement('canvas').getContext('webgl2'),g=g2||document.createElement('canvas').getContext('webgl');if(!g)return{n:'',v2:false,no:true};const e=g.getExtension('WEBGL_debug_renderer_info'),n=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER)||''),x=g.getExtension('WEBGL_lose_context');if(x)x.loseContext();return{n,v2:!!g2};}catch(e){return{n:'',v2:false};}})();
+const SOFT_GL=/swiftshader|llvmpipe|softpipe|basic render|software|\bwarp\b/i.test(GL_INFO.n);
+const SOFT_ON=(()=>{const q=new URLSearchParams(location.search);return GL_INFO.v2&&q.get('light')!=='0'&&(q.get('soft')==='1'||(q.get('soft')!=='0'&&SOFT_GL));})();
+if(GL_INFO.no)setTimeout(()=>{const t=document.getElementById('bootStatus'),b=document.getElementById('bootScreen');if(t)t.textContent='이 브라우저에서 3D 그리기가 꺼져 있어요. 크롬으로 열어 보거나, 브라우저 설정에서 「그래픽 가속 사용」을 켠 뒤 다시 열어 주세요.';if(b)b.classList.add('failed');},400);   // 2.7.5 : 가속도 없고 CPU 그리기도 막힌 브라우저
+const renderer=new THREE.WebGLRenderer({canvas,antialias:!SOFT_ON});renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.shadowMap.enabled=true;
 const scene=new THREE.Scene();const SKY_D=new THREE.Color('#dce8ed'),SKY_N=new THREE.Color('#1c2742');scene.background=SKY_D.clone();scene.fog=new THREE.Fog('#dce8ed',700,2600);
 const camera=new THREE.PerspectiveCamera(45,1,.5,6000);const SKY_NIGHT=new THREE.Color('#24345c');
 const hemi=new THREE.HemisphereLight('#ffffff','#7a8a60',.5),amb=new THREE.AmbientLight('#ffffff',.12);scene.add(hemi,amb);
