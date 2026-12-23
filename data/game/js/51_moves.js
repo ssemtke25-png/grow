@@ -27,16 +27,21 @@ const MV=(()=>{
   for(let q=0;q<m;q++){const c=centerOf(rep[q]);X[q]=c.x;Z[q]=c.z;const R=RR[rid[q]];F[q]=FAC[R&&R.type]||1;}
   for(let c=0;c<n;c++)for(const b of NB[c]){const u=node[c],v=node[b];if(u!==v&&!E[u].includes(v))E[u].push(v);}
   let e=0;for(const L of E)e+=L.length;const S=new Int32Array(m+1),T=new Int32Array(e),W=new Float32Array(e);e=0;for(let u=0;u<m;u++){S[u]=e;for(const v of E[u]){T[e]=v;W[e]=max(.5,hy(X[u]-X[v],Z[u]-Z[v]));e++;}}S[m]=e;
-  return CG={road:RI,node,rep,rid:Int32Array.from(rid),sg:Int32Array.from(sg),X,Z,F,S,T,W,g:new Float32Array(m),st:new Int32Array(m),dn:new Int32Array(m),pr:new Int32Array(m),stamp:0,load:new Float32Array(segs.size),cap:Float32Array.from({length:segs.size},()=>1),n:m,segs};}
+  return CG={road:RI,node,rep,rid:Int32Array.from(rid),sg:Int32Array.from(sg),X,Z,F,S,T,W,g:new Float32Array(m),st:new Int32Array(m),dn:new Int32Array(m),pr:new Int32Array(m),stamp:0,load:new Float32Array(segs.size),jam:new Float32Array(segs.size),cap:Float32Array.from({length:segs.size},()=>1),n:m,segs};}
  // 붐비는 정도 : 길을 고를 때마다 그 길에 1 씩 더하고 30분마다 줄임 → 뒤에 나서는 차는 덜 붐비는 길로 감
  let loadT=-1;
  function ease(){const t=fl(gameMin/30);if(t===loadT||!CG)return;const k=Math.pow(.6,min(8,max(1,t-loadT)));loadT=t;const L=CG.load;for(let i=0;i<L.length;i++)L[i]*=k;}
  const crowd=l=>1+min(2.2,l*l/90);
- function carCells(a,b,seed,use=1,big=0){if(a===b)return[a];const G=carGraph();if(ROAD_COMPONENT[a]!==ROAD_COMPONENT[b])return null;const s=G.node[a],t=G.node[b];if(s===t)return[a,b];
-  const st=++G.stamp,{X,Z,F,S,T,W,g,pr,rid,sg,load}=G,tx=X[t],tz=Z[t],K=.42;hn=0;g[s]=0;G.st[s]=st;pr[s]=-1;push(0,s);
+ // 2.9.4 : 길 토막마다 지금 서 있는 차 수 (1분마다 셈) → 밀린 길은 돌아가고, 돌아갈 데가 없으면 그 차는 나서지 않음 → 네거리가 서로 물리지 않음
+ const JL=4,BUSY=.28;let jamT=-9,jamMax=0,busy=false;
+ function jams(){if(!CG||abs(gameMin-jamT)<1)return;jamT=gameMin;const J=CG.jam;J.fill(0);let n=0,z=0;for(const A of CARS){if(A.hid)continue;n++;if(A.w>5)z++;if(A.w<3)continue;const c=RI.get(key(...cellOf(A.x,A.z)));if(c!==undefined&&CG.node[c]!==undefined)J[CG.sg[CG.node[c]]]++;}busy=z>12&&z>n*BUSY;}
+ // 문은 되도록 길 오른쪽으로 : 나설 때·들어갈 때 맞은편 차로를 가로지르면 양쪽이 다 막히므로 한 블록 돌아서라도 문 쪽 차로로 감 (돌아갈 길이 멀면 그냥 가로지름)
+ const wrong=(G,o,u,v,at)=>{if(!o||!o.doorPt||o.k==='gate')return 0;const dx=G.X[v]-G.X[u],dz=G.Z[v]-G.Z[u],gx=o.doorPt[0]-G.X[at],gz=o.doorPt[1]-G.Z[at],c=gz*dx-gx*dz,l=hy(dx,dz)*hy(gx,gz);return c<-.5*l?(G.F[at]<.9?150:46)+G.jam[G.sg[at]]*20:0;};
+ function carCells(a,b,seed,use=1,big=0,oa=null,ob=null){if(a===b)return[a];const G=carGraph();if(ROAD_COMPONENT[a]!==ROAD_COMPONENT[b])return null;const s=G.node[a],t=G.node[b];if(s===t)return[a,b];
+  const st=++G.stamp,{X,Z,F,S,T,W,g,pr,rid,sg,load,jam}=G,tx=X[t],tz=Z[t],K=.42;hn=0;g[s]=0;G.st[s]=st;pr[s]=-1;push(0,s);
   while(hn){const u=pop();if(G.dn[u]===st)continue;G.dn[u]=st;if(u===t)break;const gu=g[u],ru=rid[u];
-   for(let e=S[u];e<S[u+1];e++){const v=T[e];if(G.dn[v]===st)continue;const rv=rid[v],c=gu+W[e]*F[v]*(big&&F[v]>1.4?4:1)*(.68+.8*hs(rv,seed))*crowd(load[sg[v]])+(ru!==rv?2.6:0);if(G.st[v]!==st||c<g[v]){G.st[v]=st;g[v]=c;pr[v]=u;push(c+hy(X[v]-tx,Z[v]-tz)*K,v);}}}
-  if(G.dn[t]!==st)return null;const N=[];for(let u=t;u>=0;u=pr[u])N.push(u);N.reverse();if(use){let q=-1;for(const u of N)if(sg[u]!==q){q=sg[u];load[q]+=use;}}
+   for(let e=S[u];e<S[u+1];e++){const v=T[e];if(G.dn[v]===st)continue;const rv=rid[v],c=gu+(u===s&&oa?wrong(G,oa,u,v,s):0)+(v===t&&ob?wrong(G,ob,u,v,t):0)+W[e]*F[v]*(big&&F[v]>1.4?4:1)*(.68+.8*hs(rv,seed))*crowd(load[sg[v]]+jam[sg[v]]*1.2)+(ru!==rv?2.6:0);if(G.st[v]!==st||c<g[v]){G.st[v]=st;g[v]=c;pr[v]=u;push(c+hy(X[v]-tx,Z[v]-tz)*K,v);}}}
+  if(G.dn[t]!==st)return null;const N=[];for(let u=t;u>=0;u=pr[u])N.push(u);N.reverse();jamMax=0;for(const u of N){const j=jam[sg[u]]*(F[u]<.9?.6:1);if(j>jamMax)jamMax=j;}if(use&&(jamMax<JL||use===2)){let q=-1;for(const u of N)if(sg[u]!==q){q=sg[u];load[q]++;}}
   const o=N.map(u=>G.rep[u]);o[0]=a;o[o.length-1]=b;return o;}
 
  // ── 3. 줄 위의 자리 ──
@@ -51,6 +56,7 @@ const MV=(()=>{
   const tn=q=>q<1||q>=n?0:Math.atan2(D[q-1].a*D[q].b-D[q-1].b*D[q].a,D[q-1].a*D[q].a+D[q-1].b*D[q].b);   // + 오른쪽 · − 왼쪽
   // 대로 : 다음에 오른쪽으로 꺾을 차는 바깥 차로, 왼쪽이면 안쪽 차로
   const base=!outer&&hs(seed,77)<.5?1.22:2.7;for(let q=0;q<n;q++){const d=D[q];if(d.hw<3.9){d.o=max(.25,(d.hw-SIDEW)*.5);continue;}let t=0;for(let k=q+1;k<n;k++){const w=tn(k);if(abs(w)>.5){t=w;break;}if(D[k].hw<3.9)break;}d.o=outer||t>0?2.7:t<0?1.22:base;}
+  if(b&&b.k!=='gate'&&b.doorPt&&n>1){const e=V[n],d=D[n-1];if((b.doorPt[1]-e.z)*d.a-(b.doorPt[0]-e.x)*d.b>0)for(let q=n-1;q>=0&&D[q].hw>=3.9;q--){D[q].o=2.7;if(abs(tn(q))>.5)break;}}
   const off=(q,e,s=0)=>{const d=D[q],c=V[q+e];return[c.x-d.b*d.o+d.a*s,c.z+d.a*d.o+d.b*s];},Q=[],W=[],TN=[],add=(p,w,t=0)=>{const l=Q[Q.length-1];if(l&&hy(p[0]-l[0],p[1]-l[1])<.02)return;Q.push(p);W.push(w);TN.push(t);};
   add(off(0,0),D[0].hw);
   for(let q=1;q<n;q++){const A=D[q-1],B2=D[q],t=tn(q),cr=A.a*B2.b-A.b*B2.a,w=min(A.hw,B2.hw);
@@ -67,7 +73,8 @@ const MV=(()=>{
   const I=dr(a,Q[0],Q[1]),O=dr(b,Q[m],Q[m-1]);if(I){put(I.g,W[0]);for(const t of[.3,.55,.8])put(bz(I.g,I.c,I.s,t),W[0]);put(I.s,W[0]);}else put(Q[0],W[0]);
   for(let q=1;q<m;q++){const c=Q[q],t=TN[q];if(!t){put(c,W[q]);continue;}const p=Q[q-1],r=Q[q+1],l0=hy(c[0]-p[0],c[1]-p[1]),l1=hy(r[0]-c[0],r[1]-c[1]),big=min(W[q-1],W[q]),R=min(big<1.5?.9:t>0?1.35:2.5,l0*.47,l1*.47),s=[c[0]-(c[0]-p[0])/l0*R,c[1]-(c[1]-p[1])/l0*R],e=[c[0]+(r[0]-c[0])/l1*R,c[1]+(r[1]-c[1])/l1*R];put(s,W[q-1]);for(const u of[.25,.5,.75])put(bz(s,c,e,u),W[q]);put(e,W[q]);}
   if(O){put(O.s,W[m]);for(const t of[.2,.45,.7])put(bz(O.s,O.c,O.g,t),W[m]);put(O.g,W[m]);}else put(Q[m],W[m]);
-  if(P.length<2)return null;const v=mk(P,PW);v.in=I?hy(I.g[0]-I.s[0],I.g[1]-I.s[1]):0;v.out=O?1.4:0;return v;}
+  if(P.length<2)return null;const v=mk(P,PW);v.in=I?hy(I.g[0]-I.s[0],I.g[1]-I.s[1]):0;v.out=O?1.4:0;v.ol=O?hy(O.g[0]-O.s[0],O.g[1]-O.s[1]):0;
+  const lf=(k,p,q)=>k&&(k.g[1]-p[1])*(q[0]-p[0])-(k.g[0]-p[0])*(q[1]-p[1])<0?1:0;v.ix=lf(I,Q[0],Q[1]);v.ox=lf(O,Q[m-1],Q[m]);return v;}   // ix·ox : 맞은편 차로를 가로질러 드나드는지
 
  // ── 5. 길에서 살필 것 : 교차로 · 횡단보도 · 회전교차로 (길이 바뀌면 다시) ──
  let JX=new Map(),CX=new Map(),jS=null,jC=null,RG=[],tok=0;
@@ -75,10 +82,10 @@ const MV=(()=>{
   for(const S of SIG){S.occ=new Set();S.want=new Set();for(const k of S.cells){const c=k.indexOf(',');JX.set(kc(+k.slice(0,c),+k.slice(c+1)),S);}}
   for(const m of MIDCW){m.ped=0;for(let a=-1;a<=1;a+=.25)for(const b of[-.35,0,.35]){const k=kp(m.x-m.tz*a*m.hw+m.tx*b,m.z+m.tx*a*m.hw+m.tz*b);let L=CX.get(k);if(!L)CX.set(k,L=[]);if(!L.includes(m))L.push(m);}}
   RG=[];for(const R of Object.values(RR))for(const c of CV(R))if(c.ring)RG.push({x:c.ring[0],z:c.ring[1],r:c.ring[2],hw:R.w*CS/2});}
- function evOf(v){if(v.tk===tok)return v.ev;v.tk=tok;const E=[];let S=null,J=null,m0=null,n=1,rg=null;
+ function evOf(v){if(v.tk===tok)return v.ev;v.tk=tok;const E=[];let S=null,J=null,m0=null,n=1,rg=null,JL2=null;
   for(let s=0;s<=v.len+.39;s+=.4){pos(v,min(s,v.len),n);n=qn;const k=kp(qx,qz),j=JX.get(k)||null;
-   if(j!==S){if(J){J.b=s;const t=Math.atan2(J.da*qb-J.db*qa,J.da*qa+J.db*qb);J.t=t>.6?'R':t<-.6?'L':'S';}J=null;if(j){const h=abs(qa)>abs(qb);J={k:'J',a:s,b:v.len+9,S:j,ax:h?'h':'v',sg:(h?qa:qb)>0?1:-1,da:qa,db:qb,t:'S',g:v.W[n-1]>=3.9?3:v.W[n-1]>=1.9?2:1};E.push(J);}S=j;}
-   const L=CX.get(k);if(L)for(const m of L)if(m!==m0&&abs((qx-m.x)*m.tx+(qz-m.z)*m.tz)<.26&&abs(qa*m.tx+qb*m.tz)>.6){E.push({k:'C',a:s,b:s,m});m0=m;}
+   if(j!==S){if(J){J.b=s;const t=Math.atan2(J.da*qb-J.db*qa,J.da*qa+J.db*qb);J.t=t>.6?'R':t<-.6?'L':'S';J.ex=qx;J.ez=qz;JL2=J;}J=null;if(j){const h=abs(qa)>abs(qb);J={k:'J',a:s,b:v.len+9,S:j,ax:h?'h':'v',sg:(h?qa:qb)>0?1:-1,da:qa,db:qb,t:'S',g:v.W[n-1]>=3.9?3:v.W[n-1]>=1.9?2:1};E.push(J);}S=j;}
+   const L=CX.get(k);if(L)for(const m of L)if(m!==m0&&abs((qx-m.x)*m.tx+(qz-m.z)*m.tz)<.26&&abs(qa*m.tx+qb*m.tz)>.6){const c={k:'C',a:s,b:s,m};E.push(c);if(JL2&&s-JL2.b<2.2&&!JL2.c)JL2.c=c;m0=m;}
    if(RG.length){let r=null;for(const g of RG)if(abs(hy(qx-g.x,qz-g.z)-g.r)<g.hw-.1){r=g;break;}if(r&&r!==rg&&s>1)E.push({k:'R',a:s,b:s,r});rg=r;}}
   E.sort((a,b)=>a.a-b.a);return v.ev=E;}
 
@@ -94,7 +101,7 @@ const MV=(()=>{
    if(best<1e9||dd>=D||past)break;}return best;}
 
  // ── 7. 차 한 대 ──
- const CARS=new Set();let fr=0,cid=0;const ST={arr:0,ghost:0,jam:0,lost:0,made:0,far:0};
+ const CARS=new Set();let fr=0,cid=0;const ST={arr:0,ghost:0,jam:0,lost:0,made:0,far:0,held:0,van:0};
  const CAP={low:200,mid:270,high:380,ultra:480};
  const drop=A=>{A.dead=1;CARS.delete(A);const E=A.v&&A.v.ev;if(E)for(const e of E)if(e.k==='J'){e.S.occ.delete(A);e.S.want.delete(A);}};
  // 크기 : 길 폭에 맞춤 (전과 같은 셈 · 길이 바뀌면 천천히 바뀜)
@@ -103,16 +110,20 @@ const MV=(()=>{
   else if(A.fix)[x,y,z,hw,hl]=A.fix;const k=A.sx?min(1,dt*1.2):1;A.sx=(A.sx||0)+(x-(A.sx||0))*k;A.sz=(A.sz||0)+(z-(A.sz||0))*k;A.sy=y;A.hw=(A.hw||0)+(hw-(A.hw||0))*k;A.hl=(A.hl||0)+(hl-(A.hl||0))*k;}
  function setAt(A){pos(A.v,A.s,A.n);A.n=qn;A.x=qx;A.z=qz;A.dx=qa;A.dz=qb;}
  // 교차로에 들어가도 되나
- function go(A,e,md){const S=e.S;A.rd=0;A.by=null;const st=S.sig?sigOf(e.ax,md):'n';if(st==='r'||st==='y'){A.rd=1;return false;}if(A.w>34)return true;
-  pos(A.v,min(A.v.len,e.b+A.hl+.3),A.n);const X=qx,Z=qz,a=qa,b=qb,x=near(X,Z,2.8,o=>{if(o===A||o.ped||o.hid||o.sp>.6)return false;const rx=o.x-X,rz=o.z-Z,c=abs(o.dx*a+o.dz*b),s=abs(o.dx*b-o.dz*a);return abs(rz*a-rx*b)<A.hw+o.hw*c+o.hl*s&&abs(rx*a+rz*b)<A.hl+o.hl*c+o.hw*s+.1;});A.ok=!x;if(x){A.by=x;return false;}   // 나갈 자리가 막혔으면 안 들어감 (꼬리물기 막기)
+ function go(A,e,md){const S=e.S;A.rd=0;A.by=null;const st=S.sig?sigOf(e.ax,md):'n';if(st==='r'||st==='y'){A.rd=1;return false;}
+  // 나갈 자리 : 같은 데로 나갈 차가 네거리 안에 있으면 그 차 자리까지 비어 있어야 함 (꼬리물기 막기 · 오래 기다렸어도)
+  let m=0;for(const o of S.occ)if(o!==A&&!o.dead&&o.je&&o.je.ex!==undefined&&e.ex!==undefined&&abs(o.je.ex-e.ex)<1.1&&abs(o.je.ez-e.ez)<1.1&&o.s<o.je.b+o.hl)m+=o.hl*2+.45;
+  for(let d=A.hl+.3;;d=min(d+2.2,A.hl+.3+m)){pos(A.v,min(A.v.len,e.b+d),A.n);const X=qx,Z=qz,a=qa,b=qb,x=near(X,Z,2.8,o=>{if(o===A||o===A.ig||o.ped||o.hid||o.sp>.6)return false;const rx=o.x-X,rz=o.z-Z,c=abs(o.dx*a+o.dz*b),s=abs(o.dx*b-o.dz*a);return abs(rz*a-rx*b)<A.hw+o.hw*c+o.hl*s&&abs(rx*a+rz*b)<A.hl+o.hl*c+o.hw*s+.1;});A.ok=!x;if(x){A.by=x;return false;}if(d>=A.hl+.3+m||e.b+d>=A.v.len)break;}
+  if(e.c&&e.t!=='S'&&e.c.m.ped&&A.w<34){A.ok=false;return false;}   // 꺾어 나갈 길에 사람이 건너는 중이면 네거리에 들어가지 않고 정지선에서 기다림
+  if(A.w>34)return true;
   for(const o of S.occ){if(o===A||o.dead)continue;const f=o.je;if(!f)continue;if(f.ax!==e.ax?A.w<18&&!(f.t==='R'&&o.s>f.a+1.2):f.sg!==e.sg&&(e.t==='L'||f.t==='L')&&A.w<26){A.by=o;return false;}}
-  if(A.w<14)for(const o of S.want){if(o===A||o.dead||o.wf<fr-1||!o.ok)continue;const f=o.we;if(f.ax===e.ax&&f.sg===e.sg)continue;if(S.sig&&st!=='blink'){if(f.ax===e.ax&&e.t==='L'&&(f.t!=='L'||o.t0<A.t0))return false;}else if((f.ax!==e.ax||e.t==='L'&&f.t!=='L')&&(f.g>e.g||f.g===e.g&&o.t0<A.t0))return false;}
+  if(A.w<14)for(const o of S.want){if(o===A||o.dead||o.wf<fr-1||!o.ok)continue;const f=o.we;if(f.ax===e.ax&&f.sg===e.sg)continue;if(S.sig&&st!=='blink'){if(f.ax===e.ax&&(e.t==='L'||f.t==='L')&&o.t0<A.t0)return false;}else if((f.ax!==e.ax||e.t==='L'&&f.t!=='L')&&(f.g>e.g||f.g===e.g&&o.t0<A.t0))return false;}
   return true;}
  // 서로 물고 물린 채 선 것인지
  const loop=A=>{let o=A.by,n=0;while(o&&o!==A&&n++<14)o=o.by;return o===A;};
  // 문 앞에서 차로까지 가는 짧은 길에 다른 차가 서 있는지
  function cutIn(A){for(const f of[.3,.62,1]){pos(A.v,A.v.in*f,1);const X=qx,Z=qz;if(near(X,Z,2.6,o=>{if(o===A||o.hid||o.ped)return false;const rx=X-o.x,rz=Z-o.z;return abs(rx*o.dx+rz*o.dz)<o.hl+.75&&abs(rx*o.dz-rz*o.dx)<o.hw+.6;}))return true;}return false;}
- const SPD=3.5;
+ const SPD=3.5,GONE=5,JAM=[14,12,50];
  function step(A,dt,md){const v=A.v;if(v.tk!==tok){A.i=0;A.je=null;}const E=evOf(v);let lim=1e9,by=null;const s=A.s;if(A.stop!=null)lim=A.stop-s;
   // 문 앞에서 길로 나올 때 : 지나가는 차가 없을 때 나옴 (그때까지는 안 보임)
   if(A.hid){const k=min(v.len,v.in+.4);pos(v,k,1);const X=qx,Z=qz,a=qa,b=qb;if(A.w<12&&near(X,Z,4.4,o=>{if(o===A||o.hid)return false;const rx=o.x-X,rz=o.z-Z,lon=rx*a+rz*b,lat=abs(rz*a-rx*b);return lat<(o.sp>.4?3:1.25)&&lon<2&&lon>-4.2&&(abs(lon)<1.4||(o.dx*a+o.dz*b)*lon<0);})||near(A.x,A.z,v.in?A.hl+1.6:A.hl*2+.8,o=>o!==A&&!o.hid&&!o.ped&&(!v.in||o.v&&(o.s<(o.v.in||0)+.3||o.v.len-o.s<1.8)))||v.in&&A.w<45&&cutIn(A)){A.w+=dt;return;}A.hid=0;A.w=0;gAdd(A);}
@@ -127,6 +138,8 @@ const MV=(()=>{
   const up=A.sp*dt+4.5*dt*dt+.02;if(d>up)d=up;A.sp=dt>0?d/dt:0;
   if(d<.012*min(1,dt*3)){A.w+=dt;A.tw+=dt;A.by=by;if(red||A.stop!=null&&A.stop-s<.1)A.by=null;if(A.by&&A.w>5&&loop(A)){A.ig=A.by;A.ig0=s+4;ST.ghost++;}}else if(A.w>0)A.w=max(0,A.w-dt*3);
   if(A.ig&&s>A.ig0)A.ig=null;
+  // 2.9.4 : 그래도 물려서 못 움직이는 차는 문 안으로 들어가듯 작아지며 자리를 비움 (닿은 것으로 침) — 네거리 안·차로를 가로막은 차부터
+  A.st=d>.04?0:(A.st||0)+dt;if(A.go)A.go+=dt;else if(A.st>10&&!A.bus&&!A.keep&&A.st>(A.je?JAM[0]:v.ix&&s<v.in-.6||v.ox&&v.len-s<v.ol+.4?JAM[1]:JAM[2])){A.go=.001;ST.van++;}if(A.go>GONE)A.fin=1;
   A.s=min(v.len,s+d);if(d>0){setAt(A);sizeOf(A,w,dt);}}
  // 어린이 보호구역 칸 (숫자로 바꿔 둠)
  let ZS=new Set(),zTok=null;function zoneSlow(A){if(zTok!==zoneMesh){zTok=zoneMesh;ZS=new Set();for(const k of ZONE){const c=k.indexOf(',');ZS.add(kc(+k.slice(0,c),+k.slice(c+1)));}}return ZS.size>0&&ZS.has(kp(A.x,A.z));}
@@ -151,7 +164,7 @@ const MV=(()=>{
 
  // ── 9. 차 세우기·내보내기 ──
  let bud=0;const sel0=()=>sel&&sel.res;
- function newCar(T,a,b,seed,o){const cs=carCells(a.door,b.door,seed);const v=cs&&lane(cs,a,b,seed);if(!v||v.len<3){ST.lost++;return null;}
+ function newCar(T,a,b,seed,o){const cs=carCells(a.door,b.door,seed,o.must?2:1,0,a,b);if(cs&&jamMax>=JL&&!o.must){ST.held++;return 0;}const v=cs&&lane(cs,a,b,seed);if(!v||v.len<3){ST.lost++;return null;}
   const A=Object.assign({id:++cid,T,v,s:0,n:1,i:0,sp:0,w:0,tw:0,t0:0,wf:-9,vm:.86+.3*hs(seed,5),hid:1,x:0,z:0,dx:0,dz:1,hw:0,hl:0,y:0},o);setAt(A);sizeOf(A,v.W[0],0);CARS.add(A);ST.made++;return A;}
  // 이미 달리던 중인 차 (처음 열었을 때) : 가운데쯤에서 나타남
  function midway(A,f){A.hid=0;A.s=min(A.v.len-2,max(0,f)*A.v.len);const E=evOf(A.v);while(A.i<E.length&&A.s>E[A.i].b+A.hl)A.i++;for(const e of E)if(e.k==='J'&&A.s>e.a-1&&A.s<e.b)A.s=max(0,e.a-1.2-A.hl);A.n=1;setAt(A);if(near(A.x,A.z,3.4,o=>!o.ped&&!o.hid))return false;gAdd(A);return true;}
@@ -160,8 +173,8 @@ const MV=(()=>{
  function people(md){const cap=CAP[QUAL]||200,w=watch,s=sel0();
   for(const r of RUN){const T=r.run;if(!T.car){if(T.bus&&md>=T.t+T.dur)finish(r,md);continue;}
    if(T.A){if(T.A.fin){drop(T.A);ST.arr++;finish(r,md);}continue;}if(T.vt){if(md>=T.t+T.dur)finish(r,md);continue;}
-   if(CARS.size>=cap&&r!==w&&r!==s){T.vt=1;ST.far++;continue;}if(performance.now()>bud)continue;
-   const f=(md-T.t)/T.dur,A=newCar(T,T.a,T.to,hashStr(r.id+'|'+day0+'|'+r.ti)>>>0,{r,col:r.cc,K:kit({r})});if(!A){T.vt=1;continue;}T.A=A;if(f>.12&&!midway(A,f)){drop(A);T.A=null;T.vt=1;}}}
+   if((busy||CARS.size>=cap)&&r!==w&&r!==s){T.vt=1;ST.far++;continue;}if(performance.now()>bud)continue;
+   const f=(md-T.t)/T.dur,A=newCar(T,T.a,T.to,hashStr(r.id+'|'+day0+'|'+r.ti)>>>0,{r,col:r.cc,K:kit({r}),must:r===w||r===s,keep:r===w||r===s});if(!A){T.vt=1;continue;}T.A=A;if(f>.12&&!midway(A,f)){drop(A);T.A=null;T.vt=1;}}}
  // 일하는 차 : 여러 곳을 이어 돎 (택배 = 가게→집 여러 채→가게 · 택시 = 하루 종일 손님 따라 · 화물차 = 바깥→가게들→바깥)
  const LIVE=new Set();let svc0=null;
  function service(md){if(svc0!==SVC){svc0=SVC;const have={};for(const V of LIVE)if(!V.A)LIVE.delete(V);else have[V.kind]=(have[V.kind]||0)+1;
@@ -172,8 +185,8 @@ const MV=(()=>{
     LIVE.add(V);}}
   for(const V of LIVE){if(V.A){if(V.A.fin){drop(V.A);V.A=null;ST.arr++;V.k++;V.until=md+(V.stay||4)*(.7+.6*hs(V.k,hashStr(V.kind+V.t)));}continue;}if(md<V.until||md>1290&&V.kind==='택시')continue;
    if(md>1230&&!V.more&&V.stops.length-V.k>2){V.stops=[V.stops[V.k],V.stops[V.stops.length-1]];V.k=0;}   // 밤에는 남은 곳을 건너뛰고 돌아감
-   const a=V.stops[V.k];let b=V.stops[V.k+1];if(!b&&V.more){b=V.more(a);if(b)V.stops[V.k+1]=b;}if(!b||gone(a)||gone(b)||md>1425){LIVE.delete(V);continue;}if(performance.now()>bud||CARS.size>=(CAP[QUAL]||200)+30)continue;
-   const T={kind:V.kind,from:a,to:b,t:md,t0:V.t,dur:max(4,roadDist(a,b)/3.2),svc:1};if(T.dur>1e6){V.k++;continue;}const ref={svc:T},A=newCar(T,a,b,hashStr(V.kind+V.t+'|'+V.k)>>>0,{svc:T,col:V.col,K:kit({svc:{kind:V.kind,t:V.t}})});if(!A){V.k++;continue;}if(V.f0){const f=V.f0;V.f0=0;if(f>.08&&!midway(A,f)){drop(A);V.k++;V.until=md+T.dur*(1-f);continue;}}V.A=A;}}
+   const a=V.stops[V.k];let b=V.stops[V.k+1];if(!b&&V.more){b=V.more(a);if(b)V.stops[V.k+1]=b;}if(!b||gone(a)||gone(b)||md>1425){LIVE.delete(V);continue;}if(performance.now()>bud||CARS.size>=(CAP[QUAL]||200)+30)continue;if(busy){V.until=md+4+8*Math.random();continue;}
+   const T={kind:V.kind,from:a,to:b,t:md,t0:V.t,dur:max(4,roadDist(a,b)/3.2),svc:1};if(T.dur>1e6){V.k++;continue;}const ref={svc:T},A=newCar(T,a,b,hashStr(V.kind+V.t+'|'+V.k)>>>0,{svc:T,col:V.col,K:kit({svc:{kind:V.kind,t:V.t}})});if(A===0){V.until=md+6+6*Math.random();continue;}if(!A){V.k++;continue;}if(V.f0){const f=V.f0;V.f0=0;if(f>.08&&!midway(A,f)){drop(A);V.k++;V.until=md+T.dur*(1-f);continue;}}V.A=A;}}
 
  // ── 10. 버스 (정류장을 차례로 도는 한 바퀴 줄) · 이삿짐차 ──
  function busLoop(route,seed){const cs=[],at=[];for(let k=0;k+1<route.length;k++){const L=carCells(route[k].door,route[k+1].door,seed,0,1);if(!L)return null;for(const x of L)if(cs[cs.length-1]!==x)cs.push(x);at.push(cs.length-1);}
@@ -185,13 +198,13 @@ const MV=(()=>{
  function busDraw(){for(const b of BUSES){const A=b.A;if(!A||A.bad||A.hid)continue;if(A.s>=A.v.len-.05){A.s=0;A.n=1;A.i=0;A.k=0;A.je=null;const E=A.v.ev;if(E)for(const e of E)if(e.k==='J'){e.S.occ.delete(A);e.S.want.delete(A);}setAt(A);}b.m.visible=true;poseMesh(b.m,A);}}
  function poseMesh(m,A){const c=A.hl*.7,y1=surfY(A.x+A.dx*c,A.z+A.dz*c),y0=surfY(A.x-A.dx*c,A.z-A.dz*c);m.position.set(A.x,(y0+y1)/2,A.z);m.rotation.order='YXZ';m.rotation.y=Math.atan2(A.dx,A.dz);m.rotation.x=-Math.atan2(y1-y0,2*c);}
  // 이사 : 새 집까지 스스로 달려가서 짐을 내림
- function mover(G,h){const cs=carCells(G.door,h.door,hashStr('이사'+h.uid)>>>0),v=cs&&lane(cs,G,h,7);if(!v)return null;const A={id:++cid,T:{kind:'이사'},v,s:0,n:1,i:0,sp:0,w:0,tw:0,t0:0,wf:-9,vm:.95,hid:1,x:0,z:0,dx:0,dz:1,fix:[1,1,1,.5,1.5]};setAt(A);sizeOf(A,2,0);return A;}
+ function mover(G,h){const cs=carCells(G.door,h.door,hashStr('이사'+h.uid)>>>0),v=cs&&lane(cs,G,h,7);if(!v)return null;const A={id:++cid,T:{kind:'이사'},keep:1,v,s:0,n:1,i:0,sp:0,w:0,tw:0,t0:0,wf:-9,vm:.95,hid:1,x:0,z:0,dx:0,dz:1,fix:[1,1,1,.5,1.5]};setAt(A);sizeOf(A,2,0);return A;}
  function movers(){for(let n=MOVERS.length-1;n>=0;n--){const M=MOVERS[n],A=M.A;if(!A)continue;const ok=built.includes(M.h);if(A.s>=A.v.len-.05||!ok){scene.remove(M.m);MOVERS.splice(n,1);drop(A);if(ok)news(`${addrText(M.h)} ${B[M.h.k].n}에 새 가족이 이사 왔어요!`,'🚚',{o:M.h});continue;}M.m.visible=!A.hid;poseMesh(M.m,A);}}
 
  // ── 11. 그리기 (전과 같은 모형·같은 묶음 · 비탈에서는 앞뒤로 기울임) ──
  const CO=new Map(),colOf=c=>{let q=CO.get(c);if(!q)CO.set(c,q=new THREE.Color(c));return q;};
  function put(A,dt){const K=A.K;if(A.hid)return;const dx=A.dx,dz=A.dz,c=A.hl*.72,y1=surfY(A.x+dx*c,A.z+dz*c),y0=surfY(A.x-dx*c,A.z-dz*c),y=(y0+y1)/2;A.y=A.y&&abs(A.y-y)<1?A.y+(y-A.y)*min(1,.25+dt*2):y;A.pt=A.pt===undefined?(y1-y0)/(2*c):A.pt+((y1-y0)/(2*c)-A.pt)*min(1,.3+dt*2);
-  const g=A.v.in?min(1,A.s/1.3):1,h=A.v.out?min(1,(A.v.len-A.s)/1.3):1,k=.3+.7*max(0,min(g,h)),cp=1/hy(1,A.pt),sp=A.pt*cp;drawnCars.push(A);
+  const g=A.v.in?min(1,A.s/1.3):1,h=A.v.out?min(1,(A.v.len-A.s)/1.3):1,k=(.3+.7*max(0,min(g,h)))*(A.go?max(.02,1-A.go/GONE):1),cp=1/hy(1,A.pt),sp=A.pt*cp;drawnCars.push(A);
   if(K&&K.n<CMAX){const m=K.a.instanceMatrix.array,o=K.n*16,X=A.sx*k,Y=A.sy*k,Z=A.sz*k;m[o]=dz*X;m[o+1]=0;m[o+2]=-dx*X;m[o+3]=0;m[o+4]=-sp*dx*Y;m[o+5]=cp*Y;m[o+6]=-sp*dz*Y;m[o+7]=0;m[o+8]=dx*cp*Z;m[o+9]=sp*Z;m[o+10]=dz*cp*Z;m[o+11]=0;m[o+12]=A.x;m[o+13]=A.y;m[o+14]=A.z;m[o+15]=1;
    const b=K.b.instanceMatrix.array;for(let i=0;i<16;i++)b[o+i]=m[o+i];const q=colOf(A.col),C=K.a.instanceColor.array;C[K.n*3]=q.r;C[K.n*3+1]=q.g;C[K.n*3+2]=q.b;K.n++;}
   else if(!K){_q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(A.x,A.y,A.z),_q,_s.setScalar(.72*k));const n=drawnCars.length-1;if(n<CMAX){cBody.setMatrixAt(n,_r);cTop.setMatrixAt(n,_r);cBody.setColorAt(n,_c.set(A.col));}}}
@@ -199,7 +212,7 @@ const MV=(()=>{
  // ── 12. 한 장면 ──
  let tk0=-1;const PED=[];
  function brokenRoad(A){const v=A.v;let n=A.n;for(let s=A.s+(v.in||0);s<v.len-1.6;s+=1){pos(v,s,n);n=qn;if(!roads.has(key(...cellOf(qx,qz))))return true;}return false;}
- function cars(md,day,dG,safe){fr++;roadIndex();ease();bud=performance.now()+(QUAL==='low'?2:4);
+ function cars(md,day,dG,safe){fr++;roadIndex();ease();jams();bud=performance.now()+(QUAL==='low'?2:4);
   if(tk0!==tok){tk0=tok;for(const A of CARS)if(brokenRoad(A))A.fin=1;for(const b of BUSES)if(b.A&&!b.A.bad&&brokenRoad(b.A))b.A=null;}
   if(safe&&planOf===day){if(R0!==RES||day0!==day)setup(day,md);while(bm<=md&&bm<1440){const L=BK[bm];if(L){BK[bm]=null;for(const r of L)begin(r,md);}bm++;}people(md);service(md);}
   for(const m of MIDCW){m.ped=m.pn||0;m.pn=0;}
@@ -252,7 +265,7 @@ const MV=(()=>{
 
  // ── 14. 걷는 사람 : 인도로만 걷고 · 횡단보도 앞에서 신호와 차를 보고 건넘 · 가게 앞에서 구경 · 아는 사람 만나면 인사 ──
  const WALK=new Set(),WCAP={low:120,mid:260,high:440,ultra:620};let wantT=0,wantM=-9,wRank=null,sayT=0;
- function mayCross(W,m,md){const st=m.sg?sigOf(m.ax,md):'blink',L=2*m.hw;if(st!=='blink'){if(st!=='r')return false;const c=md%24,left=m.ax==='h'?24-c:12-c;if(left<L/(W.sp*1.7)+.4)return false;return true;}
+ function mayCross(W,m,md){const st=m.sg?sigOf(m.ax,md):'blink',L=2*m.hw;if(st!=='blink'){if(st!=='r')return false;const c=md%SGT,left=m.ax==='h'?SGT-c:SGT/2-c;if(left<L/(W.sp*1.7)+.4)return false;return true;}
   if(m.ped)return true;if(W.wt>7)return true;return !near(m.x,m.z,5.2,o=>{if(o.ped||o.hid||o.sp<.4)return false;const rx=m.x-o.x,rz=m.z-o.z,f=rx*o.dx+rz*o.dz;return f>-.5&&f<1.5+o.sp*1.1&&abs(rx*o.dz-rz*o.dx)<m.hw+.4;});}
  function newWalk(r,T,md){let v=T.wp;if(v===undefined){const sd=(T.gs||hashStr(r.id+'|'+day0+'|'+r.ti))>>>0;v=T.wp=(T.loop?loopPath(T.a,T.dur*(r.sp||.9),sd%1e6):walkPath(T.a,T.to,sd%1e6))||null;}if(!v&&T.loop)return null;if(!v){const p=T.p;if(!p||p.len<1)return null;v={pts:p.pts,cum:p.cum,len:p.len,cr:[],old:1};}
   const f=max(0,min(1,(md-T.t)/T.dur)),h=hashStr(r.id);const W={r,T,v,s:f<.03?0:f*v.len,n:1,ci:0,sp:T.gs?.8:(r.sp||.9)*(.88+.26*hs(h,3)),x:0,z:0,y:0,h:0,k:f<.03?.4:0,wt:0,ps:T.gi>1&&f<.03?fl(T.gi/2)*.62/.8:0,cool:hs(h,day0)*30,off:T.gi!=null?(T.gi%2?.19:-.19):(hs(h,9)-.5)*.15,ph:hs(h,8)*6,hw:.2,hl:.2,dx:0,dz:1,ped:1,face:null,mv:0};

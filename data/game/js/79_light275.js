@@ -25,6 +25,9 @@ const growLight275=(()=>{
   for(let i=0;i<u;i++){const s=isl[i]*3,f=first[i]*3;for(let a=0;a<3;a++){const v=P[f+a];if(v<lo[s+a])lo[s+a]=v;if(v>hi[s+a])hi[s+a]=v;}}
   for(let t=0;t<n;t+=3)cnt[isl[pid[t]]]++;
   const head=new Int32Array(u).fill(-1),nxt=new Int32Array(n);for(let i=n-1;i>=0;i--){nxt[i]=head[pid[i]];head[pid[i]]=i;}
+  // 2.9.4 : 색이 다른 꼭짓점끼리는 합치지 않음 (빨강·하양 띠처럼 색이 갈리는 모형이 멀리서 번져 보이지 않게) — 그 자리에 닿는 면들의 색 묶음이 같을 때만 한 점으로
+  const gid=new Int32Array(u);if(!C)gid.set(isl);else{const G=new Map();for(let r=0;r<u;r++){let h=0,k=0;const s0=[];for(let i=head[r];i>=0;i=nxt[i]){const v=(Math.min(2,C[i*3]*3)|0)*9+(Math.min(2,C[i*3+1]*3)|0)*3+(Math.min(2,C[i*3+2]*3)|0);if(!s0.includes(v)){s0.push(v);h=(h+Math.imul(v+1,40503))>>>0;}}
+    k=isl[r]*4294967296+h;let g=G.get(k);if(g===undefined)G.set(k,g=G.size);gid[r]=g;}}
   // 조각마다 겉넓이 : 줄인 뒤 절반 아래로 떨어지면(고리·난간처럼 가는 것이 납작해져 사라짐) 그 조각은 바로 앞 단계 모양으로 묶어 둠
   const area=(a,b,c)=>{a=first[a]*3;b=first[b]*3;c=first[c]*3;const ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2];return Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx);};
   const A0=new Float64Array(m),stop=new Uint8Array(m),A1=new Float64Array(m);let last=new Int32Array(u);for(let i=0;i<u;i++)last[i]=i;for(let t=0;t<n;t+=3)A0[isl[pid[t]]]+=area(pid[t],pid[t+1],pid[t+2]);
@@ -34,7 +37,7 @@ const growLight275=(()=>{
     if(ex*ex+ey*ey+ez*ez<e*e){rep[i]=-1;continue;}if(stop[q]){rep[i]=last[i];continue;}   // 통째로 반 픽셀보다 작은 조각
     if(cnt[q]<=12){rep[i]=i;continue;}
     const f=first[i]*3,g=(v,l,w)=>{if(w<1e-4)return 0;const k=Math.max(2,Math.ceil(w/e));return Math.min(k-1,Math.floor((v-l)/w*k));};
-    const a=g(P[f],lo[s],ex),b=g(P[f+1],lo[s+1],ey),c=g(P[f+2],lo[s+2],ez),k=((q*512+a)*512+b)*512+c;
+    const a=g(P[f],lo[s],ex),b=g(P[f+1],lo[s+1],ey),c=g(P[f+2],lo[s+2],ez),k=((gid[i]*512+a)*512+b)*512+c;
     const dx=P[f]-(lo[s]+hi[s])/2,dy=P[f+1]-(lo[s+1]+hi[s+1])/2,dz=P[f+2]-(lo[s+2]+hi[s+2])/2,d=dx*dx+dy*dy+dz*dz,o=cell.get(k);
     if(!o)cell.set(k,{r:i,d,l:[i]});else{o.l.push(i);if(d>o.d){o.d=d;o.r=i;}}}   // 바깥쪽 꼭짓점을 대표로 (겉모양 유지)
    for(const o of cell.values())for(const i of o.l)rep[i]=o.r;

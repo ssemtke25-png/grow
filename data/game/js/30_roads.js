@@ -145,7 +145,8 @@ sHead.setColorAt(0,new THREE.Color('#ffffff'));   // 색 버퍼는 개수 0 으�
 for(const m of[sPole,sHead]){m.count=0;m.frustumCulled=false;scene.add(m);}sPole.castShadow=true;
 let MIDR=new Map(),MIDCW=[];
 // 신호 : 24분 한 바퀴 (가로 초록 10 · 노랑 2 · 세로 초록 10 · 노랑 2) · 밤엔 노란불 깜빡
-function sigOf(ax,md){const h=md/60;if(h>=23||h<6)return'blink';const c=md%24;if(ax==='h')return c<10?'g':c<12?'y':'r';return c<12?'r':c<22?'g':'y';}
+const SGT=24;
+function sigOf(ax,md){const h=md/60;if(h>=23||h<6)return'blink';const c=md%SGT,H=SGT/2;if(ax==='h')return c<H-2?'g':c<H?'y':'r';return c<H?'r':c<SGT-2?'g':'y';}
 const SIGCOL={g:new THREE.Color('#33d17a'),y:new THREE.Color('#ffc23a'),r:new THREE.Color('#ff4a3d'),o:new THREE.Color('#3a3a3a')};
 function signalTick(force){if(!SIG.length)return;const md=gameMin%1440,bl=Math.floor(performance.now()/500)%2,ph=sigOf('h',md)+sigOf('v',md)+(sigOf('h',md)==='blink'?bl:'');if(ph===sigPhase&&!force)return;sigPhase=ph;
   for(const S of SIG)for(const[n,ax]of S.poles||[]){const s=sigOf(ax,md);sHead.setColorAt(n,s==='blink'?(bl?SIGCOL.y:SIGCOL.o):SIGCOL[s]);}if(sHead.instanceColor)sHead.instanceColor.needsUpdate=true;}

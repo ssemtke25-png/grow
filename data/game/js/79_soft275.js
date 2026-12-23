@@ -119,8 +119,9 @@ const growSoft275=(()=>{
  const OB=4,OC={ready:false,gain:.3,off:0,w:0,h:0,L:[],pv:new T.Matrix4(),pos:new T.Vector3(),raw:null,iz:null,f:1,buf:[],wait:null,rt:null,on:true};
  const ocM=new T.ShaderMaterial({defines:{OB},uniforms:{d:{value:null},lim:{value:new T.Vector2()},nf:{value:1}},depthTest:false,depthWrite:false,blending:T.NoBlending,fog:false,toneMapped:false,vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
   fragmentShader:'uniform highp sampler2D d;uniform vec2 lim;uniform float nf;void main(){ivec2 o=ivec2(gl_FragCoord.xy)*OB,m=ivec2(lim);float a=0.,b=1.;for(int j=0;j<OB;j++)for(int i=0;i<OB;i++){float v=texelFetch(d,min(o+ivec2(i,j),m),0).r;a=max(a,v);b=min(b,v);}float v=min(a,.99999994)*256.;vec3 p;p.r=floor(v);v=(v-p.r)*256.;p.g=floor(v);p.b=min(255.,ceil((v-p.g)*256.));gl_FragColor=vec4(p/255.,ceil(sqrt(max(0.,1.-b*nf))*255.)/255.);}'}),ocS=new T.Scene();{const q=new T.Mesh(new T.PlaneGeometry(2,2),ocM);q.frustumCulled=false;ocS.add(q);}
+ function ocWant(){if(!OC.on||OC.wait||-camera.matrixWorld.elements[9]<-.42)return false;if(OC.off>0){OC.off--;return false;}return true;}   // 이번 장면에서 깊이를 읽어 둘까
  function ocPass(w,h,src){   // 방금 그린 정지층(A)의 깊이를 줄여서 읽어 오기 시작 (기다리지 않고 다음 장면에 받음)
-  if(!OC.on||OC.wait)return;if(-camera.matrixWorld.elements[9]<-.42)return;if(OC.off>0){OC.off--;return;}const bw=Math.ceil(w/OB),bh=Math.ceil(h/OB);if(!OC.rt||OC.rt.width<bw||OC.rt.height<bh){if(OC.rt)OC.rt.dispose();OC.rt=new T.WebGLRenderTarget(bw,bh,{depthBuffer:false,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});}
+  const bw=Math.ceil(w/OB),bh=Math.ceil(h/OB);if(!OC.rt||OC.rt.width<bw||OC.rt.height<bh){if(OC.rt)OC.rt.dispose();OC.rt=new T.WebGLRenderTarget(bw,bh,{depthBuffer:false,generateMipmaps:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter});}
   OC.rt.viewport.set(0,0,bw,bh);ocM.uniforms.d.value=src.depthTexture;ocM.uniforms.lim.value.set(w-1,h-1);ocM.uniforms.nf.value=(camera.far-camera.near)/camera.far;renderer.setRenderTarget(OC.rt);renderer.render(ocS,qc);
   const b=OC.buf.pop()||gl.createBuffer(),n=bw*bh*4;gl.bindBuffer(gl.PIXEL_PACK_BUFFER,b);gl.bufferData(gl.PIXEL_PACK_BUFFER,n,gl.STREAM_READ);gl.readPixels(0,0,bw,bh,gl.RGBA,gl.UNSIGNED_BYTE,0);gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);renderer.setRenderTarget(null);
   OC.wait={b,s:gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0),w:bw,h:bh,fw:w/OB,fh:h/OB,f:camera.projectionMatrix.elements[5]*h/2,near:camera.near,pv:new T.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),pos:new T.Vector3().setFromMatrixPosition(camera.matrixWorld)};gl.flush();}
@@ -163,7 +164,7 @@ const growSoft275=(()=>{
      const nx=n[s],ny=n[s+1],nz=n[s+2],l=A0*nx+B0*ny+C0*nz,m=A1*nx+B1*ny+C1*nz,f=A2*nx+B2*ny+C2*nz,d=127/Math.sqrt(l*l+m*m+f*f||1);N[u]=l*d+(l>0?.5:-.5);N[u+1]=m*d+(m>0?.5:-.5);N[u+2]=f*d+(f>0?.5:-.5);
      if(c){C[u]=c[s]*r+.5;C[u+1]=c[s+1]*g+.5;C[u+2]=c[s+2]*b+.5;}else{C[u]=r;C[u+1]=g;C[u+2]=b;}}X[w++]=mp[i];}}
   B.w=w;B.nv=nv;}
- // 세워 둔 차는 안 움직이므로 한 번 옮겨 적은 꼭짓점을 계속 쓰고, 매 장면 번호만 고름
+ // 세워 둔 차는 안 움직이므로 한 번 옮겨 적은 꼭짓점을 계속 쓰고, 매 장면 번호만 고름 (차 자리가 바뀌거나 120만 점을 넘으면 비우고 다시 담음)
  let pool=new Map(),poolV=-1;
  function putStill(B,key,q,M,o,tr,tg,tb,cx,cy,cz){let base=pool.get(key);const I=q.i;
   if(base===undefined){base=B.nv;if(base+q.nv>B.cap)bGrow(B,base+q.nv,B.w+I.length);pool.set(key,base);const c=q.c;B.nv+=q.nv;
@@ -173,7 +174,7 @@ const growSoft275=(()=>{
   const a0=M[o],a1=M[o+1],a2=M[o+2],b0=M[o+4],b1=M[o+5],b2=M[o+6],c0=M[o+8],c1=M[o+9],c2=M[o+10],dx=cx-M[o+12],dy=cy-M[o+13],dz=cz-M[o+14],x=(dx*a0+dy*a1+dz*a2)/(a0*a0+a1*a1+a2*a2),y=(dx*b0+dy*b1+dz*b2)/(b0*b0+b1*b1+b2*b2),z=(dx*c0+dy*c1+dz*c2)/(c0*c0+c1*c1+c2*c2),A=q.a,X=B.X,nt=I.length/3;let w=B.w;
   for(let t=0,e=0,k=0;t<nt;t++,e+=4,k+=3)if(A[e]*x+A[e+1]*y+A[e+2]*z>A[e+3]){X[w]=I[k]+base;X[w+1]=I[k+1]+base;X[w+2]=I[k+2]+base;w+=3;}B.w=w;}
  const PB=mkBatch(2);PB.m.name='parked275';root.add(PB.m);
- function cars(B,tol,still){if(still){B.w=0;if(poolV!==growLight275.parkV||B.nv>500000){poolV=growLight275.parkV;pool=new Map();B.nv=0;B.sent=0;}}const oc=OC.ready,E=growLight275.E_CAR,e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,px=growLight275.pxs;
+ function cars(B,tol,still){if(still){B.w=0;if(poolV!==growLight275.parkV||B.nv>1200000){poolV=growLight275.parkV;pool=new Map();B.nv=B.sent=B.last=0;}}const oc=OC.ready,E=growLight275.E_CAR,e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,px=growLight275.pxs;
   for(const s of growLight275.SETS){const K=s.K,a=still?K.pa:K.a,b=still?K.pb:K.b;if(!a||!a.count)continue;if(still&&!B.mt)B.mt=B.m.material=b.material;const M=a.instanceMatrix.array,C=a.instanceColor?a.instanceColor.array:null,lv=s.mv.lv;
    for(let i=0;i<a.count;i++){const o=i*16,x=M[o+12],y=M[o+13],z=M[o+14];let out=false;for(let q=0;q<6;q++){const p=pl[q],v=p.normal;if(v.x*x+v.y*y+v.z*z+p.constant<-4){out=true;break;}}if(out||oc&&hid(x,y+.9,z,2,1.1,2))continue;
     const d=Math.sqrt((x-cx)**2+(y-cy)**2+(z-cz)**2)-3,t=tol*Math.max(.5,d)*px/1.35;let k=0;while(k<E.length&&E[k]<=t)k++;
@@ -229,8 +230,17 @@ vC=c*L*(1.-f);vF=e*(1.-f)+fogColor*f;
 #endif
 #else
 vC=mix(c*L+e,fogColor,f);
+#endif
 #ifdef TWO
-vec3 L2=uG+uA*(.5-n.y*.5)+uS*max(0.,-dot(n,uD))+uM*max(0.,-dot(n,uN));vB=mix(c*L2+e,fogColor,f);
+vec3 L2=uG+uA*(.5-n.y*.5)+uS*max(0.,-dot(n,uD))+uM*max(0.,-dot(n,uN));
+#ifdef MAPPED
+#ifdef EMAP
+vB=(c*L2+e)*(1.-f);
+#else
+vB=c*L2*(1.-f);
+#endif
+#else
+vB=mix(c*L2+e,fogColor,f);
 #endif
 #endif
 gl_Position=projectionMatrix*mv;}`;
@@ -250,7 +260,12 @@ t=t*(t*(t*.305306011+.682171111)+.012522878);
 #ifdef LAND
 t*=diffuse;float b=step(t.r*1.14,t.b)*step(t.g*1.04,t.b);t=mix(t,vec3(.82,.88,.94),snow*.64*(1.-b));
 #endif
+
+#ifdef TWO
+gl_FragColor=vec4(t*(gl_FrontFacing?vC:vB)+vF,1.);
+#else
 gl_FragColor=vec4(t*vC+vF,1.);
+#endif
 #else
 #ifdef TWO
 gl_FragColor=vec4(gl_FrontFacing?vC:vB,1.);
@@ -262,7 +277,7 @@ gl_FragColor=vec4(vC,1.);
  let tex1=null;   // 땅 그림 (비스듬한 면 선명하게 하기를 뺀 것)
  function fast(m){let q=FM.get(m);if(q!==undefined)return q;q=m;const L=m===land.material;
   if(m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest&&!m.flatShading&&m.side!==T.BackSide&&!m.normalMap){const d={},mp=L?(tex1||(tex1=new T.CanvasTexture(tc))):m.map&&m.map!==growGlowTex?m.map:null;
-   if(mp){d.MAPPED=1;if(mp.encoding===T.sRGBEncoding)d.SRGB=1;if(m.emissiveMap)d.EMAP=1;}if(L)d.LAND=1;if(m===winMC)d.LIT=1;if(m===growGlowSignBatch)d.SIGNGLOW=1;if(m===VCM)d.SNOWV=1;if(m.side===T.DoubleSide&&!mp)d.TWO=1;
+   if(mp){d.MAPPED=1;if(mp.encoding===T.sRGBEncoding)d.SRGB=1;if(m.emissiveMap)d.EMAP=1;}if(L)d.LAND=1;if(m===winMC)d.LIT=1;if(m===growGlowSignBatch)d.SIGNGLOW=1;if(m===VCM)d.SNOWV=1;if(m.side===T.DoubleSide&&!L)d.TWO=1;
    q=new T.ShaderMaterial({defines:d,uniforms:Object.assign({diffuse:{value:m.color},emi:{value:m.emissive.clone().multiplyScalar(m.emissiveIntensity)},map:{value:mp},dk:{value:1-m.metalness}},LU),vertexShader:VS,fragmentShader:FS,side:m.side,vertexColors:m.vertexColors,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits,depthWrite:m.depthWrite,fog:false,toneMapped:false});}
   FM.set(m,q);return q;}
  function fastLight(){const c=(u,x,k)=>u.value.copy(x).multiplyScalar(k),dir=(u,L)=>u.value.copy(L.position).sub(L.target.position).normalize();c(LU.uS,sun.color,sun.intensity);dir(LU.uD,sun);c(LU.uM,moonL.color,moonL.intensity);dir(LU.uN,moonL);
@@ -367,9 +382,18 @@ gl_FragColor=vec4(vC,1.);
  function putL(K){for(const[L,c,i,g,p,t]of K){L.color.copy(c);L.intensity=i;if(g)L.groundColor.copy(g);L.position.copy(p);if(t)L.target.position.copy(t);L.updateMatrixWorld();if(t)L.target.updateMatrixWorld();}}
 
  // ── 6. 정지층 그리기 ──
+ // 하늘은 땅 끝 너머로만 보임 → 화면 왼끝·오른끝에서 눈길이 땅에 닿는 가장 높은 줄까지는 하늘이 없음 → 그 위만 칠함 (내려다볼 때는 아예 안 그림)
+ const skV=new T.Vector3(),skR=new T.Vector4();let skLow=0,skVer=-1,skTo=[0,0,0];
+ function skyRow(){const e=camera.matrixWorld.elements,x=e[12],y=e[13],z=e[14],P=geo.attributes.position;if(Math.abs(x)>HX-2||Math.abs(z)>HZ-2)return 0;
+  if(skVer!==P.version){skVer=P.version;skLow=1e9;for(let i=1,a=P.array;i<a.length;i+=3)if(a[i]<skLow)skLow=a[i];}
+  if(y<=skLow)return 0;const on=(a,b)=>{skV.set(a,b,.5).unproject(camera);const dx=skV.x-x,dy=skV.y-y,dz=skV.z-z;if(dy>-1e-6)return false;const t=(skLow-y)/dy;return Math.abs(x+dx*t)<HX-2&&Math.abs(z+dz*t)<HZ-2;};
+  let r=1;for(const a of[-1,1]){if(on(a,1))continue;if(!on(a,-1))return 0;let lo=-1,hi=1;for(let k=0;k<9;k++){const m=(lo+hi)/2;if(on(a,m))lo=m;else hi=m;}r=Math.min(r,(lo+1)/2);}return r;}   // 0 화면 전체에 보일 수 있음 … 1 전혀 안 보임
+ const seeSky=()=>skyRow()<1;
+ sky.onBeforeRender=()=>{const[w,h]=skTo;if(!w)return;const y=Math.max(0,Math.floor(skyRow()*h)-2);renderer.state.setScissorTest(true);renderer.state.scissor(skR.set(0,y,w,h-y));};
+ sky.onAfterRender=()=>{const[w,h,k]=skTo;if(!w)return;renderer.state.scissor(skR.set(0,0,w,h));renderer.state.setScissorTest(!!k);};
  let bgKeep=null;const clr=v=>{if(v){if(bgKeep){scene.background=bgKeep;bgKeep=null;}renderer.autoClear=true;}else{if(!bgKeep){bgKeep=scene.background;scene.background=null;}renderer.autoClear=false;}};   // 지우지 않고 덧그리기
  function draw(mask){camera.layers.mask=mask;renderer.render(scene,camera);camera.layers.mask=1;}
- const MM=[1,1,1,.92,.85],TT=[1.1,1.8,2.75,3.2,3.2];let mi=0;   // 움직이는 동안만 : 느린 PC 일수록 뒤 단계 (해상도 · 모형을 몇 점까지 어긋나게 해도 되나)
+ const MM=[1,1,1,1],TT=[1.1,1.8,2.75,3.2];let mi=0;   // 움직이는 동안만 : 느린 PC 일수록 뒤 단계 (해상도는 늘 그대로 — 줄여서 늘려 붙이면 차선 같은 가는 줄의 점이 흐트러짐 · 모형을 몇 점까지 어긋나게 해도 되나)
  function take(id){LAY.length=0;for(const o of S){o.__s.a=id;o.layers.mask=3;LAY.push(o);}}
  const sw=[];let full=false;
  function toFast(){sw.length=0;if(full)return;const f=o=>{const a=o.material;if(Array.isArray(a))return;const b=fast(a);if(b!==a){sw.push(o,a);o.material=b;}};
@@ -379,11 +403,13 @@ gl_FragColor=vec4(vC,1.);
   job=null;const mm=all?MM[mi]:1,w=Math.max(1,Math.round(W*mm)),h=Math.max(1,Math.round(H*mm));A.viewport.set(0,0,w,h);A.scissor.set(0,0,w,h);
   if(!full)fastLight();let t0=performance.now();faces(full?m=>m:fast,1e9,tol,true);DG.pick=performance.now()-t0;t0=performance.now();cars(PB,tol,true);DG.parked=performance.now()-t0;
   if(!fineOff){const e=camera.matrixWorld.elements,px=.7*growLight275.pxs/mm;for(const o of S){if(o.__s.px||o===sky||o.isInstancedMesh||!o.frustumCulled)continue;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ss.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);const c=ss.center,r=ss.radius;if(r<px*Math.hypot(c.x-e[12],c.y-e[13],c.z-e[14])||OC.ready&&hid(c.x,c.y,c.z,r,r,r))o.layers.mask=1;}}   // 점 하나보다 작은 간판·완전히 가려진 작은 것은 건너뜀 (멈추면 다시 그림)
-  toFast();sky.renderOrder=50;root.visible=true;renderer.setRenderTarget(A);clr(true);draw(2);ocPass(w,h,A);renderer.setRenderTarget(null);root.visible=false;sky.renderOrder=-10;
+  if(!seeSky())sky.layers.mask=1;
+  const oc=ocWant(),to=all&&mm===1&&!oc?null:A;   // 움직이는 장면은 바로 화면에 그림 (따로 그려 옮겨 붙이는 값을 아낌) · 깊이를 읽어 둘 때만 따로 그린 뒤 붙임
+  toFast();sky.renderOrder=50;root.visible=true;renderer.setRenderTarget(to);clr(true);skTo=[w,h,to?1:0];draw(2);skTo[0]=0;if(oc)ocPass(w,h,A);renderer.setRenderTarget(null);root.visible=false;sky.renderOrder=-10;
   if(all){movers(tol);cut();for(const B of MBS.values())if(B.m.visible)B.m.material=fast(B.mt);for(const o of D)if(o.layers.mask&4&&!Array.isArray(o.material)&&o.isMesh){const b=fast(o.material);if(b!==o.material){sw.push(o,o.material);o.material=b;}}
-   clr(false);renderer.setRenderTarget(A);dyn.visible=true;draw(4);dyn.visible=false;renderer.setRenderTarget(null);clr(true);for(const B of MBS.values())B.m.material=B.mt;}
+   clr(false);renderer.setRenderTarget(to);dyn.visible=true;draw(4);dyn.visible=false;renderer.setRenderTarget(null);clr(true);for(const B of MBS.values())B.m.material=B.mt;}
   unFast();   // 하늘은 맨 나중에 (가려진 곳은 안 칠하게)
-  layId++;take(layId);pend=0;shown={rt:A,all,mx:w/W,my:h/H,id:layId,sig:sigNow.slice(0,lightSig(sigNow)),slow:slowV};prev=null;needSync=false;syncs++;}
+  layId++;take(layId);pend=0;shown={rt:A,all,here:!to,mx:w/W,my:h/H,id:layId,sig:sigNow.slice(0,lightSig(sigNow)),slow:slowV};prev=null;needSync=false;syncs++;}
  // 멈췄을 때 : 4배 부드러운 판에 여러 장면으로 나눠 그림
  let job=null,restT=0,lastFine=0,dtN=16,dtRest=40,syncs=0,fines=0,fineMs=0;
  const cost=o=>{const g=o.geometry,n=g.index?g.index.count:g.attributes.position?g.attributes.position.count:0;return n/3*(o.isInstancedMesh?o.count*1.5:1)+(o.isInstancedMesh?o.count*60:0)+350;};
@@ -392,15 +418,15 @@ gl_FragColor=vec4(vC,1.);
    const d=o.frustumCulled?Math.max(.5,sp.center.distanceTo(cp)-sp.radius):500;let c=cost(o);if(ld){const px=sp.radius/Math.max(1,d)/growLight275.pxs;c+=Math.min(W*H*.6,px*px*1.2)*.25;}((Array.isArray(o.material)?o.material[0]:o.material).transparent?late:L).push({o,d:ld?d+1e5:d,c});};
   const set=S.slice();for(const m of faces(m=>m,7000,.5))L.push({o:m,d:m.userData.d,c:m.geometry.drawRange.count/3*1.6+350});for(const o of set)if(o!==sky&&!o.__s.px)add(o,false);
   for(const g of root.children){if(!g.visible||g===pxg||g===PB.m)continue;for(const q of g.children)if(!q.userData.px)add(q,false);}if(PB.m.visible)L.push({o:PB.m,d:1,c:PB.w/3*1.6+350});
-  L.sort((a,b)=>a.d-b.d);const list=[{o:sky,c:60000,d:0},...L,...late.sort((a,b)=>b.d-a.d)];
+  L.sort((a,b)=>a.d-b.d);if(seeSky())L.push({o:sky,c:30000,d:0});const list=[...L,...late.sort((a,b)=>b.d-a.d)];   // 하늘은 다른 것 다음에 (가려진 곳은 안 칠하게)
   let sum=0;for(const q of list)sum+=q.c;
-  job={snow:snowU()?snowU().value:0,to,list,i:0,set,step:sum/(kindOf==='light'?26:16),nL:1+L.length,lights:keepL(),fog:scene.fog.color.clone(),bg:scene.background.clone(),sig:sigNow.slice(0,lightSig(sigNow)),slow:slowV,t0:performance.now(),kind:kindOf,n:0};}
+  job={snow:snowU()?snowU().value:0,to,list,i:0,set,step:sum/(kindOf==='light'?26:16),nL:L.length,lights:keepL(),fog:scene.fog.color.clone(),bg:scene.background.clone(),sig:sigNow.slice(0,lightSig(sigNow)),slow:slowV,t0:performance.now(),kind:kindOf,n:0};}
  const snowU=()=>{const u=renderer.properties.get(VCM).uniforms;return u&&u.growSnow;};   // 쌓인 눈도 그리기 시작할 때 것으로 고정
  function stepFine(){const J=job,su=snowU(),sv=su?su.value:0;if(su)su.value=J.snow;let c=0;const pick=[];while(J.i<J.list.length&&(c<J.step||!pick.length)){if(J.i===J.nL&&pick.length)break;const q=J.list[J.i++];if(!q.o.visible)continue;pick.push(q.o);c+=q.c;}   // 반투명은 맨 마지막에
   const now=keepL(),fg=scene.fog.color.clone(),bg=scene.background.clone();putL(J.lights);scene.fog.color.copy(J.fog);scene.background.copy(J.bg);
-  const old=pick.map(o=>o.layers.mask);for(const o of pick)o.layers.mask=8;root.visible=true;renderer.setRenderTarget(MS.rt);clr(J.n===0);draw(8);renderer.setRenderTarget(null);root.visible=false;clr(true);pick.forEach((o,i)=>{o.layers.mask=old[i];});
+  const old=pick.map(o=>o.layers.mask);for(const o of pick)o.layers.mask=8;root.visible=true;renderer.setRenderTarget(MS.rt);clr(J.n===0);skTo=[W,H,0];draw(8);skTo[0]=0;renderer.setRenderTarget(null);root.visible=false;clr(true);pick.forEach((o,i)=>{o.layers.mask=old[i];});
   if(su)su.value=sv;putL(now);scene.fog.color.copy(fg);scene.background.copy(bg);J.n++;
-  if(J.i>=J.list.length){resolve(MS,F[J.to],true);if(!OC.raw)ocPass(W,H,F[J.to]);const was=shown;layId++;LAY.length=0;for(const o of J.set){const r=o.__s;r.a=layId;LAY.push(o);if(r.dyn||o.layers.mask===5||BAKED.has(o))continue;o.layers.mask=3;}
+  if(J.i>=J.list.length){resolve(MS,F[J.to],true);if(!OC.raw&&ocWant())ocPass(W,H,F[J.to]);const was=shown;layId++;LAY.length=0;for(const o of J.set){const r=o.__s;r.a=layId;LAY.push(o);if(r.dyn||o.layers.mask===5||BAKED.has(o))continue;o.layers.mask=3;}
    shown={rt:F[J.to],mx:1,my:1,id:layId,sig:J.sig,slow:J.slow,fine:true};prev=was;fadeT=performance.now();fadeD=J.kind==='light'?Math.max(500,Math.min(1500,fadeT-J.t0+250)):180;fines++;fineMs=fadeT-J.t0;lastFine=fadeT;job=null;}}
 
  // 안 움직이는 「찍어 그리기」는 한 덩어리로 구움
@@ -408,7 +434,7 @@ gl_FragColor=vec4(vC,1.);
    if(o.isInstancedMesh){if(o.count<20||t>220||t*o.count>160000)continue;bake(o);nb++;}}
   if(nb)S=S.filter(o=>!BAKED.has(o));return nb;}
 
- const T275={noBatch:false,tolX:-1,movers,cut,rest0:()=>{restT=-1e9;lastFine=-1e9;},noFade:()=>{prev=null;},hold:()=>{lastFine=performance.now();restT=performance.now();},faces,PX,MBS,PB,batchOf,get dynG(){return dyn;},pxg,fast,get dw(){return dw;},get DI(){return DI;},LASTW,FWHY,get S(){return S;},get D(){return D;},BAKED,LR,OC,hid,ocTake,root,get job(){return job;},get shown(){return shown;},force:()=>{why('직접');},get mi(){return mi;},set mi(v){mi=v;moveN=0;},set full(v){full=v;},FM,toFast,unFast,set aa(v){aaD=v;aaHold=v?0:1e12;}};   // 시험용 손잡이
+ const T275={MM,TT,skyRow,get A(){return A;},get MS(){return MS;},toScreen,noBatch:false,tolX:-1,movers,cut,rest0:()=>{restT=-1e9;lastFine=-1e9;},noFade:()=>{prev=null;},hold:()=>{lastFine=performance.now();restT=performance.now();},faces,PX,MBS,PB,batchOf,get dynG(){return dyn;},pxg,fast,get dw(){return dw;},get DI(){return DI;},LASTW,FWHY,get S(){return S;},get D(){return D;},BAKED,LR,OC,hid,ocTake,root,get job(){return job;},get shown(){return shown;},force:()=>{why('직접');},get mi(){return mi;},set mi(v){mi=v;moveN=0;},set full(v){full=v;},FM,toFast,unFast,set aa(v){aaD=v;aaHold=v?0:1e12;}};   // 시험용 손잡이
  // ── 7. 한 장면 ──
  let aaD=false,aaSum=0,aaN=0,aaHold=0;
  let baked1=false,fineOff=false,lastT=0,bakeT=0,moveN=0,moveAvg=0,stillN=0;
@@ -421,7 +447,7 @@ gl_FragColor=vec4(vC,1.);
   if(moved||needSync){   // 카메라가 움직였거나 도시 모양이 바뀜
    if(!baked1){baked1=true;bakeSome(now,99);}
    if(moved){moveAvg=moveN?moveAvg*.75+dtN*.25:dtN;moveN++;if(moveN>3&&localStorage.getItem('grow_sharp270')!=='1'){if(moveAvg>58&&mi<MM.length-1){mi++;moveN=1;}else if(moveAvg<30&&mi>0&&moveN>30){mi--;moveN=1;}}}
-   if(localStorage.getItem('grow_sharp270')==='1')mi=0;const tol=T275.tolX>=0?T275.tolX:TT[moved?mi:0];growLight275.pickLod(tol);sync(tol,moved);restT=now;stillN=0;if(shown.all){toScreen(A,shown.mx,shown.my);aaSum=aaN=0;return;}
+   if(localStorage.getItem('grow_sharp270')==='1')mi=0;const tol=T275.tolX>=0?T275.tolX:TT[moved?mi:0];growLight275.pickLod(tol);sync(tol,moved);restT=now;stillN=0;if(shown.all){if(!shown.here)toScreen(A,shown.mx,shown.my);aaSum=aaN=0;return;}
   }else{if(stillN===0)lodT=1;moveN=Math.min(moveN,1);stillN++;if(!job)dtRest=dtRest*.9+dtN*.1;
    if(job)stepFine();   // 멈춘 뒤 16장면(빛 바뀜은 26장면)에 나눠 다듬음
    else if(!fineOff&&!prev&&now-restT>140&&fl<=0){const d=sigDiff(shown.sig),light=d>.006;
