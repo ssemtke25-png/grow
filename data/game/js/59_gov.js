@@ -79,7 +79,7 @@ function smokeTick(now){let n=0;const t=now/1000,Mx=new THREE.Matrix4(),V=new TH
 //  2. 좋아지는 집 : 만족도가 높은 집부터 꽃상자 → 담장·태양광 (집마다 따로)
 // ════════════════════════════════════════════════════════════════
 function applyTier(o){if(!B[o.k].pop)return;const t=o.hap>=82?2:o.hap>=66?1:0;if(o.tier===t)return;o.tier=t;
-  if(o.tg){o.m.remove(o.tg);o.tg=null;}if(t){const g=new THREE.Group(),bb=new THREE.Box3().setFromObject(o.m),sz=bb.getSize(new THREE.Vector3()),inv=new THREE.Matrix4().copy(o.m.matrixWorld).invert();
+  if(o.tg){o.m.remove(o.tg);o.tg=null;}if(t&&o.m.userData.mini){const g=MINI300.tier(o,t);o.m.add(g);o.tg=g;}else if(t){const g=new THREE.Group(),bb=new THREE.Box3().setFromObject(o.m),sz=bb.getSize(new THREE.Vector3()),inv=new THREE.Matrix4().copy(o.m.matrixWorld).invert();
     const L=v=>v.applyMatrix4(inv);const top=L(new THREE.Vector3((bb.min.x+bb.max.x)/2,bb.max.y,(bb.min.z+bb.max.z)/2));const[w,d]=dims(o.k,0),fz=d*CS/2-.45;
     for(let q=0;q<3;q++){box(g,.55,.3,.3,'#8a5a3a',-w*CS/2+.8+q*.8,.15,fz);sph(g,.2,['#f27a9a','#f2d03a','#e65a5a'][q],-w*CS/2+.8+q*.8,.42,fz);}
     if(t>=2){const sp=box(g,Math.min(2.4,sz.x*.6),.08,Math.min(1.6,sz.z*.4),'#1f3d6b',top.x,top.y+.08,top.z);sp.rotation.x=-.25;box(g,w*CS-.4,.5,.12,'#f4f1ea',0,.25,d*CS/2-.12);}

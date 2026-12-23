@@ -60,18 +60,21 @@ const SIGN_AT={};function signAt(k){if(SIGN_AT[k]!==undefined)return SIGN_AT[k];
 function frontInfo(k){if(FRONT_INFO[k])return FRONT_INFO[k];const m=getModel(k);m.updateMatrixWorld(true);let best=null;const bb=new THREE.Box3();
   m.traverse(o=>{if(!o.isMesh)return;bb.setFromObject(o);if(bb.max.y>1.6&&bb.min.y<1.0&&bb.max.x-bb.min.x>1.2&&(!best||bb.max.z>best.z))best={z:bb.max.z,x:bb.max.x};});
   return FRONT_INFO[k]=best?{z:best.z+.04,x:Math.max(.35,best.x-.5),wall:1}:{z:B[k].d*CS/2-.35,x:B[k].w*CS/2-.6,wall:0};}
-// 0.9 건물번호판 (주소정보시설규칙 별표 12) : 일반용 = 위가 뾰족한 오각형 · 관공서용·국가유산용 = 네모
-function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[k])return plateTexC[k];const cv=document.createElement('canvas');cv.width=256;cv.height=pent?200:128;const g=cv.getContext('2d');
-  g.fillStyle='#1f4ea3';g.strokeStyle='#fff';g.lineWidth=5;g.textAlign='center';g.textBaseline='middle';
-  if(pent){g.beginPath();g.moveTo(4,62);g.lineTo(128,4);g.lineTo(252,62);g.lineTo(252,196);g.lineTo(4,196);g.closePath();g.fill();g.beginPath();g.moveTo(16,68);g.lineTo(128,16);g.lineTo(240,68);g.lineTo(240,184);g.lineTo(16,184);g.closePath();g.stroke();
-    g.fillStyle='#fff';let fs=26;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>200&&fs>12){fs-=2;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,128,88);g.font='bold 62px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(no),128,146);}
-  else{g.fillRect(0,0,256,128);g.strokeRect(9,9,238,110);g.fillStyle='#fff';let fs=30;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>215&&fs>14){fs-=2;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,128,38);g.font='bold 58px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(no),128,86);}
-  return plateTexC[k]=new THREE.CanvasTexture(cv);}
+// 건물번호판 : 일반용 = 위가 뾰족한 오각형 · 관공서용·국가유산용 = 네모
+// 2.9.6 : 2025년부터 바뀐 규칙 배치로 (청색 바탕 · 위에 건물번호, 아래에 도로명) · 그늘과 밤에도 읽히게 스스로 조금 밝음
+function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[k])return plateTexC[k];const H=pent?256:190,cv=document.createElement('canvas'),F='px "Malgun Gothic", "맑은 고딕", "Noto Sans CJK KR", sans-serif';cv.width=320;cv.height=H;const g=cv.getContext('2d');
+  g.fillStyle='#0a56b4';g.fillRect(0,0,320,H);g.strokeStyle='#ffffff';g.lineWidth=6;g.lineJoin='round';
+  if(pent){g.beginPath();g.moveTo(160,11);g.lineTo(308,79);g.lineTo(308,244);g.lineTo(12,244);g.lineTo(12,79);g.closePath();g.stroke();}else g.strokeRect(11,11,298,H-22);
+  g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';const fit=(t,s,w,y)=>{g.font='bold '+s+F;while(g.measureText(t).width>w&&s>14){s-=2;g.font='bold '+s+F;}g.fillText(t,160,y);};
+  fit(String(no),pent?116:92,pent?228:270,pent?108:72);fit(name,pent?70:56,272,pent?200:142);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return plateTexC[k]=t;}
+const plateMat=(name,no,pent)=>{const t=plateTex(name,no,pent);return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.32,roughness:.5});};
+// 오각형 판 (폭 1.02) : 투명하게 도려내지 않고 모양 그대로
+const PENT_GEO=(()=>{const w=1.02,V=[[-.5,-.4],[.5,-.4],[.5,.17],[0,.4],[-.5,.17]],P=[],N=[],U=[];for(let i=1;i<4;i++)for(const j of[0,i,i+1]){const[x,y]=V[j];P.push(x*w,y*w,0);N.push(0,0,1);U.push(x+.5,(y+.4)/.8);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g;})();
 // 번호판 자리는 모형·바라보는 쪽·크기가 같으면 늘 같으므로 한 번 찾은 것을 다시 씀 (집집마다 모형을 훑던 것 → 큰 마을 여는 시간 줄임)
 const PLATE_AT=new Map();function plateSig(o,nx,nz,pent){const s=o.m.scale;let k=o.k+'|'+((FRONT.findIndex(([a,b])=>a===nx&&b===nz)-o.rot+4)&3)+'|'+s.x+','+s.y+','+s.z+'|'+(pent?1:0);o.m.traverse(m=>{if(m===o.m)return;const p=m.position,q=m.quaternion,c=m.scale;k+=m.isMesh?'/'+m.geometry.id:'/g';k+=','+p.x.toFixed(4)+','+p.y.toFixed(4)+','+p.z.toFixed(4)+','+q.x.toFixed(4)+','+q.y.toFixed(4)+','+q.z.toFixed(4)+','+q.w.toFixed(4)+','+c.x.toFixed(4)+','+c.y.toFixed(4)+','+c.z.toFixed(4);});if(o.m.isMesh)k+='//'+o.m.geometry.id;return k;}
 function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.deco&&!b.noPlate&&o.road){ad=addressOf(o);if(ad&&ad.road.name)want=ad.road.name+'|'+ad.no;}
   if(o.plateKey===want)return;if(o.chunked)markChunk(o);if(o.plate){o.plate.parent&&o.plate.parent.remove(o.plate);o.plate=null;}o.plateKey=want;if(!want)return;
-  const g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(new THREE.PlaneGeometry(1.02,pent?.81:.51),new THREE.MeshStandardMaterial({map:plateTex(ad.road.name,ad.no,pent),roughness:.5,transparent:pent,alphaTest:pent?.5:0}));
+  const g=new THREE.Group(),pent=!['pub','edu'].includes(b.cat)&&!b.land,pm=new THREE.Mesh(pent?PENT_GEO:new THREE.PlaneGeometry(1.02,.605),plateMat(ad.road.name,ad.no,pent));
   // Use the actual access side; raycast the built model, not a generic bounding box.
   const [ww,dd]=dims(o.k,o.rot),cx0=o.g.position.x,cz0=o.g.position.z;let best=null;
   for(const [i,j] of frontCells(o.k,o.i0,o.j0,o.rot).concat(ringCells(o.k,o.i0,o.j0,o.rot))){const r=roads.get(key(i,j));if(!r||r.id!==ad.road.id||r.tn)continue;const dx=cx(i)-cx0,dz=cz(j)-cz0;const nx=Math.abs(dx/ww)>Math.abs(dz/dd)?Math.sign(dx):0,nz=nx?0:Math.sign(dz);best={nx,nz};break;}
@@ -80,7 +83,7 @@ function setPlate(o){if(o.t<1)return;const b=B[o.k];let want='',ad=null;if(!b.de
   o.g.updateMatrixWorld(true);const sy=Math.abs(o.m.scale.y)||1,sx=Math.abs(o.m.scale.x)||1,sz=Math.abs(o.m.scale.z)||1,hs=nx?sz:sx,ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(-nx,0,-nz),0,edge*1.7);
   let pt=null,ratio=1;const base=o.g.position.y+o.m.position.y,FR=FRONT[o.rot],SA=FR[0]===nx&&FR[1]===nz?signAt(o.k):null,sig=plateSig(o,nx,nz,pent),was=PLATE_AT.get(sig);
   if(was){if(was.q){pt=new THREE.Vector3(cx0+nx*was.dep+nz*was.dx,base+was.dy,cz0+nz*was.dep-nx*was.dx);ratio=was.q;}}else{
-  for(const q of [1,.73,.55]){if(pt)break;const w=.51*q*hs,h=(pent?.405:.255)*q*sy;
+  for(const q of [1,.73,.55]){if(pt)break;const w=.51*q*hs,h=(pent?.408:.303)*q*sy;
    for(const [dx,dy] of [[side,1.55],[side,1.22],[-side,1.55],[side,.86],[-side,.86],[side,.62]]){if(SA&&Math.abs(dx)-w<SA[3]/2+.04&&Math.abs(dy-SA[1])<SA[4]/2+h+.04||dy-h<.12)continue;let hits=[];   // 이름판을 가리지 않는 자리만 (2.7.7)
     for(const [u,v] of [[0,0],[-w,-h],[-w,h],[w,-h],[w,h]]){ray.ray.origin.set(cx0+nx*(edge+.45)+nz*(dx+u),base+dy+v,cz0+nz*(edge+.45)-nx*(dx+u));const hit=ray.intersectObject(o.m,true).find(h=>h.object.isMesh);if(hit)hits.push(hit.distance);else break;}
     if(hits.length===5&&Math.max(...hits)-Math.min(...hits)<.38){const dep=edge+.45-Math.min(...hits)+.095;pt=new THREE.Vector3(cx0+nx*dep+nz*dx,base+dy,cz0+nz*dep-nx*dx);ratio=q;PLATE_AT.set(sig,{q,dx,dy,dep});break;}
