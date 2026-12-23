@@ -24,8 +24,7 @@ skObs(document.getElementById('clock'),()=>{let h=12;try{h=(gameMin/60)%24;}catc
 for(const[id,ic]of[['bWant','wants'],['bTour','tour']])skDeEmoji(document.getElementById(id),ic);
 {for(const[id,t]of[['bWant','주민 바람'],['bFollow','캐릭터 따라가기'],['bWho','캐릭터 바꾸기'],['bTour','둘러보기']]){const e=document.getElementById(id);if(e&&!e.title)e.title=t;}const f=document.getElementById('bFollow');if(f)f.insertAdjacentHTML('afterbegin',skIcon('follow'));const w=document.getElementById('bWho');if(w)w.insertAdjacentHTML('afterbegin',skIcon('who'));}
 // 오른쪽 아래 단추
-{const set=(id,ic,lab)=>{const b=document.getElementById(id);if(b)b.innerHTML=skIcon(ic)+`<small>${lab}</small>`;};set('bSave','save','저장');set('bUndo','undo','되돌림');set('bDig','dig','허물기');
- const m=document.getElementById('bMus');if(m)skObs(m,()=>{const on=m.textContent.includes('🎵')||m.dataset.on==='1';if(!/[🎵🔇]/u.test(m.textContent))return;m.dataset.on=on?'1':'0';m.innerHTML=skIcon('music')+`<small>${on?'음악 켬':'음악 끔'}</small>`;m.classList.toggle('off',!on);});}
+{const set=(id,ic,lab)=>{const b=document.getElementById(id);if(b)b.innerHTML=skIcon(ic)+`<small>${lab}</small>`;};set('bSave','save','저장');set('bUndo','undo','되돌림');set('bDig','dig','허물기');}
 // 정보 창 제목 : 이모지 → 그 종류 아이콘
 const SK_CAT={road:'road',zone:'zone',home:'home',shop:'shop',work:'work',trans:'trans',pub:'pub',edu:'edu',farm:'farm',fun:'fun',deco:'deco',land:'land'};
 skObs(document.getElementById('iT'),()=>{const t=document.getElementById('iT');if(!EMORX.test(t.textContent))return;let ic='news';const s=typeof sel!=='undefined'?sel:null;

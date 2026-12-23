@@ -72,7 +72,7 @@ const growStroll278=(()=>{
  function shore(W){const N=[],id=new Map(),E=[],nm=[],nd=p=>{const k=Math.round(p.x*4)+','+Math.round(p.z*4);let i=id.get(k);if(i===undefined){id.set(k,i=N.length);N.push([p.x,p.z]);nm.push([p.nx||0,p.nz||0]);}return i;};for(const[a,b]of W)E.push([nd(a),nd(b)]);
   const S=[],near=(x,z)=>{let b=0,d=1e9;N.forEach((p,i)=>{const e=hy(p[0]-x,p[1]-z);if(e<d){d=e;b=i;}});return b;};for(const s of growWaterfront267.seats())for(const d of[-.3,.3])S.push(['seat',s.x-s.nz*d,s.z+s.nx*d,Math.atan2(-s.nx,-s.nz),near(s.x,s.z),'abs'+s.y]);
   N.forEach((p,i)=>{if(i%4===1){const[nx,nz]=nm[i];S.push([i%12===1?'photo':'look',p[0]-nx*1.3,p[1]-nz*1.3,Math.atan2(-nx,-nz),i]);}});
-  const ar=make('shore'+W.length+':'+Math.round(W[0][0].x*10),null,{N,E,S,cap:Math.min(22,Math.max(4,Math.round(N.length*.28))),wide:1.25,big:1,gate:0},(x,z)=>[x,z],0,(x,z)=>{const y=growWaterfront267.walkHeight(x,z);return Number.isFinite(y)?y+.02:groundAt(x,z)+.04;},'호민지 산책로');
+  const ar=make('shore'+W.length+':'+Math.round(W[0][0].x*10),null,{N,E,S,cap:Math.min(22,Math.max(4,Math.round(N.length*.28))),wide:1.25,big:1,gate:0},(x,z)=>[x,z],0,(x,z)=>{const y=growWaterfront267.walkHeight(x,z);return Number.isFinite(y)?y+.02:groundAt(x,z)+.04;},DEMO_DC&&!growWaterfront267.walks.length?'호민지 산책로':'물가 산책로');
   // 드나드는 곳 : 인도가 가장 가까운 자리
   let b=null;const G=MV.walkGraph();N.forEach((p,i)=>{const f=G.find(p[0],p[1],14);if(f&&(!b||f.d<b.d)){const g=ar.gate;ar.gate=i;const o=outWay(ar);ar.gate=g;if(o)b={d:o.d,i,o};}});if(b){ar.gate=b.i;ar.out=b.o;}else ar.out=null;return ar;}
  // 역사문화마을 : 돌길을 오가며 가게에 들어갔다 나옴

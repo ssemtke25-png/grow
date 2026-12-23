@@ -364,7 +364,7 @@ body.grow-night #top .stat,body.grow-night #top .stat b,body.grow-night #clock,b
 #grow270search input{padding:10px;border:1px solid #cabb9d;border-radius:7px;min-width:0;font:inherit;user-select:text}
 #grow270sound label{display:flex;align-items:center;justify-content:space-between}
 #grow270travel[hidden],#grow270search[hidden]{display:none!important}
-body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(#wayBar):not(#wayCover):not(#grow272bubble):not(.gs-panel):not(.gs-bubble):not(script):not(style){visibility:hidden!important}
+body.grow270-travel> :not(canvas):not(#grow270travel):not(#grow271exit):not(#wayBar):not(#wayCover):not(#radioBox):not(#radioCap):not(#grow272bubble):not(.gs-panel):not(.gs-bubble):not(script):not(style){visibility:hidden!important}
 body.grow270-travel #grow270travel{visibility:visible!important}
 #growExtras{max-height:80vh;overflow-y:auto}
 

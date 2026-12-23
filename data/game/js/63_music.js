@@ -5,7 +5,7 @@
 //   가락은 모두 새로 지은 것 (도·레·미·솔·라 오음계)
 // ════════════════════════════════════════════════════════════════
 const MUSIC=(()=>{
-  let bus=null,dry,wet,cur=null,fading=0,want=null;
+  let MV=1,bus=null,dry,wet,cur=null,fading=0,want=null;
   const mtof=m=>440*Math.pow(2,(m-69)/12),NN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},rnd=a=>(Math.random()*2-1)*a;
   const midi=s=>{const m=s.match(/^([A-G])(#|b)?(\d)$/);return 12*(+m[3]+1)+NN[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);};
   function init(){if(bus||!audio())return;bus=AC.createGain();bus.gain.value=0;bus.connect(master);
@@ -47,18 +47,15 @@ const MUSIC=(()=>{
   for(const k in T){const s=T[k],ev=parse(s.mel),u=60/s.bpm/s.unit;let tot=0;for(const e of ev){e.t=tot;tot+=e.d*u;}s.ev=ev;s.u=u;s.spb=60/s.bpm;s.barLen=s.bar*u;s.bars=Math.round(tot/s.barLen);}
   function pick(){const h=(gameMin/60)%24,d=Math.floor(gameMin/1440),w=WX(d),m=GD(d).m,snow=(m===12||m<=2)&&w.rain;
     if(h<6||h>=20)return'night';if(w.rain&&!snow)return'rain';if(h<10)return'morning';if(h<17)return'day';return'evening';}
-  function start(k){const s=T[k];cur={k,s,t0:AC.currentTime+.1,loop:0,bar:0,next:0};bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setValueAtTime(bus.gain.value,AC.currentTime);bus.gain.linearRampToValueAtTime(.55,AC.currentTime+1.5);}
+  function start(k){const s=T[k];cur={k,s,t0:AC.currentTime+.1,loop:0,bar:0,next:0};bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setValueAtTime(bus.gain.value,AC.currentTime);bus.gain.linearRampToValueAtTime(.55*MV,AC.currentTime+1.5);}
   function sched(){const c=cur,s=c.s,ahead=AC.currentTime+.3;
     while(true){const L=c.t0+c.loop*s.bars*s.barLen,bt=L+c.bar*s.barLen;
-      if(c.bar<s.bars&&bt<ahead){if(fading&&bt>fading-.05)break;if(want!==c.k&&!fading){fading=bt+2;bus.gain.setValueAtTime(.55,bt);bus.gain.linearRampToValueAtTime(0,bt+2);break;}s.bar_(c.bar,bt,s.spb);c.bar++;continue;}
+      if(c.bar<s.bars&&bt<ahead){if(fading&&bt>fading-.05)break;if(want!==c.k&&!fading){fading=bt+2;bus.gain.setValueAtTime(.55*MV,bt);bus.gain.linearRampToValueAtTime(0,bt+2);break;}s.bar_(c.bar,bt,s.spb);c.bar++;continue;}
       const e=s.ev[c.next];if(e){const t=L+e.t;if(t>=ahead)break;if(e.n!=null&&!(fading&&t>fading)){INST[s.inst](mtof(e.n),t+rnd(.007),(.3+Math.random()*.08)*(e.d>=6?1.1:1),rnd(.15));if(c.loop%2&&s.inst==='musicbox'&&e.d>=4)INST.musicbox(mtof(e.n+12),t+.01,.08,.3);}c.next++;continue;}
       if(c.bar>=s.bars){c.loop++;c.bar=0;c.next=0;continue;}break;}}
   return{tick(){if(!BGM||!audio()||AC.state!=='running'){if(cur&&bus&&!BGM){bus.gain.setTargetAtTime(0,AC.currentTime,.3);cur=null;fading=0;}return;}
       init();want=pick();if(!cur){start(want);}if(fading&&AC.currentTime>fading){fading=0;start(want);}sched();},
-    now:()=>cur?T[cur.k].name:''};})();
+    vol(v){MV=v;if(cur&&bus)bus.gain.setTargetAtTime(.55*MV,AC.currentTime,.1);},now:()=>cur?T[cur.k].name:''};})();
 bgmTick=function(dt){MUSIC.tick();};
-// 아래 오른쪽 🎵 단추 : 누르면 켜고 끔 · 켜져 있으면 지금 곡 이름
-{const tl=document.getElementById('tools'),b=document.createElement('button');b.id='bMus';tl.insertBefore(b,tl.firstChild);
- const show=()=>{b.textContent=BGM?'🎵':'🔇';b.classList.toggle('on',BGM);b.title=BGM?`배경음악 : ${MUSIC.now()||'곧 시작'} · 누르면 끔`:'배경음악 켜기 (시간·날씨에 맞춰 바뀌어요)';};
- b.onclick=()=>{BGM=!BGM;localStorage.setItem('grow_bgm',BGM?'1':'0');if(BGM){audio();if(AC&&AC.state==='suspended')AC.resume();}toast(BGM?'🎵 배경음악을 켰어요 · 시간과 날씨에 맞춰 바뀌어요':'🎵 배경음악을 껐어요');show();};
- show();setInterval(show,3000);}
+// 아래 오른쪽 단추 : 2.9.8 부터 라디오 (79_radio298.js 가 그림과 누름을 맡음) · 이 음악은 라디오의 오르골 채널
+{const tl=document.getElementById('tools'),b=document.createElement('button');b.id='bMus';b.type='button';tl.insertBefore(b,tl.firstChild);}

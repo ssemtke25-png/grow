@@ -29,7 +29,7 @@ const RTEX=(()=>{const T=THREE,IMG=window.ROAD_IMG||{},NM=['asphalt','walk','cur
  // 아주 멀리서 볼 때 쓰는 한 가지 색 재질 (무늬가 한 점보다 작아져 똑같아 보이고, 그리는 셈은 가벼움)
  const AVG={asphalt:[.420,.439,.467],walk:[.765,.714,.671],curb:[.784,.765,.729]},Fm={};function flat(k){const n=k.slice(1),a=AVG[n];if(!a)return null;if(!Fm[k]){const m=mat(k).clone();m.map=null;m.color=new T.Color(1,1,1);m.emissive=roadMatA.emissive;m.userData.avg=new T.Color(...a);Fm[k]=m;}Fm[k].color.copy(roadMatA.color).multiply(Fm[k].userData.avg);return Fm[k];}
  const vary=(x,z)=>.965+.045*Math.sin(x*.31+1.7*Math.sin(z*.23))+.035*Math.sin(z*.41+x*.17),wet=r=>{for(const k in Mt)Mt[k].roughness=r;};
- return{on,tile,mat,flat,vary,wet,tint:n=>tint[n]||[1,1,1]};})();
+ return{on,tile,tex,mat,flat,vary,wet,tint:n=>tint[n]||[1,1,1]};})();
 
 // 옛길 등 : 나무 기둥에 기와 갓을 씌운 한지등 (한 번에 그리기)
 const oldBulbM=new THREE.MeshStandardMaterial({color:'#e9d6a6',emissive:'#000000'});

@@ -86,7 +86,7 @@ function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';ba
     d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}${LEVELS[b.lv].n==='시'?'가':'이'} 되면 열려요`:sub}</small>`;
     d.onclick=()=>{if(lock){toast(`사는 사람 ${LEVELS[b.lv].pop}명이 넘어 ${LEVELS[b.lv].to} 오르면 지을 수 있어요`);return;}
       strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
-      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else if(b.tool==='rail')startRail(k);else if(b.tool==='zone')startZone(b.zone);else if(b.tool==='water')startWater(b.wt);else startPlace(k);};
+      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else if(b.tool==='rail')startRail(k);else if(b.tool==='shore')startShore();else if(b.tool==='zone')startZone(b.zone);else if(b.tool==='water')startWater(b.wt);else startPlace(k);};
     strip.appendChild(d);}
   strip.style.display='flex';}
 document.getElementById('mRot').onclick=()=>rotGhost(1);
@@ -126,6 +126,7 @@ canvas.addEventListener('pointermove',e=>{
   if(mode==='road'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),w=B[roadType].road,cs=[];for(let a=0;a<w;a++)for(let b=0;b<w;b++)cs.push([i+a,j+b]);paintCells(cs,false);drawGrid(i,j);}}
   if(ghost&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){lastGround=p;moveGhost(p.x,p.z);}}
   if(mode==='curve'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)curveHover(p);}
+  if(mode==='shore'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)shoreHover(p);}
   if(mode==='rail'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)railHover(p);}
   if(mode==='free'&&freePts){const p=groundHit(e.clientX,e.clientY);if(p)freeMove(p);return;}
   if(mode==='round'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)roundHover(p);}
@@ -143,8 +144,9 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
   if(ghost){const p=groundHit(e.clientX,e.clientY);if(!p)return;lastGround=p;moveGhost(p.x,p.z);if(e.pointerType==='mouse')dropGhost();return;}
   if(mode==='curve'){const p=groundHit(e.clientX,e.clientY);if(p)curveClick(p);return;}
   if(mode==='rail'){const p=groundHit(e.clientX,e.clientY);if(p)railClickAt(p);return;}
+  if(mode==='shore'){const p=groundHit(e.clientX,e.clientY);if(p)shoreClick(p);return;}
   if(mode==='round'){const p=groundHit(e.clientX,e.clientY);if(p)roundClick(p);return;}
-  if(mode==='dig'){const rl=TRAVEL.myRail(e.clientX,e.clientY);if(rl){railDig(rl.ln.my.id);return;}const t=digTarget(e.clientX,e.clientY);if(!t)return;if(t.o)return demolish(t.o);if(t.ring)return removeRoad(t.ring.id);if(t.cell)digRoad(...t.cell);return;}
+  if(mode==='dig'){const rl=TRAVEL.myRail(e.clientX,e.clientY);if(rl){railDig(rl.ln.my.id);return;}const t=digTarget(e.clientX,e.clientY);if(!t){const p=groundHit(e.clientX,e.clientY),w=p&&growWaterfront267.hit(p.x,p.z);if(w)w.id?shoreDig(w.id):toast('본보기 마을의 산책로예요');return;}if(t.o)return demolish(t.o);if(t.ring)return removeRoad(t.ring.id);if(t.cell)digRoad(...t.cell);return;}
   if(mode==='cross'){const p=groundHit(e.clientX,e.clientY);if(!p)return;const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));
     if(!r)return toast('길 위를 누르세요');if(RR[r.id]&&(RR[r.id].type==='alley'||isOldRoad(RR[r.id].type)))return toast(`${B[RR[r.id].type].n}에는 횡단보도가 없어도 돼요`);
     // 같은 줄(길 폭 전체)에 칠하기
@@ -158,7 +160,7 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
   const o=bldHit(e.clientX,e.clientY);if(o){showInfo(o);return;}
   if(TRAVEL.railClick(e.clientX,e.clientY)||TRAVEL.gateClick(e.clientX,e.clientY))return;   // 2.9.0 : 맵 끝 문을 누르면 이웃 시군으로
   if(govHit(e.clientX,e.clientY)){showInfo({gov:1});return;}
-  const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));if(r){showInfo({roadId:r.id});return;}}
+  const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));if(r){showInfo({roadId:r.id});return;}const w=growWaterfront267.hit(p.x,p.z);if(w){showInfo({shore:w});return;}}
   closeInfo();});
 addEventListener('pointerup',()=>{if(mode==='road'&&dragA)roadCommit();if(mode==='free'&&freePts)freeUp();});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());

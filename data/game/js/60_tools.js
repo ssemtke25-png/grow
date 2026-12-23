@@ -117,6 +117,7 @@ bUndo.onclick=()=>{const u=undo.pop();if(!u)return;if(mode==='curve')curveReset(
   if(u.t==='round'){const R=RR[u.id];for(const k of u.added)roads.delete(k);for(const[k,r]of u.removed)roads.set(k,r);if(R)R.curves=CV(R).filter(c=>c!==u.cv);rebuildRoads();toast('둥글게 되돌림');}
   if(u.t==='roadDel'){if(u.cells.some(([k])=>occ.has(k))){toast('그 자리에 건물이 있어요');undo.push(u);return;}RR[u.R.id]=u.R;for(const[k,r]of u.cells)roads.set(k,r);rebuildRoads();toast('허문 길 되돌림');}
   if(u.t==='rail')RAIL290.removeMy(u.id),toast('철길 놓기 되돌림');if(u.t==='railDel')RAIL290.putMy(u.R),toast('허문 철길 되돌림');
+  if(u.t==='shore')growWaterfront267.remove(u.id),toast('산책로 놓기 되돌림');if(u.t==='shoreDel'){const r=growWaterfront267.add(u.x,u.z);toast(r.bad||'허문 산책로 되돌림');}
   if(u.t==='skin'){if(RR[u.id])RR[u.id].type=u.from;rebuildRoads();toast('길 바꾸기 되돌림');}
   if(u.t==='road'){for(const[k,r]of[...roads])if(r.id===u.id)roads.delete(k);delete RR[u.id];rebuildRoads();toast('길 깔기 되돌림');}
   bUndo.disabled=!undo.length;};
