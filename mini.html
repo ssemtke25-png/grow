@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<script>
+const entryQuery=new URLSearchParams(location.search);
+const gameEntry=entryQuery.get('enter')==='1'&&(entryQuery.has('demo')||entryQuery.has('play'));
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GROW 새 집 시험</title>
+<style>#miniPick{position:fixed;inset:0;z-index:2147483000;background:#f4ecdc;color:#3d2c18;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;text-align:center;padding:24px}#miniPick[hidden]{display:none}#miniPick h1{font-size:32px;margin:0}#miniPick p{font-size:18px;line-height:1.7;margin:0;max-width:680px;word-break:keep-all}#miniPick div{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin-top:10px}#miniPick a{display:block;min-width:230px;padding:18px 26px;font-size:20px;font-weight:700;text-decoration:none;background:#b5652d;color:#fff;border-radius:4px}#miniPick a.b{background:#6b7a86}</style>
+<link rel="stylesheet" href="game-ui.css?v=2.9.5">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
+</head>
+<body class="booting">
+<div id="miniPick" hidden><h1>새 집 시험</h1><p>본보기 마을의 단독주택·한옥·빌라만 바꿔서 여는 시험 화면이에요. 두 가지를 번갈아 열어 보고, 오른쪽 위 「성능 테스트」 숫자를 견줘 보세요. 저장해 둔 마을과 원래 게임은 바뀌지 않아요.</p><div><a href="?demo&enter=1&mini=1">새 집으로 열기</a><a class="b" href="?demo&enter=1&mini=0">지금 집으로 열기</a></div></div>
+<script>if(!gameEntry){document.body.classList.remove("booting");document.getElementById("miniPick").hidden=false;document.addEventListener("DOMContentLoaded",()=>{const b=document.getElementById("bootScreen");if(b)b.remove();});}</script>
+<div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
+<script src="data/game/js/01_places.js?v=2.9.5"></script>
+<script>
+// 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
+try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
+</script>
+<canvas id="c"></canvas>
+<div id="top">
+  <h1>GROW<span style="color:#78ad70">●</span><small>경북형 도시건설</small></h1>
+  <span class="stat" id="sLv"></span>
+  <span class="stat">👪 <b id="sPop">0</b>명</span>
+  <span class="stat">💼 <b id="sJob">0</b> 일자리 <small id="sVac"></small></span>
+  <span class="stat">🚶 거리 <b id="sWalk">0</b>명</span>
+  <span class="stat" id="sBus"></span>
+  <span class="stat" id="sCar"></span>
+  <span class="stat">🙂 만족도 <b id="sHap">-</b></span>
+  <span id="clock"></span>
+  <span id="speed"><button data-s="0" title="멈춤">⏸</button><button data-s="0.5" title="0.5배 느리게">×½</button><button data-s="1" class="on" title="보통">×1</button><button data-s="2" title="2배 빠르게">×2</button><button data-s="4" title="4배 빠르게">×4</button></span>
+  <span class="sp"></span>
+  <button id="bWant">📢<span class="lt"> 주민 바람</span></button>
+  <button id="bFollow" class="on"><span class="lt">캐릭터 </span>따라가기</button>
+  <button id="bWho"><span class="lt">캐릭터 </span>바꾸기</button>
+  <button id="bTour" style="display:none">🎥 둘러보기</button>
+</div>
+<div class="lab" id="labD">경상북도청</div>
+<div id="toast"></div>
+<div id="news" title="누르면 지난 소식"></div>
+<div id="lvup"></div>
+<div id="msg">맨땅 지형을 불러오는 중…</div>
+<div id="pick"><h2>누구랑 꾸밀까요?</h2><p>도로명주소 탐험대 친구 중 한 명을 고르세요</p><div id="cards"></div></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="strip"></div>
+<div id="bar"></div>
+<div id="tools"><button id="bSave" title="마을 저장·불러오기·파일·앱 설치">💾 저장</button><button id="bUndo" disabled title="마지막으로 허문 것 되돌리기">↶</button><button id="bDig">🚜 허물기</button></div>
+<div id="mode"><span id="mName"></span><button id="mAuto">◜ 자동 둥글게</button><button id="mSize">크기 : 중간</button><button id="mRot">⟳ 돌리기</button><button id="mOk">✓ 놓기</button><button id="mNo">✕ 그만</button></div>
+<div id="info"><h3><span id="iT"></span><button id="iX">✕</button></h3><div class="bd" id="iB"></div><div class="act" id="iA"></div></div>
+<div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
+
+<script src="data/game/lib/three.min.js"></script>
+<script src="data/game/lib/OrbitControls.js"></script>
+<script src="data/game/lib/GLTFLoader.js"></script>
+<script src="data/game/js/00_data.js?v=2.9.5"></script>
+<script>GAME_FILES.splice(GAME_FILES.indexOf("80_main"),0,"79_mini_data","79_mini");</script>
+<script>
+// 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
+(async function(){
+  if(!gameEntry)return;
+  {const n=GP.n,e=document.getElementById('labD');document.getElementById('bootStatus').textContent=(DC?'도시':n)+(/(시)$/.test(DC?'도시':n)?'를':'을')+' 준비하고 있어요…';if(e)e.textContent=GP.o;document.title='내 땅 키우기 · '+n+' 꾸미기';}   // 2.8.0 : 맵마다 이름
+  let badFile=false;const showErr=t=>{document.getElementById('bootStatus').textContent=t.replace(/<[^>]*>/g,' ');document.getElementById('bootProgress').hidden=true;document.getElementById('bootScreen').classList.add('failed');};
+  if(typeof THREE==='undefined'||typeof GAME_FILES==='undefined'){showErr('게임 파일을 열지 못했어요. 새로고침하거나 메인화면으로 돌아가 주세요.');return;}
+  try{
+  addEventListener('error',e=>{if(!window.__ready&&!badFile)showErr('화면을 여는 중 문제가 생겼어요<br><small>'+(e.message||'')+' · '+String(e.filename||'').split('/').pop().split('?')[0]+' '+(e.lineno||'')+'줄</small>');});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});   // 바탕화면 앱 설치용
+  // 2.9.3 : 필요한 파일을 한꺼번에 받기 시작함 (전에는 하나 받고 다음 것을 받아 왕복 시간이 쌓였음) · 실행하는 차례는 예전과 똑같음
+  const url=f=>`data/game/js/${f}.js?v=${GAME_V}`,json=(u,o)=>fetch(u,o).then(r=>r.json()),hold=p=>{p.catch(()=>{});return p;};
+  for(const f of GAME_FILES){const l=document.createElement('link');l.rel='preload';l.as='script';l.href=url(f);document.head.appendChild(l);}
+  const fonts=document.fonts?Promise.all([document.fonts.load('16px Jua','한글'),document.fonts.load('16px "Gowun Dodum"','한글')]).catch(()=>{}):null;
+  const got={demo:DEMO?hold(json(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})):null,
+    meta:hold(json(`data/game/${PLACE}.json`,{cache:'no-cache'})),net:fetch(`data/game/net_${PLACE}.json?v=${GAME_V}`).then(x=>x.ok?x.json():null).catch(()=>null),
+    kit:json(`data/game/models/kr_kit.json?v=${GAME_V}`).catch(()=>null),   // 1.0.6 : 집·차 모형 (Kenney CC0, 우리 색으로 칠함)
+    dem:hold(fetch(`data/game/${PLACE}_dem.png`).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).catch(()=>loadImg(`data/game/${PLACE}_dem.png`)))};   // 높이 그림은 다른 일을 하는 동안 뒤에서 풀어 둠
+  if(DEMO){try{window.DEMO_DATA=await got.demo;}catch(e){showErr('본보기 마을 파일을 못 불러왔어요');return;}}
+  try{window.META=await got.meta;const n=await got.net;if(n)Object.assign(window.META,n);}   // 2.8.0 : 바다 · 산 이름 · 바탕 길과 철길
+  catch(e){showErr('지형 자료가 아직 없습니다.<br><small>「내 땅 키우기 지형 받기」를 한 번 돌려 주세요</small>');return;}
+  try{window.DEM_IMG=await got.dem;}catch(e){showErr('지형 자료를 열지 못했습니다.');return;}
+  if(entryQuery.get("mini")==="1"){window.MINI_IMG={};await Promise.all(["modern","hybrid","piloti"].map(k=>new Promise(ok=>{const i=new Image();i.onload=()=>{MINI_IMG[k]=i;ok();};i.onerror=ok;i.src=`data/game/mini/${k}.jpg?v=1`;})));}   // 새 집 그림을 먼저 받아 둠
+  window.KIT=await got.kit;
+  if(Object.values(MODELS).some(m=>m.glb)){const Ld=new THREE.GLTFLoader();for(const[k,m]of Object.entries(MODELS))if(m.glb){try{glbCache[k]=await Ld.loadAsync(m.glb);}catch(e){}}}
+  await new Promise((ok,no)=>{let left=GAME_FILES.length;for(const f of GAME_FILES){const s=document.createElement('script');s.async=false;s.src=url(f);s.onload=()=>{if(!--left)ok();};
+    s.onerror=()=>{if(badFile)return;showErr(`${f}.js 파일을 못 불러왔어요`);badFile=true;no(f);};document.body.appendChild(s);}});
+  if(!window.__ready||!window.growUI252)throw new Error('게임 초기화가 끝나지 않았어요');
+  if(fonts)await Promise.race([fonts,new Promise(r=>setTimeout(r,1800))]);
+  if(window.growUI252)growUI252.updateCounts();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.remove('booting');document.getElementById('bootScreen').remove();}));
+  }catch(e){if(!badFile)showErr('도시를 열지 못했어요: '+(e.message||e));}
+})();
+</script>
+</body>
+</html>
