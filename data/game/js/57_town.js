@@ -26,7 +26,7 @@ function fixGateGap(){let bad=0;for(const R of Object.values(RR)){if(!R.gate||R.
     for(const[k,r]of roads){if(r.id!==R.id)continue;const[i,j]=k.split(',').map(Number);for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=roads.get(key(i+a,j+b));if(q&&q.id!==R.id&&!RR[q.id].gate){touch=true;break;}}if(touch)break;}
     if(!touch){removeRoad(R.id);bad++;}}return bad;}
 function ensureGate(){const fixed=fixGateGap();if(fixed)rebuildRoads();else if(gateEnds().length||PLACE==='ulleung'&&Object.keys(RR).length)return false;let made=0;
-  const cand=Object.values(RR).filter(R=>R.path&&R.path.length>1&&!CV(R).some(c=>c.ring)).sort((a,b)=>({blvd:3,street:2,alley:1}[b.type]-{blvd:3,street:2,alley:1}[a.type])||b.path.length-a.path.length);
+  const cand=Object.values(RR).filter(R=>R.path&&R.path.length>1&&!CV(R).some(c=>c.ring)).sort((a,b)=>(({blvd:3,street:2}[b.type]||1)-({blvd:3,street:2}[a.type]||1))||b.path.length-a.path.length);
   for(const R of cand.slice(0,6)){for(const end of[0,1]){const P=R.path,n=end?P.length-1:0,c=P[n],o=P[end?n-1:1],d=[c[0]-o[0],c[1]-o[1]];
       const sd=d[0]<0?'W':d[0]>0?'E':d[1]<0?'N':'S',nw=B.street.road,off=Math.floor((R.w-nw)/2);   // 0.8.1 : 큰길 끝에 딱 붙여 · 가운데 맞춰 시작 (서·북쪽 틈 고침)
       const start=d[0]?[d[0]<0?c[0]-nw:c[0]+R.w,c[1]+off]:[c[0]+off,d[1]<0?c[1]-nw:c[1]+R.w];if(gateEnds().some(g=>g.sd===sd))continue;

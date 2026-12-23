@@ -96,7 +96,7 @@ const growHeritage274=(()=>{
  // 2.7.4 existing normal building menu: add a separated collection on the current facilities side rail.
  const heritageKeys=Object.keys(defs);
  const homes=[],tiles=[],report={roads:0,buildings:0,walk:0,skipped:[],origin:{x:-113,z:208}};
- function okStroke(a,b){const st=strokeCells(cellOf(...a),cellOf(...b),1);if(checkStroke(st)||[...st.cells.values()].some(c=>isWater(cx(c.i),cz(c.j))))return false;const x=addStroke('alley',st,{name:b[1]===221?'문화역길':a[1]===b[1]?'한옥문화길':a[0]===-145?'꽃담길':'호민문화길',noJoin:true});if(x.added){report.roads++;return true;}return false;}
+ function okStroke(a,b){const st=strokeCells(cellOf(...a),cellOf(...b),1);if(checkStroke(st)||[...st.cells.values()].some(c=>isWater(cx(c.i),cz(c.j))))return false;const x=addStroke(b[1]===221?'brick':a[1]===b[1]?'slab':a[0]===-145?'cobble':'dirt',st,{name:b[1]===221?'문화역길':a[1]===b[1]?'한옥문화길':a[0]===-145?'꽃담길':'호민문화길',noJoin:true});if(x.added){report.roads++;return true;}return false;}
  function place(k,x,z,rot,name){const a=anchorFor(k,x,z,rot),q=check(k,...a,rot);if(q.bad){report.skipped.push([k,x,z,q.bad]);return null;}const o=addBuilt(k,...a,rot,false);if(name)grow270.rename(o,name);return o;}
  function init(){if(!DEMO_DC)return;LOADING=true;try{
  // The eastern side of north–south rail, above the southern transfer station, west/south of the lake.

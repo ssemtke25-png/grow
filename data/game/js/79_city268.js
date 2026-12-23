@@ -54,7 +54,7 @@ function place(k,x,z,radius=14,road=true,replace=false){let best=null,score=Infi
  if(!best)return null;for(const o of best.blocked)remove(o);const o=addBuilt(k,...best.args,false);o.new268=true;return o;}
 function addFan(){let n=0;const curves=[{a:[9,67],c:[31,38],b:[53,67]},{a:[19,67],c:[31,52],b:[43,67]}];for(let i=0;i<curves.length;i++){
  const st=curveCells(curves[i],1);if(checkStroke(st)||[...st.cells.values()].some(c=>isWater(cx(c.i),cz(c.j))))continue;
- const r=addStroke('alley',st,{name:'한옥마을 '+(i+1)+'길',noJoin:true});if(r?.added)n++;}
+ const r=addStroke(i?'cobble':'slab',st,{name:'한옥마을 '+(i+1)+'길',noJoin:true});if(r?.added)n++;}
  if(n)rebuildRoads();return n;}
 const find=k=>built.find(o=>o.k===k);
 function pos(o){return o?{x:o.g.position.x,z:o.g.position.z}:null;}

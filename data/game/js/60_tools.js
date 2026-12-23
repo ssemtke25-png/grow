@@ -116,6 +116,8 @@ bUndo.onclick=()=>{const u=undo.pop();if(!u)return;if(mode==='curve')curveReset(
     if(R){R.path=u.snap.path;R.dirs=u.snap.dirs;R.curves=u.snap.curves;}rebuildRoads();toast('이어 깔기 되돌림');}
   if(u.t==='round'){const R=RR[u.id];for(const k of u.added)roads.delete(k);for(const[k,r]of u.removed)roads.set(k,r);if(R)R.curves=CV(R).filter(c=>c!==u.cv);rebuildRoads();toast('둥글게 되돌림');}
   if(u.t==='roadDel'){if(u.cells.some(([k])=>occ.has(k))){toast('그 자리에 건물이 있어요');undo.push(u);return;}RR[u.R.id]=u.R;for(const[k,r]of u.cells)roads.set(k,r);rebuildRoads();toast('허문 길 되돌림');}
+  if(u.t==='rail')RAIL290.removeMy(u.id),toast('철길 놓기 되돌림');if(u.t==='railDel')RAIL290.putMy(u.R),toast('허문 철길 되돌림');
+  if(u.t==='skin'){if(RR[u.id])RR[u.id].type=u.from;rebuildRoads();toast('길 바꾸기 되돌림');}
   if(u.t==='road'){for(const[k,r]of[...roads])if(r.id===u.id)roads.delete(k);delete RR[u.id];rebuildRoads();toast('길 깔기 되돌림');}
   bUndo.disabled=!undo.length;};
 
@@ -146,3 +148,32 @@ function curveClick(p){const w=B[roadType].road,K=B[cvK],D=CVD;curveHover(p);
   const e=stroke.e,R=curvePlace(stroke,D.a);D.a=D.b=null;stroke=null;
   if(R&&!e.k){let b=null;for(const q of CVT.ends())if(q.R.id===R.id){const d=Math.hypot(q.x-e.x,q.z-e.z);if(d<2.5&&(!b||d<b.d))b={...q,d};}D.a=b;}   // 놓은 끝에서 이어 그리기
   CVT.show(null);CVT.dot(1,null);if(D.a){CVT.dot(0,D.a,w*CS/2);mName.textContent=`${K.n} · 이어서 누르면 계속 이어져요 · 다른 곳에서 시작하려면 오른쪽 클릭`;}else{CVT.dot(0,null);mName.textContent=`${K.n} · ① 시작점을 누르세요`;}}
+
+// ── 옛길 (2.9.7) : 폭(좁게·넓게)과 그리는 법(곧게·곡선·손으로)을 단추로 고름 · 이미 깐 길도 종류 바꾸기 ──
+const mWide=document.createElement('button'),mShape=document.createElement('button');mAuto.before(mWide,mShape);mWide.style.display=mShape.style.display='none';
+{const _sm=setMode,W=['좁게 (1칸)','넓게 (2칸)'],S=['곧게','곡선','손으로'];let w=0,s=0,b=null;
+ setMode=function(m,label){_sm(m,label);const t=(m==='road'||m==='curve'||m==='free')&&roadType,o=t&&B[t].old;b=o||null;if(o){w=B[t].road>1?1:0;s=m==='road'?0:m==='curve'?1:2;mWide.textContent='폭 : '+W[w];mShape.textContent='그리기 : '+S[s];}mWide.style.display=mShape.style.display=o?'':'none';};
+ const go=()=>{const k=b,t=k+(w?'2':'');if(!s)startRoad(t);else if(s===1)startCurve('curve_'+t);else startFree('free_'+t);document.querySelectorAll(`.cd[data-k="${k}"]`).forEach(e=>e.classList.add('on'));};
+ mWide.onclick=()=>{if(b){w=1-w;go();}};mShape.onclick=()=>{if(b){s=(s+1)%3;go();}};}
+const roadSkins=R=>R.gate||CV(R).some(c=>c.ring)||R.w>2?[]:(R.w>1?['street']:['alley']).concat(['dirt','slab','cobble','gravel','brick'].map(k=>k+(R.w>1?'2':'')));
+function roadSkinRow(R){const L=roadSkins(R);return L.length?`<div style="margin-top:6px">길 바꾸기</div><div class="sug">${L.map(t=>`<button data-t="${t}"${t===R.type?' style="outline:2px solid #e07a4a"':''}>${B[t].n.replace('넓은 ','')}</button>`).join('')}</div>`:'';}
+function roadReskin(R,t){if(t===R.type)return;undo.push({t:'skin',id:R.id,from:R.type});bUndo.disabled=false;R.type=t;if(isOldRoad(t))for(const r of roads.values())if(r.id===R.id)r.cw=false;rebuildRoads();sfx('road');toast(`${B[t].n}로 바꿨어요`);showInfo({roadId:R.id});}
+
+// ── 철길 놓기 (2.9.7) : 지나갈 곳을 차례로 누르면 매끈하게 이어짐 · 길 위로는 다리, 산은 굴로 저절로 · 첫 점을 다시 누르면 한 바퀴 ──
+let railK=null,railP=[],railPv=null,railT=0;
+const mPt=document.createElement('button'),mLoop=document.createElement('button'),mDone=document.createElement('button');mPt.textContent='↶ 한 점 지우기';mLoop.textContent='◯ 한 바퀴로 잇기';mDone.textContent='✓ 완성';mAuto.before(mPt,mLoop,mDone);
+const railBtns=()=>{const on=mode==='rail';mPt.style.display=on&&railP.length?'':'none';mLoop.style.display=on&&railP.length>2?'':'none';mDone.style.display=on&&railP.length>1?'':'none';};
+{const _s=stopAll;stopAll=function(){railK=null;railP=[];railPv=null;_s();railBtns();};const _m=setMode;setMode=function(m,l){_m(m,l);railBtns();};railBtns();}
+function startRail(k){stopAll();railK=k;setMode('rail',`${B[k].n} · 시작할 곳을 누르세요`);}
+function railBack(){if(!railP.length)return false;railP.pop();if(railPv)railHover(railPv,true);else CVT.hide();railBtns();return true;}
+const nearFirst=p=>railP.length>2&&Math.hypot(p.x-railP[0][0],p.z-railP[0][1])<7;
+function railShow(P,c,bad){const L=RAIL290.mkMy({id:0,p:P,c,k:'ktx'}),Q=[];for(let i=0;i<L.N;i+=2)Q.push([L.x[i],L.z[i]]);Q.push([L.x[L.N-1],L.z[L.N-1]]);CVT.show(Q,2,!!bad);return L.len;}
+function railHover(p,now){railPv=p;const t=performance.now();if(!now&&t-railT<45)return;railT=t;const s0=railP[0]&&{x:railP[0][0],z:railP[0][1],k:'end'},n=B[railK].n;CVT.dot(0,s0||null,1.6);
+  if(!railP.length){CVT.show(null);CVT.dot(1,{x:p.x,z:p.z},1.6);mName.textContent=`${n} · 시작할 곳을 누르세요`;return;}
+  const c=nearFirst(p),P=c?railP:railP.concat([[p.x,p.z]]);CVT.dot(1,c?null:{x:p.x,z:p.z},1.6);if(P.length<2||Math.hypot(P[P.length-1][0]-P[P.length-2][0],P[P.length-1][1]-P[P.length-2][1])<3&&!c){CVT.show(null);return;}
+  const bad=RAIL290.badMy(P,c),l=railShow(P,c,bad);mName.textContent=`${n} ${Math.round(l)*10}m · ${bad||(c?'누르면 한 바퀴로 이어져요':'계속 누르기 · 다 되면 「완성」')}`;}
+function railClickAt(p){if(nearFirst(p))return railFinish(true);const l=railP[railP.length-1];if(l&&Math.hypot(p.x-l[0],p.z-l[1])<8)return toast('조금 더 떨어진 곳을 눌러 주세요');if(railP.length>=40)return toast('여기서 「완성」을 눌러 주세요');
+  const P=railP.concat([[p.x,p.z]]);if(P.length>1){const b=RAIL290.badMy(P,false);if(b&&!/조금 더 길게/.test(b))return toast(b);}railP=P;sfx('road');railBtns();railHover(p,true);}
+function railFinish(c){const k=railK,r=RAIL290.addMy(railP,c,B[k].rk);if(r.bad)return toast(r.bad);undo.push({t:'rail',id:r.R.id});bUndo.disabled=false;sfx('road');const st=built.some(o=>['railStation','railHalt','railFreight'].includes(o.k)&&!o.dead);stopAll();toast(`${B[k].n}을 놓았어요 (${Math.round(r.L.len)*10}m)`+(st?'':' · 옆에 「철도역」을 지으면 기차가 서요'));}
+mPt.onclick=railBack;mLoop.onclick=()=>railFinish(true);mDone.onclick=()=>railFinish(false);
+function railDig(id){const R=RAIL290.my.find(R=>R.id===id);if(!R)return;undo.push({t:'railDel',R:{...R}});bUndo.disabled=false;RAIL290.removeMy(id);sfx('dig');toast('철길을 허물었어요');closeInfo();}

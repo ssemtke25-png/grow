@@ -23,7 +23,7 @@ let ISL=new Set();function islandCells(){ISL=new Set();for(const R of Object.val
 function rebuildRoads(){islandCells();growSignUsed.clear();
   while(roadGroup.children.length){const m=roadGroup.children.pop();m.geometry&&m.geometry.dispose();}
   indexRoads();
-  if(!roads.size){for(const m of[lPole,lArm,lBulb,lGlow])m.count=0;RD.clear();refreshAll();return;}
+  if(!roads.size){for(const m of[lPole,lArm,lBulb,lGlow,lOld,lOldB])m.count=0;RD.clear();refreshAll();return;}
   const deco=new THREE.Group();roadGroup.add(deco);
   RD.build(deco);   // 길 면 · 인도 · 차선 · 횡단보도 · 신호등 · 화단 · 다리 · 터널 · 가로등 (31_roaddraw.js)
   roadSigns(deco);gateDeco(deco);bakeDeco(deco);refreshAll();}

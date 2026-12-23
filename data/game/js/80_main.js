@@ -11,13 +11,13 @@ function dayLight(){const h=(typeof grow270!=='undefined'&&grow270.visualHour()!
   growGlowTick(h,t);
   // 밤에도 달빛으로 어슴푸레 보이게 (아주 깜깜하지 않게)
   const lk=Math.max(0,Math.min(1,(.45-t)/.3))*(roads.size?1:0);   // 가로등 켜진 정도
-  hemi.intensity=.44+.06*t+.22*lk;roadMatA.emissive.setRGB(.20*lk,.15*lk,.085*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.76+.24*t,.83+.17*t,1);amb.intensity=.21+.09*t;sun.intensity=.78*t;lGlow.visible=lk>.015;lGlow.material.opacity=.42*lk;lampBulbM.emissiveIntensity=1.15*lk;growWaterfront267.light(lk);growCity268.light(lk);scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
+  hemi.intensity=.44+.06*t+.22*lk;roadMatA.emissive.setRGB(.20*lk,.15*lk,.085*lk);roadMatB.emissive.copy(roadMatA.emissive);hemi.color.setRGB(.76+.24*t,.83+.17*t,1);amb.intensity=.21+.09*t;sun.intensity=.78*t;lGlow.visible=lk>.015;lGlow.material.opacity=.42*lk;lampBulbM.emissiveIntensity=1.15*lk;oldBulbM.emissiveIntensity=lk;growWaterfront267.light(lk);growCity268.light(lk);scene.background.copy(SKY_NIGHT).lerp(SKY_D,t);scene.fog.color.copy(scene.background);
   // 달 : 저녁 6시 동쪽에서 떠서 아침 6시 서쪽으로 짐
   const ma=((h-18+24)%24)/12*Math.PI,up=Math.sin(ma);moon.visible=up>-.05&&t<.9;moonL.intensity=Math.max(0,up)*.45*(1-t);
   if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
   moonL.position.set(controls.target.x+Math.cos(ma)*300,controls.target.y+300,controls.target.z-150);moonL.target.position.copy(controls.target);
   const night=t<.35;if(night!==lastNight){lastNight=night;winM.emissive.set(night?'#d9b45a':'#000000');winM.emissiveIntensity=night?.7:0;
-    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;if(typeof growFacadeNight==='function')growFacadeNight(night);
+    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');oldBulbM.emissive.setRGB(night?.62:0,night?.40:0,night?.12:0);winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;if(typeof growFacadeNight==='function')growFacadeNight(night);
     for(const o of built){const bl=o.m&&o.m.userData.bulb;if(bl)bl.material.emissive.set(night?'#ffe9a0':'#000000');}}
   const d=Math.floor(gameMin/1440),G=GD(d),hh=Math.floor(h),mm=Math.floor(gameMin%60/10)*10,ck=`${d}|${hh}|${mm}`;if(ck!==clockK){clockK=ck;
   clockEl.innerHTML=`📅 ${G.y}.${G.m}.${G.dd}(${'일월화수목금토'[G.dow]}) <small>${G.n}일째</small> ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}}
@@ -25,13 +25,13 @@ let clockK='';
 
 // ── 20. 저장 ──
 let saveWarn=0;function save(){if(DEMO||SAVE_OFF)return;try{if(!GROW.write(PLACE,JSON.stringify({v:GAME_V,m:PLACE,p:RES.length||POP||0,b:built.map(o=>[o.k,o.i0,o.j0,o.rot,o.customName||null]),
-  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate||0})),t:Math.round(gameMin),lv:TOWN_LV,f:typeof farmSave==='function'?farmSave():null,z:typeof zoneSave==='function'?zoneSave():'',w:typeof waterSave==='function'?waterSave():'',rail:RAIL290.plan||undefined,jn:JOIN290.mark||undefined,social:growSocial273.serialize()})))throw 0;GROW.note(PLACE,{t:Math.round(gameMin),n:built.length,p:RES.length||POP||0,lv:TOWN_LV});GROW.setClock(gameMin);GROW.last(PLACE);return true;}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
+  r:[...roads].map(([k,r])=>[k,r.id,r.idx,r.dir,r.cw?1:0,r.br?+r.br.toFixed(2):0,r.tn?+r.tn.toFixed(2):0,r.cv?1:0]),R:Object.values(RR).map(R=>({id:R.id,name:R.name,type:R.type,w:R.w,path:R.path,dirs:R.dirs,parent:R.parent,curves:CV(R),gate:R.gate||0})),t:Math.round(gameMin),lv:TOWN_LV,f:typeof farmSave==='function'?farmSave():null,z:typeof zoneSave==='function'?zoneSave():'',w:typeof waterSave==='function'?waterSave():'',rail:RAIL290.plan||undefined,myr:RAIL290.my.length?RAIL290.my:undefined,jn:JOIN290.mark||undefined,social:growSocial273.serialize()})))throw 0;GROW.note(PLACE,{t:Math.round(gameMin),n:built.length,p:RES.length||POP||0,lv:TOWN_LV});GROW.setClock(gameMin);GROW.last(PLACE);return true;}catch(e){if(performance.now()-saveWarn>60000){saveWarn=performance.now();toast('저장 공간이 가득 찼어요 · 💾 저장 → 파일로 내보내기를 해 주세요');}}}
 function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:GROW.read(PLACE);if(!DEMO){GROW.packOthers(PLACE);GROW.last(PLACE);if(GROW.clock()>gameMin&&GROW.any()){gameMin=GROW.clock();if(!s&&!/^(car|rail|bus|ship|walk)$/.test(new URLSearchParams(location.search).get('via')||''))gameMin=Math.floor(gameMin/1440)*1440+8*60;}}if(!s)return;/* 처음 여는 맵은 그날 아침부터 */TOWN_LV=s.lv||0;if(!DEMO)growSocial273.restore(s.social);
   // s.v : 저장한 판 번호 (0.3.1 부터). 저장 방식이 바뀌는 판에서는 여기서 예전 판 자료를 새 방식으로 옮김. 0.3.1 이전 저장은 v 없음 → 지금 방식 그대로 읽힘
   for(const R of s.R){if(R.curve){R.curves=[R.curve];delete R.curve;}if(R.curves&&!R.curves.length)delete R.curves;RR[R.id]=R;nextRoad=Math.max(nextRoad,R.id+1);}
   for(const[k,id,idx,dir,cw,br,tn,cv]of s.r){const r={id,idx,dir,cw:!!cw};if(br)r.br=br;if(tn)r.tn=tn;if(cv)r.cv=1;roads.set(k,r);}
   if(typeof waterLoad==='function')waterLoad(s.w||'');   // 1.0.9 : 내가 만든 물 (다리 계산 전에)
-  if(s.jn)JOIN290.mark=s.jn;if(s.railHint)JOIN290.hint=s.railHint;if(s.rail&&!DEMO_DC)RAIL290.restore(s.rail);rebridgeAll();rebuildRoads();for(const[k,i0,j0,rot,n]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad){const o=addBuilt(k,i0,j0,rot,false);if(n)grow270.rename(o,n);}if(s.t)gameMin=DEMO?(TRAVEL.via&&+new URLSearchParams(location.search).get('t')||s.t):Math.max(s.t,GROW.clock());if(s.f&&typeof farmLoad==='function')farmLoad(s.f);if(typeof zoneLoad==='function')zoneLoad(s.z||'');}catch(e){console.warn(e);}finally{LOADING=false;}}
+  if(s.jn)JOIN290.mark=s.jn;if(s.railHint)JOIN290.hint=s.railHint;if(s.rail&&!DEMO_DC)RAIL290.restore(s.rail);if(s.myr)RAIL290.loadMy(s.myr);rebridgeAll();rebuildRoads();for(const[k,i0,j0,rot,n]of s.b)if(B[k]&&!check(k,i0,j0,rot).bad){const o=addBuilt(k,i0,j0,rot,false);if(n)grow270.rename(o,n);}if(s.t)gameMin=DEMO?(TRAVEL.via&&+new URLSearchParams(location.search).get('t')||s.t):Math.max(s.t,GROW.clock());if(s.f&&typeof farmLoad==='function')farmLoad(s.f);if(typeof zoneLoad==='function')zoneLoad(s.z||'');}catch(e){console.warn(e);}finally{LOADING=false;}}
 
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
@@ -102,7 +102,7 @@ save=DIAG.wrap("save",save);
   if(ghost)ghost.g.position.y=ghost.y0+1.1+Math.sin(now/300)*.3;
   for(const b of built)if(b.t<1)buildAnim(b,dt);   // 다 지어지면 구역 덩어리로
   for(let n=dying.length-1;n>=0;n--){const o=dying[n];o.dead+=dt*1.6;const t=Math.min(1,o.dead);o.g.scale.y=Math.max(.02,1-t);o.g.rotation.z=Math.sin(t*20)*.05*(1-t);o.g.position.y-=dt*.6;if(t>=1){scene.remove(o.g);dying.splice(n,1);}}
-  if(PLAY.on&&window.growSpriteTick)growSpriteTick(dt,false);Rail257.tick(dt);RAIL290.tick(dt);drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
+  if(PLAY.on&&window.growSpriteTick)growSpriteTick(dt,false);Rail257.tick(dt);RAIL290.tick(dt);TRAIN297.tick(dt);RD.seen();drawWalkers(now);lifeTick(dt,now);fxFrame(dt,now);
   if(watch){const w=drawn.find(d=>d.r===watch);
     if(w){const dx=w.x-controls.target.x,dy=w.y+2-controls.target.y,dz=w.z-controls.target.z;controls.target.x+=dx;controls.target.y+=dy;controls.target.z+=dz;camera.position.x+=dx;camera.position.y+=dy;camera.position.z+=dz;}
     else{toast(`${watch.name} : ${nowText(watch)}`);watch=null;}}

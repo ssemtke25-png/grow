@@ -98,7 +98,7 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 <div class="secondary"><button data-panel="settings"><span class="glyph" aria-hidden="true">⚙</span>환경설정</button><button data-panel="help"><span class="glyph" aria-hidden="true">ⓘ</span>게임 안내</button></div>
 <button class="education" data-panel="education">교육 체험<span>준비 중 ›</span></button>
 </nav>
-<footer class="footer"><span>GROW 2.9.6</span><span>경북형 도시건설</span></footer>
+<footer class="footer"><span>GROW 2.9.7</span><span>경북형 도시건설</span></footer>
 </section>
 <section class="right" aria-label="도시 배경">
 <div class="review">도청신도시</div>
@@ -106,7 +106,7 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 </section>
 </main>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="close" aria-label="닫기">×</button></div><div class="dialog-content" id="dialogContent"></div></dialog>
-<script src="data/game/js/01_places.js?v=2.9.6"></script>
+<script src="data/game/js/01_places.js?v=2.9.7"></script>
 <script>
 // 2.9.3 : 메인화면을 보는 동안 게임 파일을 미리 받아 둠 → 누르면 빨리 열림
 addEventListener('load',()=>setTimeout(()=>{const v=GROW.ver;fetch('data/game/js/00_data.js?v='+v).then(r=>r.text()).then(t=>{const m=t.match(/GAME_FILES=\[([\s\S]*?)\]/);GROW.pre('data/game/lib/three.min.js','script');GROW.pre('data/game/lib/GLTFLoader.js','script');GROW.pre('game-ui.css?v='+v,'style');GROW.pre('data/game/models/kr_kit.json?v='+v);GROW.warm(GROW.last()||'docheong',m?(m[1].match(/[0-9a-z_]+/gi)||[]):[]);}).catch(()=>{});},600));

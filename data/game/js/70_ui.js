@@ -16,11 +16,11 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
     sug=sug.concat([HN+'대로','새마을로',DC?'호민로':GP.s+'로','한옥길','은행나무길','숲속길'].filter(x=>!Object.values(RR).some(r=>r.name===x)).slice(0,4));
     const LL=R.path.length-1;if(!mode){paintCells([...roads].filter(([k,r])=>r.id===R.id).map(([k])=>k.split(',').map(Number)),false);paintMat.color.set('#f2c400');}   // 이 길 전체(한 구간)를 노랗게
     iB.innerHTML=row('종류',B[R.type].n)+row('길이',`${R.path.length*20}m`)+row('번호',`1 ~ ${2*LL+2}번 (시작 → 끝)`)+`<div class="why">노랗게 칠해진 곳이 이 길 한 구간 전체예요. 길 끝에서 이어 깔면 같은 길로 계속돼요</div>`+
-      `<div style="margin-top:6px">길 이름 짓기</div><input id="nm" maxlength="14" value="${R.name}" placeholder="예) ${HN}대로, 꽃길">`+
+      roadSkinRow(R)+`<div style="margin-top:6px">길 이름 짓기</div><input id="nm" maxlength="14" value="${R.name}" placeholder="예) ${HN}대로, 꽃길">`+
       `<div class="sug">${sug.map(x=>`<button data-v="${x}">${x}</button>`).join('')}</div>`+
       `<div style="font-size:13px;color:#555;margin-top:6px">이름을 지으면 명판이가 도로명판을 세우고, 길가 건물에 번호가 붙어요 (왼쪽 홀수 · 오른쪽 짝수, 20m마다)</div>`;
     iA.innerHTML='<button id="nmOk">이름 붙이기</button><button id="cwBtn">🦓 횡단보도</button>';
-    iB.querySelectorAll('.sug button').forEach(b=>b.onclick=()=>{document.getElementById('nm').value=b.dataset.v;});
+    iB.querySelectorAll('.sug button[data-v]').forEach(b=>b.onclick=()=>{document.getElementById('nm').value=b.dataset.v;});iB.querySelectorAll('.sug button[data-t]').forEach(b=>b.onclick=()=>roadReskin(R,b.dataset.t));
     document.getElementById('nmOk').onclick=()=>{const v=document.getElementById('nm').value.trim().replace(/\s+/g,' ');const bad=checkRoadName(v);if(bad){toast(bad);return;}
       R.name=v;rebuildRoads();toast(v?`「${v}」 명판 세움!`+(/(대로|로|길)$/.test(v)?'':' · 도로명은 보통 대로·로·길로 끝나요'):'이름을 지웠어요');showInfo({roadId:R.id});};
     document.getElementById('cwBtn').onclick=()=>{closeInfo();stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');};
@@ -79,13 +79,14 @@ const bar=document.getElementById('bar'),strip=document.getElementById('strip');
 for(const[c,lab]of CATS){const bt=document.createElement('button');bt.textContent=lab;bt.dataset.c=c;bt.onclick=()=>openStrip(c);bar.appendChild(bt);}
 function openStrip(c){if(openCat===c){openCat=null;strip.style.display='none';bar.querySelectorAll('button').forEach(b=>b.classList.remove('on'));return;}
   openCat=c;bar.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===c));strip.innerHTML='';
-  for(const[k,b]of Object.entries(B)){if(b.cat!==c&&b.also!==c)continue;const d=document.createElement('div');d.className='cd';d.dataset.k=k;
+  const ALL=Object.entries(B),OL=c==='road'?ALL.filter(e=>e[1].old&&!e[1].hide):[];   // 옛길 카드는 대로 바로 뒤에
+  for(const[k,b]of OL.length?ALL.filter(e=>!e[1].old).flatMap(e=>e[0]==='blvd'?[e,...OL]:[e]):ALL){if(b.cat!==c&&b.also!==c||b.hide)continue;const d=document.createElement('div');d.className='cd';d.dataset.k=k;
     const sub=b.info||[`${b.w}×${b.d}칸`,b.pop?`사는 사람 ${b.pop}`:'',b.job?`일자리 ${b.job}`:'',b.svc?`범위 ${b.svc*20}m`:''].filter(Boolean).join(' · ');
     const lock=(b.lv||0)>TOWN_LV;if(lock)d.classList.add('lock');
     d.innerHTML=`<i>${b.ic}</i><b>${b.n}</b><small>${lock?`🔒 ${LEVELS[b.lv].n}${LEVELS[b.lv].n==='시'?'가':'이'} 되면 열려요`:sub}</small>`;
     d.onclick=()=>{if(lock){toast(`사는 사람 ${LEVELS[b.lv].pop}명이 넘어 ${LEVELS[b.lv].to} 오르면 지을 수 있어요`);return;}
       strip.querySelectorAll('.cd').forEach(e=>e.classList.toggle('on',e===d));closeInfo();
-      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else if(b.tool==='zone')startZone(b.zone);else if(b.tool==='water')startWater(b.wt);else startPlace(k);};
+      if(b.road)startRoad(k);else if(b.tool==='curve')startCurve(k);else if(b.tool==='round')startRound();else if(b.tool==='free')startFree(k);else if(b.tool==='cross'){stopAll();setMode('cross','🦓 횡단보도 · 길 위 칸을 누르세요');}else if(b.tool==='rail')startRail(k);else if(b.tool==='zone')startZone(b.zone);else if(b.tool==='water')startWater(b.wt);else startPlace(k);};
     strip.appendChild(d);}
   strip.style.display='flex';}
 document.getElementById('mRot').onclick=()=>rotGhost(1);
@@ -125,6 +126,7 @@ canvas.addEventListener('pointermove',e=>{
   if(mode==='road'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z),w=B[roadType].road,cs=[];for(let a=0;a<w;a++)for(let b=0;b<w;b++)cs.push([i+a,j+b]);paintCells(cs,false);drawGrid(i,j);}}
   if(ghost&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){lastGround=p;moveGhost(p.x,p.z);}}
   if(mode==='curve'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)curveHover(p);}
+  if(mode==='rail'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)railHover(p);}
   if(mode==='free'&&freePts){const p=groundHit(e.clientX,e.clientY);if(p)freeMove(p);return;}
   if(mode==='round'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p)roundHover(p);}
   if(mode==='dig'&&e.pointerType==='mouse'){const t=digTarget(e.clientX,e.clientY);setHover(t&&t.o||null);paint.visible=false;
@@ -132,6 +134,7 @@ canvas.addEventListener('pointermove',e=>{
   if(mode==='cross'&&e.pointerType==='mouse'){const p=groundHit(e.clientX,e.clientY);if(p){const[i,j]=cellOf(p.x,p.z);if(roads.has(key(i,j)))paintCells([[i,j]],false);else paint.visible=false;}}});
 canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();down=null;return;}if(mode==='free'&&freePts){freeUp();down=null;return;}
   if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y)>6,d0=down;down=null;
+  if(d0.b===2&&!moved&&mode==='rail'&&railBack())return;
   if(d0.b===2&&!moved&&mode==='curve'&&curveBack())return;   // 2.7.7 : 곡선길은 한 단계 뒤로
   if(d0.b===2&&!moved&&openCat){if(mode)stopAll();openStrip(openCat);toast('그만했어요');return;}   // 0.9.7 : 아래 상세 메뉴가 열려 있으면 오른쪽 클릭으로 닫기 (하던 것도 그만)
   if(d0.b===2&&!moved&&mode){stopAll();toast('그만했어요');return;}
@@ -139,10 +142,11 @@ canvas.addEventListener('pointerup',e=>{if(mode==='road'&&dragA){roadCommit();do
   if(moved||d0.b!==0)return;
   if(ghost){const p=groundHit(e.clientX,e.clientY);if(!p)return;lastGround=p;moveGhost(p.x,p.z);if(e.pointerType==='mouse')dropGhost();return;}
   if(mode==='curve'){const p=groundHit(e.clientX,e.clientY);if(p)curveClick(p);return;}
+  if(mode==='rail'){const p=groundHit(e.clientX,e.clientY);if(p)railClickAt(p);return;}
   if(mode==='round'){const p=groundHit(e.clientX,e.clientY);if(p)roundClick(p);return;}
-  if(mode==='dig'){const t=digTarget(e.clientX,e.clientY);if(!t)return;if(t.o)return demolish(t.o);if(t.ring)return removeRoad(t.ring.id);if(t.cell)digRoad(...t.cell);return;}
+  if(mode==='dig'){const rl=TRAVEL.myRail(e.clientX,e.clientY);if(rl){railDig(rl.ln.my.id);return;}const t=digTarget(e.clientX,e.clientY);if(!t)return;if(t.o)return demolish(t.o);if(t.ring)return removeRoad(t.ring.id);if(t.cell)digRoad(...t.cell);return;}
   if(mode==='cross'){const p=groundHit(e.clientX,e.clientY);if(!p)return;const[i,j]=cellOf(p.x,p.z),r=roads.get(key(i,j));
-    if(!r)return toast('길 위를 누르세요');if(RR[r.id]&&RR[r.id].type==='alley')return toast('골목길에는 횡단보도가 없어도 돼요');
+    if(!r)return toast('길 위를 누르세요');if(RR[r.id]&&(RR[r.id].type==='alley'||isOldRoad(RR[r.id].type)))return toast(`${B[RR[r.id].type].n}에는 횡단보도가 없어도 돼요`);
     // 같은 줄(길 폭 전체)에 칠하기
     const v=!r.cw;for(const r2 of roads.values())if(r2.id===r.id&&r2.idx===r.idx)r2.cw=v;
     rebuildRoads();return;}

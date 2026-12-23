@@ -9,7 +9,7 @@
 const RD=(()=>{
  const T=THREE,SW=SIDEW,TOP=.11,fl=Math.floor,hy=Math.hypot,abs=Math.abs,max=Math.max,min=Math.min;
  const CURB=[.72,.69,.63],SKIRT=[.62,.60,.55],YEL=[1,.75,.08],WHT=[.97,.97,.94],GRASS=[.44,.66,.36],STONE=[.80,.77,.70],CAPC=[.88,.85,.78];
- const RANK={blvd:3,street:2,alley:1},kc=(i,j)=>(i+2048)*4096+(j+2048);
+ const RANK={blvd:3,street:2,alley:1},KD=id=>roadKind(RR[id]),topOf=id=>KD(id).top,WHITE=[1,1,1],WOOD=[.50,.35,.22],WOOD2=[.62,.45,.29],kc=(i,j)=>(i+2048)*4096+(j+2048);
  let CEL=new Map(),OWN=new Map(),PC=new Map(),HM=new Map(),LF=new Map(),TRN=new Map(),DK=new Map(),NM=new Map(),RCN=new Set(),CLS=new Set(),OPN=new Set(),DKC=new Set(),EX=new Map(),EXC=new Map(),HI=new Map(),NI=new Map(),GR=new Map(),GX=new Map();   // GR : 고른 길 높이 (모서리) · GX : 제 칸 밖 모서리 (길마다) · HI · NI : 굴 둘레 모서리의 높이와 면 방향 (길마다 다름)
   // OPN : 아주 짧고 얕은 굴 → 굴 대신 깎은 길로
  let SH=[],LN=[],JN=[],XC=new Set(),CUTS=[],TL=new Map(),OUT=null,LAMPS=[],CROSS=[];
@@ -131,6 +131,7 @@ const RD=(()=>{
  function inP(p,x,z,e=0){if(p.b){const b=p.b;return x>=b[0]-e&&x<=b[2]+e&&z>=b[1]-e&&z<=b[3]+e;}const q=p.p;for(let n=0,m=q.length-1;n<q.length;m=n++){const a=q[m],b=q[n],dx=b[0]-a[0],dz=b[1]-a[1];if(dx*(z-a[1])-dz*(x-a[0])<-e*hy(dx,dz)-1e-9)return false;}return true;}
  function put(f,p){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const[x,z]of p.p){if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z;}for(let i=fl((x0+1e-4)/CS);i<=fl((x1-1e-4)/CS);i++)for(let j=fl((z0+1e-4)/CS);j<=fl((z1-1e-4)/CS);j++){const k=kc(i,j);let q=PC.get(k);if(!q)PC.set(k,q={o:[],c:[],a:[]});q[f].push(p);}}
  // 이 자리는 무엇인가 : 0 길 아님 · 1 인도 · 2 차도
+ const topAt=(x,z)=>{const c=cel(x,z);return c?topOf(c.r.id):TOP;};
  function zone(x,z){const q=PC.get(kc(fl(x/CS),fl(z/CS)));if(!q)return 0;for(const p of q.c)if(inP(p,x,z))return 2;for(const p of q.o)if(inP(p,x,z))return 1;return 0;}
 
  // ── 4. 길 → 모양 ──
@@ -141,7 +142,7 @@ const RD=(()=>{
   for(let n=0;n<N;){if(!own[n]){n++;continue;}let e=n;while(e+1<N&&own[e+1]){const a=abs(P[e+1][0]-P[e][0]),b=abs(P[e+1][1]-P[e][1]);if(a&&b||a+b>w)break;e++;}
    for(let s=n;s<=e;){let ax=null,t=s;while(t+1<=e){const h=P[t+1][0]!==P[t][0],v=P[t+1][1]!==P[t][1];if(!h&&!v){t++;continue;}const q=h?'h':'v';if(!ax)ax=q;if(q!==ax)break;t++;}
     const A=P[s],Z=P[t];ax=ax||R.dirs[s]||'h';const h=ax==='h',a0=h?A[0]:A[1],a1=h?Z[0]:Z[1],c=(h?A[1]:A[0])*CS,lo=min(a0,a1)*CS,hi=(max(a0,a1)+w)*CS,sg=a1>=a0?1:-1,b0=s>n,b1=t<e,hw=w*CS/2,mid=q=>(q+w/2)*CS,pt=u=>h?[u,c+hw]:[c+hw,u];
-    out.push({t:0,n0:s,n1:t,R,id:R.id,w,hw,g:RANK[R.type]||2,h,lo,hi,c0:c,c1:c+w*CS,sg,cA:pt(mid(a0)),cZ:pt(mid(a1)),p0:b0?pt(mid(a0)):pt(sg>0?lo:hi),p1:b1?pt(mid(a1)):pt(sg>0?hi:lo),e:[{k:b0?'bend':''},{k:b1?'bend':''}],mate:new Set()});
+    out.push({t:0,n0:s,n1:t,R,id:R.id,w,hw,g:RANK[R.type]||(isOldRoad(R.type)?1:2),h,lo,hi,c0:c,c1:c+w*CS,sg,cA:pt(mid(a0)),cZ:pt(mid(a1)),p0:b0?pt(mid(a0)):pt(sg>0?lo:hi),p1:b1?pt(mid(a1)):pt(sg>0?hi:lo),e:[{k:b0?'bend':''},{k:b1?'bend':''}],mate:new Set()});
     if(t>=e)break;s=t;}
    n=e+1;}
   for(let n=1;n<out.length;n++)if(out[n].e[0].k==='bend'){out[n].mate.add(out[n-1]);out[n-1].mate.add(out[n]);}
@@ -156,7 +157,7 @@ const RD=(()=>{
    const cx0=(bi+w/2)*CS,cz0=(bj+w/2)*CS;if(!ok||R3.some(g=>hy(cx0-g[0],cz0-g[1])<g[2]+W+2))continue;
    const I=[cx0-A[0]*hw+B[0]*hw,cz0-A[1]*hw+B[1]*hw],N=w>2?12:w>1?10:8,pts=[];for(let k=0;k<=N;k++){const q=Math.PI/2*k/N,c=k===N?0:Math.cos(q),s=k?Math.sin(q):0;pts.push([I[0]+hw*(A[0]*s-B[0]*c),I[1]+hw*(A[1]*s-B[1]*c)]);}
    const E=pts[0],F=pts[N],u=a.h?E[0]:E[1],v=b.h?F[0]:F[1];if(a.sg>0)a.hi=u;else a.lo=u;a.p1=E;if(b.sg>0)b.lo=v;else b.hi=v;b.p0=F;a.e[1].k=b.e[0].k='joint';
-   const S={t:1,R,id:R.id,w,hw,g:RANK[R.type]||2,pts,ring:null,arc:1,e:[{k:'joint'},{k:'joint'}],mate:new Set([a,b]),te:[A,B]};a.mate.add(S);b.mate.add(S);out.push(S);ELB.set(kc(cx0,cz0),I);for(let x=0;x<w;x++)for(let y=0;y<w;y++)ARC.add(kc(bi+x,bj+y));}
+   const S={t:1,R,id:R.id,w,hw,g:RANK[R.type]||(isOldRoad(R.type)?1:2),pts,ring:null,arc:1,e:[{k:'joint'},{k:'joint'}],mate:new Set([a,b]),te:[A,B]};a.mate.add(S);b.mate.add(S);out.push(S);ELB.set(kc(cx0,cz0),I);for(let x=0;x<w;x++)for(let y=0;y<w;y++)ARC.add(kc(bi+x,bj+y));}
   return out;}
  const smooth=(p,j)=>{for(let it=0;it<5;it++){const q=p.map(v=>v);for(let n=max(1,j-6);n<=min(p.length-2,j+6);n++)q[n]=[(p[n-1][0]+2*p[n][0]+p[n+1][0])/4,(p[n-1][1]+2*p[n][1]+p[n+1][1])/4];for(let n=0;n<p.length;n++)p[n]=q[n];}};
  // 굽은 토막 : 이어진 곡선은 하나로 · 이음새 꺾임은 펴고 · 곧은 길 끝에서 시작하면 그 길 가운데에 딱 맞춤
@@ -165,7 +166,7 @@ const RD=(()=>{
     q=out.find(o=>!o.ring&&d(o.pts[0],s[s.length-1])<.4);if(q){q.J=q.J.map(j=>j+s.length-1);q.J.push(s.length-1);q.pts.unshift(...s.slice(0,-1));continue;}out.push({pts:s.slice(),ring:null,J:[]});}
   const cutp=c=>{if(c.ring)return[c];const o=[],p=c.pts,on=p.map(q=>!!cel(q[0],q[1])),RG=R3.filter(g=>g[3]!==R.id);for(let a=0;a<p.length;){let b=a;while(b<p.length&&on[b]===on[a])b++;if(!on[a]){let l=0;for(let q=a+1;q<b;q++)l+=hy(p[q][0]-p[q-1][0],p[q][1]-p[q-1][1]);if(l<1.1)for(let q=a;q<b;q++)on[q]=true;}a=b;}if(RG.length)p.forEach((q,n)=>{if(RG.some(g=>hy(q[0]-g[0],q[1]-g[1])<g[2]))on[n]=false;});
    let s=-1;for(let n=0;n<=p.length;n++){if(n<p.length&&on[n]){if(s<0)s=n;}else if(s>=0){if(n-s>2)o.push({pts:p.slice(s,n),ring:null,J:[]});s=-1;}}return o;};   // 가운데를 허문 굽은 길은 거기서 끊어 그림
-  return out.filter(c=>c.pts.length>1).map(c=>{for(const j of c.J)smooth(c.pts,j);return c;}).flatMap(cutp).map(c=>{const S={t:1,R,id:R.id,w:R.w,hw:R.w*CS/2,g:RANK[R.type]||2,pts:c.pts,ring:c.ring,e:[{k:c.ring?'ring':''},{k:c.ring?'ring':''}],mate:new Set()};
+  return out.filter(c=>c.pts.length>1).map(c=>{for(const j of c.J)smooth(c.pts,j);return c;}).flatMap(cutp).map(c=>{const S={t:1,R,id:R.id,w:R.w,hw:R.w*CS/2,g:RANK[R.type]||(isOldRoad(R.type)?1:2),pts:c.pts,ring:c.ring,e:[{k:c.ring?'ring':''},{k:c.ring?'ring':''}],mate:new Set()};
    if(!c.ring)for(const e of[0,1]){const p=S.pts,E=e?p[p.length-1]:p[0],F=e?p[max(0,p.length-4)]:p[min(3,p.length-1)];let l=hy(F[0]-E[0],F[1]-E[1])||1;const tx=(F[0]-E[0])/l,tz=(F[1]-E[1])/l;let best=null;
      for(const r of RS)for(const q of[0,1]){if(r.e[q].k)continue;const C=q?r.cZ:r.cA,s=(q?1:-1)*r.sg,ox=r.h?s:0,oz=r.h?0:s,d=hy(C[0]-E[0],C[1]-E[1]);if(d<=R.w*.75+.6&&tx*ox+tz*oz>.35&&(!best||d<best.d))best={r,q,C,d};}
      if(!best)continue;const{r,q,C}=best,vx=C[0]-E[0],vz=C[1]-E[1],n=p.length;if(best.d>.001){const o=p.map(v=>v);let a=0;for(let m=0;m<n;m++){const i=e?n-1-m:m;if(m){const b=e?i+1:i-1;a+=hy(o[i][0]-o[b][0],o[i][1]-o[b][1]);}const t=min(1,a/8),f=(1-t)*(1-t)*(1+2*t);if(f<=0)break;p[i]=[o[i][0]+vx*f,o[i][1]+vz*f];}}
@@ -203,14 +204,14 @@ const RD=(()=>{
      const lane=s.ring?p:trimEnds(p,s.e[0].k?0:SW,s.e[1].k?0:SW);for(const q of quads(sideP(lane,-s.hw+SW,s.ring,s.te),sideP(lane,s.hw-SW,s.ring,s.te)))put('c',{s,p:q});
      const t=s.arc?p:thin(p,.13,3,s.ring);for(const q of quads(sideP(t,-s.hw+.14,s.ring,s.te),sideP(t,s.hw-.14,s.ring,s.te)))put('a',{s,p:q});}
     else{for(const e of[0,1])if(s.e[e].x){if((e?1:-1)*s.sg>0)s.hi+=s.e[e].x;else s.lo-=s.e[e].x;}
-     const B=(l,h,a,b)=>s.h?[l,a,h,b]:[a,l,b,h],o=B(s.lo,s.hi,s.c0,s.c1),kl=s.e[s.sg>0?0:1].k,kh=s.e[s.sg>0?1:0].k,op=k=>k==='open'||k==='joint',c=B(s.lo+(op(kl)?0:SW),s.hi-(op(kh)?0:SW),s.c0+SW,s.c1-SW);const P={s,b:o,p:boxP(...o)};put('o',P);put('a',P);if(c[2]>c[0]&&c[3]>c[1])put('c',{s,b:c,p:boxP(...c)});}});
+     const B=(l,h,a,b)=>s.h?[l,a,h,b]:[a,l,b,h],o=B(s.lo,s.hi,s.c0,s.c1),kl=s.e[s.sg>0?0:1].k,kh=s.e[s.sg>0?1:0].k,op=k=>k==='open'||k==='joint',c=B(s.lo+(op(kl)?0:SW),s.hi-(op(kh)?0:SW),s.c0+SW,s.c1-SW);const P={s,b:o,p:boxP(...o)};put('o',P);const oa=B(s.lo+(op(kl)?0:.14),s.hi-(op(kh)?0:.14),s.c0+.14,s.c1-.14);put('a',{s,b:oa,p:boxP(...oa)});if(c[2]>c[0]&&c[3]>c[1])put('c',{s,b:c,p:boxP(...c)});}});
   // 폭이 다른 길이 반만 겹쳐 만나는 끝 : 겹친 만큼만 턱을 틈
   const lane=(x,z,s)=>{const q=PC.get(kc(fl(x/CS),fl(z/CS)));return!!q&&q.c.some(p=>p.s!==s&&!p.x&&inP(p,x,z));};
   for(const s of SH)if(!s.t)for(const e of[0,1]){if(s.e[e].k!=='part')continue;const up=(e?1:-1)*s.sg>0,u=up?s.hi:s.lo,d=up?1:-1,at=(q,t)=>s.h?[q,t]:[t,q];let a=null;const flush=b=>{if(a!==null&&b-a>.7){const l=min(u-d*(SW+.02),u+d*(SW+.12)),h=max(u-d*(SW+.02),u+d*(SW+.12)),c=s.h?[l,a,h,b]:[a,l,b,h];put('c',{s,x:1,b:c,p:boxP(...c)});}a=null;};
      for(let t=s.c0+SW+.02;t<=s.c1-SW;t+=.05){const[x,z]=at(u+d*(SW+.08),t);if(lane(x,z,s)){if(a===null)a=t;}else flush(t);}flush(s.c1-SW-.02);}
   // 어느 모양에도 안 든 낱칸(일부만 허문 길) : 칸 하나짜리 네모
   for(const c of CEL.values()){if(c.isl||c.r.cv||ARC.has(c.k))continue;const x=cx(c.i),z=cz(c.j),q=PC.get(c.k);if(q&&q.o.some(p=>inP(p,x,z)))continue;const R=RR[c.r.id];if(!R||R3.some(g=>g[3]!==R.id&&hy(x-g[0],z-g[1])<g[2]))continue;const n=(a,b)=>{const t=CEL.get(kc(c.i+a,c.j+b));return!!t&&!t.isl&&!t.r.tn===!c.r.tn;},X=c.i*CS,Z=c.j*CS,b=[X,Z,X+CS,Z+CS];
-    const s={t:0,loose:1,R,id:c.r.id,w:1,hw:CS/2,g:RANK[R.type]||2,h:true,ord:-1,col:ROADCOL[R.type]||ROADCOL.street,lo:X,hi:X+CS,c0:Z,c1:Z+CS,sg:1,e:[{k:'x'},{k:'x'}],mate:new Set(),sd:[n(-1,0),n(1,0),n(0,-1),n(0,1)]};const l=[X+(s.sd[0]?-SW-.05:SW),Z+(s.sd[2]?-SW-.05:SW),X+CS-(s.sd[1]?-SW-.05:SW),Z+CS-(s.sd[3]?-SW-.05:SW)];
+    const s={t:0,loose:1,R,id:c.r.id,w:1,hw:CS/2,g:RANK[R.type]||(isOldRoad(R.type)?1:2),h:true,ord:-1,col:ROADCOL[R.type]||ROADCOL.street,lo:X,hi:X+CS,c0:Z,c1:Z+CS,sg:1,e:[{k:'x'},{k:'x'}],mate:new Set(),sd:[n(-1,0),n(1,0),n(0,-1),n(0,1)]};const l=[X+(s.sd[0]?-SW-.05:SW),Z+(s.sd[2]?-SW-.05:SW),X+CS-(s.sd[1]?-SW-.05:SW),Z+CS-(s.sd[3]?-SW-.05:SW)];
     SH.push(s);const P={s,b,p:boxP(...b)};put('o',P);put('a',P);put('c',{s,b:l,p:boxP(...l)});}
   fillets();}
  const rawO=s=>s.t?quads(sideP(s.th,-s.hw,s.ring,s.te),sideP(s.th,s.hw,s.ring,s.te)):[boxP(...(s.h?[s.lo,s.c0,s.hi,s.c1]:[s.c0,s.lo,s.c1,s.hi]))];
@@ -224,17 +225,42 @@ const RD=(()=>{
  // ── 5. 면 만들기 : 16 단위 묶음마다 모아 두었다가 한 덩어리로 (화면 밖 묶음은 빨리 거르게) ──
  function bag(f,x,z){const k=kc(fl(x/16),fl(z/16));let t=TL.get(k);if(!t)TL.set(k,t={});return t[f]||(t[f]={P:[],N:[],C:[],U:[]});}
  const vx=(b,p,n,c,f=1)=>{b.P.push(p[0],p[1],p[2]);b.N.push(n[0],n[1],n[2]);b.C.push(c[0]*f,c[1]*f,c[2]*f);};
- function fan(f,q,dy,col,id){const b=bag(f,q[0][0],q[0][1]),V=q.map(([x,z])=>[[x,H(x,z,id)+dy,z],nrm(x,z,id),dark(x,z,id)]);for(let k=1;k<V.length-1;k++)for(const v of[V[0],V[k+1],V[k]])vx(b,v[0],v[1],col,v[2]);}
+ function fan(f,q,dy,col,id){const b=bag(f,q[0][0],q[0][1]),tx=f.length>1,V=q.map(([x,z])=>[[x,H(x,z,id)+dy,z],nrm(x,z,id),dark(x,z,id)*(tx?RTEX.vary(x,z):1)]);for(let k=1;k<V.length-1;k++)for(const v of[V[0],V[k+1],V[k]])vx(b,v[0],v[1],col,v[2]);}
  // 세운 면 : (x0,z0)→(x1,z1) 위 높이 t · 아래 높이 b · 보이는 쪽 (nx,nz)
  function wall(f,x0,z0,x1,z1,t0,t1,b0,b1,nx,nz,col,d0=1,d1=1){const b=bag(f,x0,z0),n=[nx,0,nz],A=[x0,t0,z0],B=[x1,t1,z1],C=[x1,b1,z1],D=[x0,b0,z0],s=(z1-z0)*nx-(x1-x0)*nz>0,Q=s?[[A,d0],[B,d1],[C,d1],[A,d0],[C,d1],[D,d0]]:[[A,d0],[C,d1],[B,d1],[A,d0],[D,d0],[C,d1]];for(const[p,d]of Q)vx(b,p,n,col,d);}
  // 아무 네모 (네 점) : toward 쪽을 보게
  function quad(f,a,b,c,d,col,to,fa=1,fb=1,fc=1,fd=1){const ux=c[0]-a[0],uy=c[1]-a[1],uz=c[2]-a[2],wx=d[0]-b[0],wy=d[1]-b[1],wz=d[2]-b[2];let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const l=hy(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;const s=nx*to[0]+ny*to[1]+nz*to[2]>=0;if(!s){nx=-nx;ny=-ny;nz=-nz;}const n=[nx,ny,nz],g=bag(f,a[0],a[2]),Q=s?[[a,fa],[b,fb],[c,fc],[a,fa],[c,fc],[d,fd]]:[[a,fa],[c,fc],[b,fb],[a,fa],[d,fd],[c,fc]];for(const[p,k]of Q)vx(g,p,n,col,k);}
+ // 그림 입힌 면 : 점마다 그림 자리(u,v)와 밝기를 따로 줌
+ function quadU(f,V,UV,col,to,F){const[a,b,c,d]=V,ux=c[0]-a[0],uy=c[1]-a[1],uz=c[2]-a[2],wx=d[0]-b[0],wy=d[1]-b[1],wz=d[2]-b[2];let nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx;const l=hy(nx,ny,nz)||1,s=nx*to[0]+ny*to[1]+nz*to[2]>=0?1:-1,n=[nx/l*s,ny/l*s,nz/l*s],g=bag(f,a[0],a[2]);for(const k of s>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]){vx(g,V[k],n,col,F?F[k]:1);if(UV)g.U.push(UV[k][0],UV[k][1]);}}
+ // 길 면 · 길가 띠에 쓸 그림 고르기 (굴 속은 예전처럼 한 가지 색)
+ const skin=(f,n,plain)=>f==='S'||!RTEX.on?[f,plain]:['T'+n,RTEX.tint(n)];
+ const planked=(x,z,id)=>{if(!HB||!KD(id).old)return false;const c=cel(x,z);return!!c&&!!c.r.br&&over(x,z,H(x,z,id));};
+ function plank(q,dy,id){const c=cel((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2),h=!c||c.r.dir==='h',b=bag('Tplank',q[0][0],q[0][1]),V=q.map(([x,z])=>[[x,H(x,z,id)+dy,z],nrm(x,z,id),RTEX.vary(x,z),h?[z/2,x/1.5]:[x/2,z/1.5]]);for(let k=1;k<V.length-1;k++)for(const v of[V[0],V[k+1],V[k]]){vx(b,v[0],v[1],WHITE,v[2]);b.U.push(v[3][0],v[3][1]);}}
+ function topS(f,q,s){const id=s.id,K=roadKind(s.R),mx=(q[0][0]+q[2][0])/2,mz=(q[0][1]+q[2][1])/2;if(RTEX.on&&f!=='S'&&planked(mx,mz,id))return plank(q,0,id);const[k,c]=skin(f,K.surf,s.col);fan(k,q,0,c,id);}
+ function sideS(q,id){const f=TF(q,id),K=KD(id);if(RTEX.on&&f!=='S'&&planked((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2,id))return plank(q,K.top,id);const[k,c]=skin(f,K.side,K.old?GRASS:SIDECOL);fan(k,q,K.top,c,id);}
+ // 그 자리 맨 위에 깔린 길
+ const who=(x,z)=>{const q=PC.get(kc(fl(x/CS),fl(z/CS)));let b=null;if(q)for(const p of q.a)if(inP(p,x,z,.02)){if(b&&roadKind(b.R).surf!==roadKind(p.s.R).surf)return null;if(!b||p.s.g>b.g||p.s.g===b.g&&p.s.ord>b.ord)b=p.s;}return b;};
  const over=(x,z,h)=>isWater(x,z)||h-groundAt(x,z)>1.5;   // 다리로 떠 있는 자리인지
  const deckO=(x,z,id,nx,nz)=>{const c=cel(x-nx*.3,z-nz*.3);if(!c||!c.r.br)return false;const h=H(x,z,id);return over(x,z,h)||over(x-nx*.6,z-nz*.6,h);},deckB=(x,z,id,on)=>{const h=H(x,z,id);return on?h-.42:max(h-5,min(h-.12,groundAt(x,z)-.12));};   // 인도 바깥 옆면이 내려가는 깊이 : 물 위는 상판 두께만큼 · 땅 위는 땅까지
- const curbIn=(a,b,nx,nz,id)=>{const h0=H(a[0],a[1],id),h1=H(b[0],b[1],id);wall(TF([a,a,b],id),a[0],a[1],b[0],b[1],h0+TOP,h1+TOP,h0-.03,h1-.03,nx,nz,CURB,dark(a[0],a[1],id),dark(b[0],b[1],id));};
+ // 턱 : 경계석(줄눈이 있는 돌) + 턱 아래 그늘 · 옛길은 낮은 돌 한 줄, 흙길·자갈길은 턱 없음
+ const curbIn=(a,b,nx,nz,id)=>{const K=KD(id),t=K.top,f=TF([a,a,b],id),h0=H(a[0],a[1],id),h1=H(b[0],b[1],id),d0=dark(a[0],a[1],id),d1=dark(b[0],b[1],id),pl=K.old&&planked((a[0]+b[0])/2-nx*.1,(a[1]+b[1])/2-nz*.1,id);
+  if(f!=='S'&&RTEX.on&&K.old&&!K.edge&&!pl)return;
+  if(f==='S'||!RTEX.on||K.old&&!K.edge||pl)return wall(f,a[0],a[1],b[0],b[1],h0+t,h1+t,h0-.03,h1-.03,nx,nz,pl?WOOD:K.old?K.rut?[.52,.42,.29]:[.5,.47,.4]:CURB,d0,d1);
+  const l=hy(b[0]-a[0],b[1]-a[1]);if(l<.004)return;const dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l,ed=!!K.edge,k=ed?'Tedge':'Tcurb',tl=ed?1.5:1.9,y=ed?t+.045:t+.006,w=ed?.135:.085,A=[a[0]-nx*w,a[1]-nz*w],Bq=[b[0]-nx*w,b[1]-nz*w],hA=H(A[0],A[1],id),hB=H(Bq[0],Bq[1],id),u0=(a[0]*dx+a[1]*dz)/tl,u1=u0+l/tl,c=RTEX.tint(ed?'edge':'curb'),U=[0,1,0],N3=[nx,0,nz];
+  quadU(k,[[a[0],h0+y,a[1]],[b[0],h1+y,b[1]],[b[0],h1-.03,b[1]],[a[0],h0-.03,a[1]]],[[u0,.42],[u1,.42],[u1,.04],[u0,.04]],c,N3,[d0,d1,d1*.72,d0*.72]);
+  quadU(k,[[a[0],h0+y,a[1]],[b[0],h1+y,b[1]],[Bq[0],hB+y,Bq[1]],[A[0],hA+y,A[1]]],[[u0,.42],[u1,.42],[u1,.96],[u0,.96]],c,U,[d0*1.05,d1*1.05,d1*1.05,d0*1.05]);
+  if(ed)quadU(k,[[A[0],hA+y,A[1]],[Bq[0],hB+y,Bq[1]],[Bq[0],hB+t-.01,Bq[1]],[A[0],hA+t-.01,A[1]]],[[u0,.3],[u1,.3],[u1,.04],[u0,.04]],c,[-nx,0,-nz],[d0*.8,d1*.8,d1*.6,d0*.6]);
+  const S=who((a[0]+b[0])/2+nx*.1,(a[1]+b[1])/2+nz*.1);if(S&&l>.05){const q=.2,sf=roadKind(S.R).surf,c2=RTEX.tint(sf),m=[(a[0]+b[0])/2+nx*q,(a[1]+b[1])/2+nz*q];if(planked(m[0],m[1],S.id))return;const P=(p,o,h)=>[p[0]+nx*o,H(p[0]+nx*o,p[1]+nz*o,S.id)+h,p[1]+nz*o];if(abs((P(a,0,0)[1]+P(b,0,0)[1])/2-H((a[0]+b[0])/2,(a[1]+b[1])/2,S.id))>.012)return;
+   quadU('O'+sf,[P(a,0,.01),P(b,0,.01),P(b,q,.01),P(a,q,.01)],null,c2,U,[.6*d0*RTEX.vary(...a),.6*d1*RTEX.vary(...b),d1*RTEX.vary(b[0]+nx*q,b[1]+nz*q),d0*RTEX.vary(a[0]+nx*q,a[1]+nz*q)]);}};
  const curbOut=(a,b,nx,nz,id)=>{if(abs(a[0]-b[0])+abs(a[1]-b[1])<.004)return;if(DK.size){const c=cel((a[0]+b[0])/2-nx*.2,(a[1]+b[1])/2-nz*.2);if(c&&c.r.id===id&&c.r.tn&&!OPN.has(c.k)&&min(groundAt(a[0],a[1])-H(a[0],a[1],id),groundAt(b[0],b[1])-H(b[0],b[1],id))>.9)return;}const on=HB&&(deckO(a[0],a[1],id,nx,nz)||deckO(b[0],b[1],id,nx,nz));let ya=deckB(a[0],a[1],id,on),yb=deckB(b[0],b[1],id,on);
   if(CTC.size||TRN.size){const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,k=kc(fl((mx-nx*.2)/CS),fl((mz-nz*.2)/CS)),q=cel(mx+nx*.25,mz+nz*.25);if(CTC.has(k)||TRN.has(k))EDG.push([a,b,nx,nz,id,k]);if(q&&q.r.id!==id&&!(q.r.tn&&!OPN.has(q.k))){ya=min(ya,H(a[0],a[1],q.r.id)-.1);yb=min(yb,H(b[0],b[1],q.r.id)-.1);}}   // 바로 옆에 더 낮은 길이 있으면 그 길까지 (사이로 하늘이 비치던 것)
-  wall('A',a[0],a[1],b[0],b[1],H(a[0],a[1],id)+TOP,H(b[0],b[1],id)+TOP,ya,yb,nx,nz,SKIRT);};   // 물가에서 옆면이 톱니처럼 내려오지 않게 한 조각은 한 가지로
+  const K=KD(id),t=K.top;if(K.old&&!on){const ha=H(a[0],a[1],id)+t,hb=H(b[0],b[1],id)+t,ga=groundAt(a[0],a[1]),gb=groundAt(b[0],b[1]);
+   if(RTEX.on&&ha-ga<.5&&hb-gb<.5&&ha-ga>-.25&&hb-gb>-.25&&![.12,.3].some(o=>[.08,.5,.92].some(u=>zone(a[0]+(b[0]-a[0])*u+nx*o,a[1]+(b[1]-a[1])*u+nz*o)))){const P=(p,h)=>{const r=.12+.22*wob(p[0]*1.3,p[1]*1.3),x=p[0]+nx*r,z=p[1]+nz*r;return[x,max(groundAt(x,z)+.012,min(h,groundAt(x,z)+.02)),z];},l=hy(b[0]-a[0],b[1]-a[1]),n=max(1,Math.ceil(l/.45));let A=a,Ha=ha;
+     for(let k=1;k<=n;k++){const u=k/n,Bq=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],Hb=H(Bq[0],Bq[1],id)+t;quadU('Tverge',[[A[0],Ha,A[1]],[Bq[0],Hb,Bq[1]],P(Bq,Hb),P(A,Ha)],null,RTEX.tint('verge'),[0,1,0],[1,1,.95,.95]);A=Bq;Ha=Hb;}return wall('A',a[0],a[1],b[0],b[1],ha-.03,hb-.03,min(ya,ga-.05),min(yb,gb-.05),nx,nz,[.47,.47,.30]);}
+   return wall('A',a[0],a[1],b[0],b[1],ha,hb,min(ya,ga-.05),min(yb,gb-.05),nx,nz,max(ha-ga,hb-gb)>.5?STONE:[.47,.44,.28]);}
+  wall('A',a[0],a[1],b[0],b[1],H(a[0],a[1],id)+t,H(b[0],b[1],id)+t,ya,yb,nx,nz,K.old?WOOD:SKIRT);};
+ // 부드럽게 오르내리는 값 0~1 (풀섶 가장자리)
+ const hsh=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-fl(v);},wob=(x,z)=>{const i=fl(x),j=fl(z),u=x-i,v=z-j,a=u*u*(3-2*u),b=v*v*(3-2*v);return(hsh(i,j)*(1-a)+hsh(i+1,j)*a)*(1-b)+(hsh(i,j+1)*(1-a)+hsh(i+1,j+1)*a)*b;};   // 물가에서 옆면이 톱니처럼 내려오지 않게 한 조각은 한 가지로
  // 산속에 있는 길 면·인도는 앞으로 당겨 그리지 않음 (비스듬히 보면 산비탈 위로 가는 점선이 비쳐 나오던 것)
  const TF=(q,id)=>{if(!DK.size)return'A';const c=cel((q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2);return c&&c.r.id===id&&(c.r.tn||CLS.has(c.k))&&!OPN.has(c.k)?'S':'A';};
  // 길 면
@@ -242,11 +268,11 @@ const RD=(()=>{
    for(const lay of un?[1,0]:[0]){const A=un?q.a.filter(p=>(p.s.id===c.r.id)===!!lay):q.a;if(!A.length)continue;let full=null,top=0;for(const p of A){if(p.s.g>top)top=p.s.g;if(p.b&&p.b[0]<=X+1e-4&&p.b[1]<=Z+1e-4&&p.b[2]>=X+CS-1e-4&&p.b[3]>=Z+CS-1e-4&&(!full||p.s.g>full.s.g))full=p;}
     const g2=g=>g>1?2:g,id=lay?c.r.id:(full||A[0]).s.id,cell=boxP(X,Z,X+CS,Z+CS);if(c&&(!un||lay))DID.set(k,id);
     if(!full){for(const s of new Set(A.filter(p=>p.s.t).map(p=>p.s))){const O=q.o.filter(p=>p.s===s);if([[0,0],[.5,0],[1,0],[1,.5],[1,1],[.5,1],[0,1],[0,.5],[.5,.5]].every(([u,v])=>O.some(p=>inP(p,X+u*CS,Z+v*CS,-.02)||inP(p,X+u*CS,Z+v*CS,.001)&&u===.5&&v===.5))){full={s};break;}}}
-    if(full&&g2(top)<=g2(full.s.g)){fan(un?TF(cell,id):'A',cell,0,full.s.col,id);continue;}
+    if(full&&g2(top)<=g2(full.s.g)){topS(un?TF(cell,id):'A',cell,full.s);continue;}
     const flat=abs(corner(i,j,id)+corner(i+1,j+1,id)-corner(i+1,j,id)-corner(i,j+1,id))<.004;let rest=flat?[cell]:[[cell[0],cell[1],cell[2]],[cell[0],cell[2],cell[3]]];
-    for(const p of A.slice().sort((a,b)=>b.s.g-a.s.g||b.s.ord-a.s.ord)){if(!rest.length)break;for(const r of rest){const x=and(r,p.p);if(x)fan(un?TF(cell,id):'A',x,0,p.s.col,id);}rest=minus(rest,p.p);}}}}
+    for(const p of A.slice().sort((a,b)=>b.s.g-a.s.g||b.s.ord-a.s.ord)){if(!rest.length)break;for(const r of rest){const x=and(r,p.p);if(x)topS(un?TF(cell,id):'A',x,{id,R:p.s.R,col:p.s.col});}rest=minus(rest,p.p);}}}}
  // 높이가 다른 두 길이 맞닿은 데 : 높은 길 옆에 세운 면 (굴 어귀에서 만나는 길 사이로 하늘이 비치던 것)
- function step(a,b,nx,nz,id){const x=(a[0]+b[0])/2+nx*.03,z=(a[1]+b[1])/2+nz*.03,k=kc(fl(x/CS),fl(z/CS)),q=PC.get(k);if(!q)return;const l=layer(k,id);let o=null;for(const p of q.o)if(p.s.id!==id&&same(l,k,p)&&(!o||p.s.ord>o.ord)&&inP(p,x,z,.002))o=p.s;if(!o)return;const h0=H(a[0],a[1],id),h1=H(b[0],b[1],id),g0=H(a[0],a[1],o.id),g1=H(b[0],b[1],o.id);if(h0-g0<.06&&h1-g1<.06)return;wall('A',a[0],a[1],b[0],b[1],h0+TOP,h1+TOP,min(h0,g0)-.06,min(h1,g1)-.06,nx,nz,SKIRT);}
+ function step(a,b,nx,nz,id){const x=(a[0]+b[0])/2+nx*.03,z=(a[1]+b[1])/2+nz*.03,k=kc(fl(x/CS),fl(z/CS)),q=PC.get(k);if(!q)return;const l=layer(k,id);let o=null;for(const p of q.o)if(p.s.id!==id&&same(l,k,p)&&(!o||p.s.ord>o.ord)&&inP(p,x,z,.002))o=p.s;if(!o)return;const h0=H(a[0],a[1],id),h1=H(b[0],b[1],id),g0=H(a[0],a[1],o.id),g1=H(b[0],b[1],o.id);if(h0-g0<.06&&h1-g1<.06)return;wall('A',a[0],a[1],b[0],b[1],h0+topOf(id),h1+topOf(id),min(h0,g0)-.06,min(h1,g1)-.06,nx,nz,SKIRT);}
  // 깎은 길이 다른 길과 만나는 칸 금 : 두 면 높이가 조금 달라 실틈으로 하늘이 비치던 것 → 같은 색으로 메움
  let DID=new Map();
  function seams(){if(!TRN.size&&!CTC.size)return;const deep=u=>(!!u.r.tn||CLS.has(u.k))&&!OPN.has(u.k);for(const k of new Set([...TRN.keys(),...CTC])){const c=CEL.get(k);if(!c||deep(c))continue;const X=c.i*CS,Z=c.j*CS;for(const[a,b,p,q]of[[1,0,[1,0],[1,1]],[-1,0,[0,0],[0,1]],[0,1,[0,1],[1,1]],[0,-1,[0,0],[1,0]]]){const d=CEL.get(kc(c.i+a,c.j+b));if(!d||deep(d))continue;const ci=DID.get(k)||c.r.id,di=DID.get(d.k)||d.r.id;if(ci===di)continue;const u=[c.i+p[0],c.j+p[1]],v=[c.i+q[0],c.j+q[1]],h0=corner(...u,ci),h1=corner(...v,ci),g0=corner(...u,di),g1=corner(...v,di);if(abs(h0-g0)<.02&&abs(h1-g1)<.02)continue;const s=h0+h1>g0+g1?1:-1,A=[u[0]*CS,u[1]*CS],B=[v[0]*CS,v[1]*CS];quad('S',[A[0],max(h0,g0),A[1]],[B[0],max(h1,g1),B[1]],[B[0],min(h1,g1)-.06,B[1]],[A[0],min(h0,g0)-.06,A[1]],ROADCOL.street,[a*s,0,b*s]);}}}
@@ -254,7 +280,7 @@ const RD=(()=>{
  // 산속 굴 위를 지나는 길 : 굴 길과는 층이 다르므로 서로 자르지 않음 (굴 위에서 인도가 사라지던 것)
  const layer=(k,id)=>{const c=CEL.get(k);return c&&c.r.tn&&!OPN.has(k)?(id===c.r.id?1:2):0;},same=(l,k,p)=>!l||(p.s.id===CEL.get(k).r.id)===(l===1);
  function zoneOf(x,z,id){const k=kc(fl(x/CS),fl(z/CS)),q=PC.get(k);if(!q)return 0;const l=layer(k,id);if(!l)return zone(x,z);for(const p of q.c)if(same(l,k,p)&&inP(p,x,z))return 2;for(const p of q.o)if(same(l,k,p)&&inP(p,x,z))return 1;return 0;}
- function piece(q,id){fan(TF(q,id),q,TOP,SIDECOL,id);for(let n=0,m=q.length-1;n<q.length;m=n++){const a=q[m],b=q[n],dx=b[0]-a[0],dz=b[1]-a[1],l=hy(dx,dz);if(l<.012)continue;const nx=dz/l,nz=-dx/l,k=zoneOf((a[0]+b[0])/2+nx*.03,(a[1]+b[1])/2+nz*.03,id);if(k===2)curbIn(a,b,nx,nz,id);else if(!k)curbOut(a,b,nx,nz,id);if(k&&(CTC.size||TRN.size))step(a,b,nx,nz,id);}}
+ function piece(q,id){sideS(q,id);for(let n=0,m=q.length-1;n<q.length;m=n++){const a=q[m],b=q[n],dx=b[0]-a[0],dz=b[1]-a[1],l=hy(dx,dz);if(l<.012)continue;const nx=dz/l,nz=-dx/l,k=zoneOf((a[0]+b[0])/2+nx*.03,(a[1]+b[1])/2+nz*.03,id);if(k===2)curbIn(a,b,nx,nz,id);else if(!k)curbOut(a,b,nx,nz,id);if(k&&(CTC.size||TRN.size))step(a,b,nx,nz,id);}}
  function trimmed(q,sh){q=pos(q);let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;for(const[x,z]of q){x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z);}const K=new Set();for(let i=fl(x0/CS);i<=fl(x1/CS);i++)for(let j=fl(z0/CS);j<=fl(z1/CS);j++){const k=kc(i,j),c=PC.get(k);if(!c)continue;const l=layer(k,sh.id);for(const p of c.c)if((p.s!==sh||p.x)&&same(l,k,p))K.add(p);for(const p of c.o)if(p.s!==sh&&p.s.ord>sh.ord&&same(l,k,p))K.add(p);}
   let L=[q];for(const p of K){if(!L.length)break;L=minus(L,p.p);}for(const r of L)piece(r,sh.id);}
  const alone=(x,z,sh)=>{const q=PC.get(kc(fl(x/CS),fl(z/CS)));if(!q)return true;for(const p of q.o)if(p.s!==sh)return false;for(const p of q.c)if(p.s!==sh||p.x)return false;return true;};
@@ -263,14 +289,14 @@ const RD=(()=>{
     // 2.9.2 : 길 면이 꺾이는 데서는 반 칸씩 나눠 면을 따라가게 (넓은 한 장으로 놓아 차도가 인도 위로 까맣게 비쳐 나오던 것)
     const O=[],I=[];for(let k=0;k<n0;k++){O.push(O0[k]);I.push(I0[k]);if(k===n0-1)break;const l=max(hy(O0[k+1][0]-O0[k][0],O0[k+1][1]-O0[k][1]),hy(I0[k+1][0]-I0[k][0],I0[k+1][1]-I0[k][1]));if(l<.7)continue;const at2=(A,u)=>[A[k][0]+(A[k+1][0]-A[k][0])*u,A[k][1]+(A[k+1][1]-A[k][1])*u];let bumpy=false;for(const A of[O0,I0]){const h0=H(...A[k],id),h1=H(...A[k+1],id);for(const u of[.25,.5,.75])if(abs(H(...at2(A,u),id)-h0-(h1-h0)*u)>.03)bumpy=true;}
      if(bumpy)for(let m=1,c=Math.ceil(l/.5);m<c;m++){O.push(at2(O0,m/c));I.push(at2(I0,m/c));}}
-    const n=O.length;for(let k=0;k<n-1;k++){const q=pos([O[k],O[k+1],I[k+1],I[k]]);if(abs(area(q))<1e-4)continue;const pts=[...q,[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2]];if(pts.every(([x,z])=>alone(x,z,s))&&s.e[0].k!==''&&s.e[1].k!==''||pts.every(([x,z])=>alone(x,z,s))&&k>0&&k<n-2){fan(TF(q,id),q,TOP,SIDECOL,id);const ox=(O[k][0]+O[k+1][0]-I[k][0]-I[k+1][0]),oz=(O[k][1]+O[k+1][1]-I[k][1]-I[k+1][1]),l=hy(ox,oz)||1;curbIn(I[k],I[k+1],-ox/l,-oz/l,id);curbOut(O[k],O[k+1],ox/l,oz/l,id);}else trimmed(q,s);}}const n=n0;
+    const n=O.length;for(let k=0;k<n-1;k++){const q=pos([O[k],O[k+1],I[k+1],I[k]]);if(abs(area(q))<1e-4)continue;const pts=[...q,[(q[0][0]+q[2][0])/2,(q[0][1]+q[2][1])/2]];if(pts.every(([x,z])=>alone(x,z,s))&&s.e[0].k!==''&&s.e[1].k!==''||pts.every(([x,z])=>alone(x,z,s))&&k>0&&k<n-2){sideS(q,id);const ox=(O[k][0]+O[k+1][0]-I[k][0]-I[k+1][0]),oz=(O[k][1]+O[k+1][1]-I[k][1]-I[k+1][1]),l=hy(ox,oz)||1;curbIn(I[k],I[k+1],-ox/l,-oz/l,id);curbOut(O[k],O[k+1],ox/l,oz/l,id);}else trimmed(q,s);}}const n=n0;
     for(const e of[0,1])if(!s.e[e].k){const A=e?s.A[n-1]:s.A[0],B=e?s.B[n-1]:s.B[0],E=e?p[n-1]:p[0],F=e?p[n-2]:p[1],l=hy(F[0]-E[0],F[1]-E[1])||1,dx=(F[0]-E[0])/l*SW,dz=(F[1]-E[1])/l*SW,a=e?s.a[n-1]:s.a[0],b=e?s.b[n-1]:s.b[0];trimmed([a,b,[b[0]+dx,b[1]+dz],[a[0]+dx,a[1]+dz]],s);}
     continue;}
    if(s.loose){const X=s.lo,Z=s.c0,Y=X+CS,W=Z+CS;if(!s.sd[0])trimmed(boxP(X,Z,X+SW,W),s);if(!s.sd[1])trimmed(boxP(Y-SW,Z,Y,W),s);if(!s.sd[2])trimmed(boxP(X+(s.sd[0]?0:SW),Z,Y-(s.sd[1]?0:SW),Z+SW),s);if(!s.sd[3])trimmed(boxP(X+(s.sd[0]?0:SW),W-SW,Y-(s.sd[1]?0:SW),W),s);continue;}
    const at=(u,o)=>s.h?[u,o]:[o,u],kl=s.e[s.sg>0?0:1].k,kh=s.e[s.sg>0?1:0].k;
    for(const sd of[0,1]){const o=sd?s.c1:s.c0,d=sd?-SW:SW,nx=s.h?0:(sd?1:-1),nz=s.h?(sd?1:-1):0;let run=null;
     const emit=()=>{if(!run)return;const U=run,dk=HB?U.map(u=>deckO(...at(u,o),id,nx,nz)):null;run=null;for(let a=0;a<U.length-1;){let b=a+1;while(b+1<U.length&&U[b+1]-U[a]<=8.01){let bad=!!dk&&dk[b+1]!==dk[a];for(const f of[o,o+d]){const g=u=>{const[x,z]=at(u,f);return H(x,z,id);},h0=g(U[a]),h1=g(U[b+1]);for(let m=a+1;m<=b;m++)if(abs(g(U[m])-(h0+(h1-h0)*(U[m]-U[a])/(U[b+1]-U[a])))>.012){bad=true;break;}if(bad)break;}if(bad)break;b++;}
-       const A=at(U[a],o),B=at(U[b],o),C=at(U[b],o+d),D=at(U[a],o+d);fan(TF([A,B,C,D],id),pos([A,B,C,D]),TOP,SIDECOL,id);curbIn(D,C,-nx,-nz,id);curbOut(A,B,nx,nz,id);a=b;}};
+       const A=at(U[a],o),B=at(U[b],o),C=at(U[b],o+d),D=at(U[a],o+d);sideS(pos([A,B,C,D]),id);curbIn(D,C,-nx,-nz,id);curbOut(A,B,nx,nz,id);a=b;}};
     for(let u=s.lo;u<s.hi-1e-4;){const v=min(s.hi,(fl(u/CS+1e-4)+1)*CS),[x,z]=at((u+v)/2,o+d/2);if(alone(x,z,s)){if(!run)run=[u];run.push(v);}else{emit();const A=at(u,o),B=at(v,o),C=at(v,o+d),D=at(u,o+d);trimmed([A,B,C,D],s);}u=v;}emit();for(const[k,u,g]of[[kl,s.lo,-1],[kh,s.hi,1]]){if(k==='open'||k==='joint'||k==='bend')continue;if(!zone(...at(u+g*.03,o+d/2)))curbOut(at(u,o),at(u,o+d),s.h?g:0,s.h?0:g,id);}}   // 막다른 끝 : 양 귀퉁이 인도에도 옆면 (까맣게 비치던 것)
    for(const[k,a,b]of[[kl,s.lo,s.lo+SW],[kh,s.hi-SW,s.hi]]){if(k==='open'||k==='joint')continue;for(let t=s.c0+SW;t<s.c1-SW-1e-4;){const v=min(s.c1-SW,(fl(t/CS+1e-4)+1)*CS),A=at(a,t),C=at(b,v);trimmed(boxP(min(A[0],C[0]),min(A[1],C[1]),max(A[0],C[0]),max(A[1],C[1])),s);t=v;}}}}
 
@@ -280,7 +306,7 @@ const RD=(()=>{
    const eq=(a,b)=>hy(a[0]-b[0],a[1]-b[1])<.06,rev=q=>({pts:q.pts.slice().reverse(),e:[q.e[1],q.e[0]],sh:q.sh,ring:false});
    for(let go=true;go;){go=false;for(let a=0;a<Q.length&&!go;a++)for(let b=0;b<Q.length&&!go;b++){if(a===b||Q[a].ring||Q[b].ring)continue;let A=Q[a],B=Q[b];const J=e=>e.k==='bend'||e.k==='joint';if(!J(A.e[1]))continue;if(J(B.e[0])&&eq(A.pts[A.pts.length-1],B.pts[0])){}else if(J(B.e[1])&&eq(A.pts[A.pts.length-1],B.pts[B.pts.length-1]))B=rev(B);else continue;
       Q=Q.filter(q=>q!==Q[a]&&q!==Q[b]);Q.push({pts:A.pts.concat(B.pts.slice(1)),e:[A.e[0],B.e[1]],sh:A.sh.concat(B.sh),ring:false});go=true;}}
-   const R=RR[id];for(const q of Q){const cum=[0];for(let n=1;n<q.pts.length;n++)cum.push(cum[n-1]+hy(q.pts[n][0]-q.pts[n-1][0],q.pts[n][1]-q.pts[n-1][1]));LN.push({R,id,w:R.w,hw:R.w*CS/2,g:RANK[R.type]||2,pts:q.pts,cum,len:cum[cum.length-1],e:q.e,ring:q.ring,sh:new Set(q.sh),iv:[],gap:[]});}}}
+   const R=RR[id];for(const q of Q){const cum=[0];for(let n=1;n<q.pts.length;n++)cum.push(cum[n-1]+hy(q.pts[n][0]-q.pts[n-1][0],q.pts[n][1]-q.pts[n-1][1]));LN.push({R,id,w:R.w,hw:R.w*CS/2,g:RANK[R.type]||(isOldRoad(R.type)?1:2),pts:q.pts,cum,len:cum[cum.length-1],e:q.e,ring:q.ring,sh:new Set(q.sh),iv:[],gap:[]});}}}
  function at(L,s){const c=L.cum,p=L.pts;let a=0,b=c.length-1;if(L.ring)s=((s%L.len)+L.len)%L.len;while(b-a>1){const m=(a+b)>>1;if(c[m]<=s)a=m;else b=m;}const l=c[b]-c[a]||1,tx=(p[b][0]-p[a][0])/l,tz=(p[b][1]-p[a][1])/l,u=s-c[a];return{x:p[a][0]+tx*u,z:p[a][1]+tz*u,tx,tz,k:a};}
  const off=(q,o)=>[q.x-q.tz*o,q.z+q.tx*o];
 
@@ -325,7 +351,7 @@ const RD=(()=>{
  const GAP=XO+ST+.07;
  const nearB=(i,j)=>{for(let a=-5;a<=5;a+=2)for(let b=-5;b<=5;b+=2)if(occ.has(key(i+a,j+b)))return true;return false;};   // 둘레에 건물이 있는지 (바깥길의 가로등·길 가운데 횡단보도는 사는 곳 가까이만)
  function crossings(){MIDCW=[];MIDR=new Map();
-  for(const J of JN){if(!J.cross)continue;for(const a of J.arms){if(a.ring)continue;const L=a.L,o=a.e?1:-1;zebra(L,a.s+o*(XO-XL/2));if(L.g>1)stopLine(L,a.s+o*(XO+ST),-o,J.ring);}}
+  for(const J of JN){if(!J.cross)continue;for(const a of J.arms){if(a.ring||roadKind(a.L.R).old)continue;const L=a.L,o=a.e?1:-1;zebra(L,a.s+o*(XO-XL/2));if(L.g>1)stopLine(L,a.s+o*(XO+ST),-o,J.ring);}}
   // 직접 칠한 횡단보도 : 그 자리 길 폭 전체에 하나
   const C=new Map();for(const c of CEL.values())if(c.r.cw&&!c.isl&&!c.r.tn){const k=c.r.id+'|'+c.r.idx;if(!C.has(k))C.set(k,[0,0,0,c.r.id]);const v=C.get(k);v[0]+=cx(c.i);v[1]+=cz(c.j);v[2]++;}
   const mids=[];for(const[X,Z,n,id]of C.values()){let b=null;for(const L of LN)if(L.id===id){const p=near(L,X/n,Z/n);if(!b||p.d<b.d)b={L,s:p.s,d:p.d};}if(b&&b.d<b.L.hw+1&&!b.L.iv.some(v=>b.s>v.s0-1.7&&b.s<v.s1+1.7)&&!mids.some(m=>m.L===b.L&&abs(m.s-b.s)<1.6))mids.push(b);}
@@ -337,7 +363,7 @@ const RD=(()=>{
  let R3=[];
  function near(L,x,z){let b={d:1e9,s:0};for(let n=0;n<L.pts.length-1;n++){const p=L.pts[n],q=L.pts[n+1],dx=q[0]-p[0],dz=q[1]-p[1],l2=dx*dx+dz*dz||1,t=max(0,min(1,((x-p[0])*dx+(z-p[1])*dz)/l2)),d=hy(p[0]+dx*t-x,p[1]+dz*t-z);if(d<b.d)b={d,s:L.cum[n]+t*(L.cum[n+1]-L.cum[n])};}return b;}
  // 비어 있는 구간 : 교차로·횡단보도·막다른 끝을 뺀 나머지 → 차선은 여기에만
- function spans(L){const G=[];for(const v of L.iv){if(v.J.pass)continue;const c=v.J.cross?GAP:0;G.push([v.s0-c,v.s1+c]);}for(const s of L.mid||[])G.push([s-XL/2-ST-.07,s+XL/2+ST+.07]);
+ function spans(L){const G=[];for(const v of L.iv){if(v.J.pass)continue;const c=v.J.cross&&!roadKind(L.R).old?GAP:0;G.push([v.s0-c,v.s1+c]);}for(const s of L.mid||[])G.push([s-XL/2-ST-.07,s+XL/2+ST+.07]);
   if(!L.ring){if(!L.e[0].k)G.push([-1,SW+.3]);if(!L.e[1].k)G.push([L.len-SW-.3,L.len+1]);}G.sort((a,b)=>a[0]-b[0]);const o=[];let s=0;for(const[a,b]of G){if(a-s>.35)o.push([s,a]);s=max(s,b);}if(L.len-s>.35)o.push([s,L.len]);return o;}
  function marks(deco){for(const L of LN){L.free=spans(L);if(L.g<2)continue;const e=L.hw-SW-.12;
    if(L.ring){if(L.g>2)for(const[a,b]of L.free)for(let s=a+.4;s+1.2<b;s+=2.2)stroke(L,s,s+1.2,0,.09,WHT);continue;}
@@ -347,6 +373,33 @@ const RD=(()=>{
     const m=(.42+e)/2;for(let s=a+.25;s+1.3<=b;s+=2.1)for(const o of[-m,m])stroke(L,s,s+1.3,o,.10,WHT);
     const p=a+2.0,q=b-2.0;let G=[];if(q-p>3){let s=p,on=null;for(let u=p;u<=q+.01;u+=.5){const w=at(L,u),c=cel(w.x+.01,w.z+.01),ok=c&&!c.r.br&&!c.r.tn&&!TRN.has(c.k)&&zone(w.x,w.z)===2;if(ok&&on===null)on=u;if((!ok||u+.5>q+.01)&&on!==null){if(u-on>3)G.push([on,ok?q:u-.5]);on=null;}}}
     let s=a;for(const[x,y]of G){for(const o of[-.09,.09])stroke(L,s,x-.5,o,.07,YEL);for(const o of[-.46,.46])stroke(L,x-.35,y+.35,o,.06,YEL);median(L,x,y,deco);s=y+.5;}for(const o of[-.09,.09])stroke(L,s,b,o,.07,YEL);}}}
+ // 옛길 꾸미기 : 바퀴 자국 · 구불구불한 풀 가장자리 · 가운데 풀 · 길가 풀포기와 들꽃·돌멩이 (자리마다 정해져 있어 다시 그려도 그대로)
+ function ribbon(f,L,a,b,n,row,y){const ti=RTEX.tint(f.slice(1));let P=null;const m=max(1,Math.ceil((b-a)/.42));for(let k=0;k<=m;k++){const s=a+(b-a)*k/m,q=at(L,s),R=row(s,q,k===0||k===m);if(!R){P=null;continue;}const C=R.map(([o,t])=>{const[x,z]=off(q,o);return[[x,H(x,z,L.id)+y,z],t*RTEX.vary(x,z)];});if(P)for(let c=0;c<C.length-1;c++)quadU(f,[P[c][0],C[c][0],C[c+1][0],P[c+1][0]],null,ti,[0,1,0],[P[c][1],C[c][1],C[c+1][1],P[c+1][1]]);P=C;}}
+ function tuft(x,z,y,r){const g=bag('P',x,z),C=[[.36,.50,.20],[.45,.60,.25],[.55,.68,.31]],n=[0,1,0];for(let k=0;k<3;k++){const a=r*6.28+k*2.1,h=.07+.08*hsh(x*31+k,z*17),w=.02,dx=Math.cos(a),dz=Math.sin(a),bx=x+dx*.02,bz=z+dz*.02,A=[bx-dz*w,y,bz+dx*w],B2=[bx+dz*w,y,bz-dx*w],T3=[bx+dx*h*.55,y+h,bz+dz*h*.55],c=C[k];for(const V of[[A,B2,T3],[A,T3,B2]])for(const v of V)vx(g,v,n,c,v===T3?1.12:.72);}}
+ function bud(x,z,y,c,r){const g=bag('P',x,z),h=y+.13,w=.032,P=[[x+w,h,z],[x,h,z+w],[x-w,h,z],[x,h,z-w]],t=[x,h+.035,z],n=[0,1,0];for(let k=0;k<4;k++){for(const v of[t,P[(k+1)%4],P[k]])vx(g,v,n,c,v===t?1.1:.9);}const s=.008,A=[x-s,y,z],B2=[x+s,y,z],C=[x,h,z];for(const V of[[A,B2,C],[A,C,B2]])for(const v of V)vx(g,v,n,[.40,.55,.24]);}
+ function pebble(x,z,y,r){const g=bag('P',x,z),w=.03+.045*r,P=[0,1,2,3,4].map(k=>{const a=k*1.2566+r*6;return[x+Math.cos(a)*w*(.8+.4*hsh(k,r*99)),y-.01,z+Math.sin(a)*w*(.8+.4*hsh(r*77,k))];}),t=[x,y+w*.75,z],c=r>.5?[.66,.63,.57]:[.56,.54,.50];for(let k=0;k<5;k++){const a=P[k],b=P[(k+1)%5],mx=(a[0]+b[0])/2-x,mz=(a[2]+b[2])/2-z,l=hy(mx,mz)||1;for(const v of[t,b,a])vx(g,v,[mx/l*.7,.7,mz/l*.7],c);}}
+ function oldEdges(){if(!RTEX.on)return;const FL=[[1,.86,.30],[1,1,.96],[.93,.55,.72],[.66,.55,.92],[.98,.62,.35]];
+  for(const L of LN){const K=roadKind(L.R);if(!K.old)continue;const e=L.hw-SW,dry=(s,q)=>{const c=cel(q.x+.01,q.z+.01);return c&&c.r.id===L.id&&!c.r.tn&&!TRN.has(c.k)&&!(c.r.br&&planked(q.x,q.z,L.id));};
+   for(const[a,b]of L.free){if(K.rut){const R=L.w>1?[-1.12,-.5,.5,1.12]:[-.27,.27];for(const o of R)ribbon('O'+K.surf,L,a,b,3,(s,q,end)=>dry(s,q)?[[o-.15,1],[o,end?1:.80-.06*wob(s,o*3)],[o+.15,1]]:null,.011);
+      for(const o of L.w>1?[0]:[0])ribbon('Overge',L,a,b,2,(s,q,end)=>{const w=end?0:max(0,wob(q.x*.55+7,q.z*.55)-.36)*(L.w>1?.34:.22);return dry(s,q)&&w>.004?[[o-w,.94],[o+w,.94]]:null;},.014);}
+     if(K.soft)for(const sd of[-1,1])ribbon('Overge',L,a,b,2,(s,q,end)=>{const w=end?0:K.soft*(.12+.88*wob(q.x*1.25+sd*3.1,q.z*1.25));return dry(s,q)?sd>0?[[e-w,.92],[e+.01,1]]:[[-e-.01,1],[-e+w,.92]]:null;},.018);}
+   for(const sd of[-1,1])for(let s=.35;s<L.len-.3;s+=.62){const q=at(L,s),r=hsh(q.x*7.3+sd,q.z*5.1),r2=hsh(q.z*9.7,q.x*3.3+sd),o=sd*(L.hw-.03-r*(K.edge?.20:.34)),[x,z]=off(q,o);if(r2<.18||!dry(s,q)||zone(x,z)!==1)continue;const c=cel(x,z);if(!c||c.r.id!==L.id)continue;const y=H(x,z,L.id)+K.top;if(r2<.72)tuft(x,z,y-.01,r);else if(r2<.86)pebble(x,z,y,r);else{tuft(x,z,y-.01,r);const c2=FL[fl(hsh(fl(q.x/9),fl(q.z/9))*5)];bud(x+.05,z+.02,y,c2,r);bud(x-.04,z+.05,y-.03,c2,r);}}}}
+ // 요즘 길 잔손질 : 맨홀 · 빗물받이 · 덧댄 자리 · 차로 화살표 · 횡단보도 앞 점자블록
+ const DU=(u,v,w,h)=>[[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([a,b])=>[a/2,1-b/2]);
+ function decal(q,o,hl,hw2,uv,y=.02){const c=(a,b)=>{const[x,z]=off({x:q.x+q.tx*a,z:q.z+q.tz*a,tx:q.tx,tz:q.tz},o+b);return[x,H(x,z,q.id)+y,z];};quadU('Ddecal',[c(-hl,-hw2),c(hl,-hw2),c(hl,hw2),c(-hl,hw2)],uv,WHITE,[0,1,0]);}
+ function manhole(q,o,r,k){const g=bag('Ddecal',q.x,q.z),[x,z]=off(q,o),P=n=>{const a=n/12*6.28319;return[x+Math.cos(a)*r,z+Math.sin(a)*r,(k?1.5:.5)+Math.cos(a)*.496,.5+Math.sin(a)*.496];},v=([x,z,u,w])=>{vx(g,[x,H(x,z,q.id)+.02,z],nrm(x,z,q.id),WHITE);g.U.push(u/2,1-w/2);};for(let n=0;n<12;n++){v([x,z,k?1.5:.5,.5]);v(P(n+1));v(P(n));}}
+ function arrow(L,s,dir,o,turn){const q=at(L,s);const f=(a,b)=>off({x:q.x+q.tx*a*dir,z:q.z+q.tz*a*dir,tx:q.tx*dir,tz:q.tz*dir},b),w=.035;lay(f(-.36,o*dir-w),f(.10,o*dir-w),f(.10,o*dir+w),f(-.36,o*dir+w),WHT,L.id);
+  if(!turn)lay(f(.08,o*dir-.11),f(.34,o*dir-.004),f(.34,o*dir+.004),f(.08,o*dir+.11),WHT,L.id);else{const t=turn;lay(f(.04,o*dir),f(.10,o*dir),f(.10,o*dir+t*.12),f(.04,o*dir+t*.12),WHT,L.id);lay(f(-.03,o*dir+t*.11),f(.17,o*dir+t*.11),f(.075,o*dir+t*.25),f(.065,o*dir+t*.25),WHT,L.id);}}
+ function details(){if(!RTEX.on)return;for(const L of LN){if(roadKind(L.R).old||L.ring)continue;const e=L.hw-SW,ok=(q,o)=>{const[x,z]=off(q,o),c=cel(x,z);if(!c||c.r.id!==L.id||c.r.tn||c.r.br||TRN.has(c.k)||zone(x,z)!==2)return false;const s=who(x,z);return!!s&&s.id===L.id;};
+   for(const[a,b]of L.free){if(b-a<1.6)continue;for(let s=a+.8;s<b-.6;s+=3.1){const q=at(L,s);q.id=L.id;const r=hsh(q.x*3.7,q.z*4.9),r2=hsh(q.z*2.3,q.x*8.1),sd=r2<.5?-1:1;
+      if(r<.34){const o=L.g<2?sd*.2:sd*e*(L.g>2?.66:.52);if(ok(q,o)&&ok(at(L,s+.2),o))manhole(q,o,L.g<2?.10:.125,r<.17?1:0);}
+      else if(r<.56&&L.g>1){const o=sd*e*(.3+.35*r2),l=.35+.5*r2,w=.16+.14*hsh(r*91,r2*57);if(ok(at(L,s-l),o)&&ok(at(L,s+l),o)){const t=.80*RTEX.tint('asphalt')[0],c=(a2,b2)=>{const[x,z]=off(at(L,s+a2),o+b2);return[x,H(x,z,L.id)+.012,z];};quadU('Oasphalt',[c(-l,-w),c(l,-w),c(l,w),c(-l,w)],null,[t,t,t*1.02],[0,1,0]);}}
+      if(L.g>1||r>.6)for(const d of[-1,1]){const o=d*(e-.055),p=at(L,s+.9+d*.5);p.id=L.id;if(s+.9+d*.5>b-.3||!ok(p,o)||hsh(p.x*5.1,p.z*6.3)<.3)continue;decal(p,o,.15,.042,DU(0,1,1,.5),.019);}}
+    // 교차로 앞 차로 화살표 (오른쪽 통행)
+    if(L.g>1)for(const d of[-1,1]){const s=d>0?b-.62:a+.62,v=L.iv.find(v=>v.J.cross&&!v.J.ring&&abs((d>0?v.s0-GAP:v.s1+GAP)-(d>0?b:a))<.05);if(!v||b-a<2.4)continue;const q=at(L,s);if(!ok(q,d*e*.5))continue;if(L.g>2){const m=(.42+e)/2;arrow(L,s,d,d*(.42+m)/2+0*d,-1);arrow(L,s,d,d*(m+e)/2,0);}else arrow(L,s,d,d*e*.52,0);}}}
+  // 점자블록 : 횡단보도 양 끝 인도
+  for(const m of CROSS){const L=m.L;if(L.g<2)continue;const q=at(L,m.s);q.id=L.id;for(const d of[-1,1]){const n=3,l=XL/n/2;for(let k=0;k<n;k++){const p=at(L,m.s-XL/2+l+k*2*l);p.id=L.id;const o=d*(L.hw-SW+.17),[x,z]=off(p,o),[x2,z2]=off(p,d*(L.hw-SW+.03));if(zone(x,z)!==1||zone(x2,z2)!==1)continue;const c=cel(x,z);if(!c||c.r.id!==L.id)continue;decal(p,o,l,.07,DU(1,1,1,.55),topOf(L.id)+.008);}}}}
+
  // 대로 가운데 화단 : 양 끝이 둥근 돌 테두리 + 잔디 · 나무는 60m 마다
  function median(L,a,b,deco){const w=.33,h=.26,K=[];const ring=(s,k)=>{const q=at(L,s),r=w*Math.sqrt(max(0,1-k*k));K.push([s,r]);};for(const k of[-1,-.8,-.5,0])ring(a+w+k*w,k);for(let s=a+w+1;s<b-w-.3;s+=1.5)K.push([s,w]);for(const k of[0,.5,.8,1])ring(b-w+k*w,k);
   const P=K.map(([s,r])=>{const q=at(L,s),f=(o,y)=>{const[x,z]=off(q,o);return[x,H(x,z,L.id)+y,z];};return{l:f(-r,h),r:f(r,h),l0:f(-r,0),r0:f(r,0),li:f(-max(0,r-.09),h+.015),ri:f(max(0,r-.09),h+.015),n:[-q.tz,0,q.tx]};}),U=[0,1,0];
@@ -362,13 +415,13 @@ const RD=(()=>{
  function signals(){SIG=[];SIGCELL.clear();sigPhase='';let np=0;const Q=new T.Quaternion(),S1=new T.Vector3(1,1,1),M=new T.Matrix4(),V=new T.Vector3();
   for(const J of JN){if(!J.cross||J.ring)continue;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9,ok=true;for(const v of J.V){const L=v.L;for(const s of[v.s0,v.s1]){const q=at(L,s);if(abs(q.tx)<.999&&abs(q.tz)<.999)ok=false;for(const o of[-L.hw,L.hw]){const[x,z]=off(q,o);x0=min(x0,x);x1=max(x1,x);z0=min(z0,z);z1=max(z1,z);}}}
    if(!ok)continue;const S={cells:new Set(),i0:Math.round(x0/CS),i1:Math.round(x1/CS)-1,j0:Math.round(z0/CS),j1:Math.round(z1/CS)-1,app:[],n:SIG.length,sig:J.sig,poles:[]};for(let i=S.i0;i<=S.i1;i++)for(let j=S.j0;j<=S.j1;j++){const c=CEL.get(kc(i,j));if(c&&!c.r.tn){S.cells.add(c.key);if(J.sig)SIGCELL.set(c.key,S);}}SIG.push(S);
-   if(J.sig)for(const[x,z,ax]of[[x0+.2,z0+.2,'v'],[x1-.2,z0+.2,'h'],[x1-.2,z1-.2,'v'],[x0+.2,z1-.2,'h']]){if(np>=SMAX||zone(x,z)!==1)continue;M.compose(V.set(x,H(x,z)+TOP-.03,z),Q,S1);sPole.setMatrixAt(np,M);sHead.setMatrixAt(np,M);S.poles.push([np,ax]);np++;}}
+   if(J.sig)for(const[x,z,ax]of[[x0+.2,z0+.2,'v'],[x1-.2,z0+.2,'h'],[x1-.2,z1-.2,'v'],[x0+.2,z1-.2,'h']]){if(np>=SMAX||zone(x,z)!==1)continue;M.compose(V.set(x,H(x,z)+topAt(x,z)-.03,z),Q,S1);sPole.setMatrixAt(np,M);sHead.setMatrixAt(np,M);S.poles.push([np,ax]);np++;}}
   sPole.count=sHead.count=np;sPole.instanceMatrix.needsUpdate=sHead.instanceMatrix.needsUpdate=true;signalTick(true);}
- function lamps(){let n=0;const LS=new T.Vector3(.8,.8,.8),GS=new T.Vector3(),Q=new T.Quaternion(),M=new T.Matrix4(),V=new T.Vector3();   // 바깥길은 마을 근처에만
+ function lamps(){let n=0,nm=0,no=0;const OS=new T.Vector3(1,1,1);const LS=new T.Vector3(.8,.8,.8),GS=new T.Vector3(),Q=new T.Quaternion(),M=new T.Matrix4(),V=new T.Vector3();   // 바깥길은 마을 근처에만
   for(const L of LN){let side=0;for(let s0=3;s0<L.len-.6;s0+=6){const sd=side++%2?1:-1;for(const d of[0,1,-1,2,-2]){const s=s0+d;if(s<.6||s>L.len-.6)continue;const q=at(L,s),[x,z]=off(q,sd*(L.hw-.1)),[xi,zi]=off(q,sd*(L.hw-.3));if(zone(x,z)!==1||zone(xi,zi)!==1)continue;const c=cel(q.x+.01,q.z+.01);if(!c||c.r.tn||DK.size&&[-2,2].some(d=>{const w=at(L,s+d),e=cel(w.x+.01,w.z+.01);return e&&e.r.tn&&e.r.id===L.id;}))continue;if(L.R.gate&&!nearB(c.i,c.j))break;if(CROSS.some(m=>abs(m.x-x)<1&&abs(m.z-z)<1)||n>=LMAX)continue;
-     const nx=-q.tz*sd,nz=q.tx*sd,y=H(x,z,L.id)+TOP-.02;Q.setFromAxisAngle(UPL,Math.atan2(nz,-nx));M.compose(V.set(x,y,z),Q,LS);lPole.setMatrixAt(n,M);lArm.setMatrixAt(n,M);lBulb.setMatrixAt(n,M);
+     const nx=-q.tz*sd,nz=q.tx*sd,y=H(x,z,L.id)+topOf(L.id)-.02;Q.setFromAxisAngle(UPL,Math.atan2(nz,-nx));if(roadKind(L.R).old){M.compose(V.set(x,y,z),Q,OS);lOld.setMatrixAt(no,M);lOldB.setMatrixAt(no++,M);}else{M.compose(V.set(x,y,z),Q,LS);lPole.setMatrixAt(nm,M);lArm.setMatrixAt(nm,M);lBulb.setMatrixAt(nm++,M);}
      GS.set(max(.34,min(1.15,L.w*.44)),1,1);if(c.r.br||TRN.has(c.k)||abs(H(q.x+q.tx*4,q.z+q.tz*4,L.id)-H(q.x-q.tx*4,q.z-q.tz*4,L.id))>.18)GS.set(0,0,0);const gd=min(L.hw*.8,1.4);M.compose(V.set(x-nx*gd,H(x-nx*gd,z-nz*gd,L.id)+.06,z-nz*gd),Q,GS);lGlow.setMatrixAt(n,M);LAMPS.push([x,z]);n++;break;}}}
-  for(const m of[lPole,lArm,lBulb,lGlow]){m.count=n;m.instanceMatrix.needsUpdate=true;}}
+  for(const[m,c]of[[lPole,nm],[lArm,nm],[lBulb,nm],[lOld,no],[lOldB,no],[lGlow,n]]){m.count=c;m.instanceMatrix.needsUpdate=true;}}
  // 도로명판 자리 : 길 순서 n 번째 칸 가까이 인도 위 (횡단보도·가로등·다른 명판을 피함)
  // 도로명판끼리 서로 꽂혀 X 자로 겹치지 않게 : 이미 세운 판(선분)과 만나는지 봄
  function signHit(used,x,z,tx,tz,h){const a=[x-tx*h,z-tz*h],b=[x+tx*h,z+tz*h],sd=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]),pd=(p,q,r)=>{const dx=q[0]-p[0],dz=q[1]-p[1],t=max(0,min(1,((r[0]-p[0])*dx+(r[1]-p[1])*dz)/(dx*dx+dz*dz||1)));return hy(p[0]+dx*t-r[0],p[1]+dz*t-r[1]);};
@@ -387,7 +440,7 @@ const RD=(()=>{
      for(let k=0;k<=n;k++){if(!hi[k])continue;let e=k;while(e<n&&hi[e+1])e++;if((e-k)*st>4.9)rail(L,Array.from({length:e-k+1},(_,m)=>st*(k+m)),sd,CON);k=e;}}
    for(const[s0,s1]of M){for(const sd of[-1,1]){let run=[],hold=[];const end=()=>{if(run.length>1&&run[run.length-1]-run[0]>min(2.4,(s1-s0)*.6))rail(L,run,sd,CON);run=[];};const st=(s1-s0)/Math.ceil((s1-s0)/1);for(let s=s0;s<=s1+.001;s+=st){const q=at(L,s),o=off(q,sd*(L.hw-.2)),w=off(q,sd*(L.hw+.12)),ok=zone(...o)===1&&zone(...w)===0;if(ok){if(run.length&&hold.length&&hold[0]>run[run.length-1])run.push(...hold);hold=[];run.push(s);}else if(run.length&&inK(L,s,sd))hold.push(s);else{hold=[];end();}}end();}
     for(let s=s0+3;s<s1-2;s+=6){const q=at(L,s);if(!isWater(q.x,q.z))continue;const y=H(q.x,q.z,L.id)-.42,gx=L.hw<1.5?[0]:L.hw<3?[-1,1]:[-2.6,0,2.6];
-     block(q,0,y-.16,L.hw-.25,.16,.26,PIER);for(const o of gx){const[x,z]=off(q,o),b=min(groundAt(x,z),ground0(x,z)-.6)-.3;if(y-.3>b)block({x,z,tx:q.tx,tz:q.tz},0,(y-.32+b)/2,.24,(y-.32-b)/2,.24,PIER);}}}}}
+     const PC2=KD(L.id).old?WOOD:PIER;block(q,0,y-.16,L.hw-.25,.16,PC2===WOOD?.10:.26,PC2);for(const o of gx){const[x,z]=off(q,o),b=min(groundAt(x,z),ground0(x,z)-.6)-.3;if(y-.3>b)block({x,z,tx:q.tx,tz:q.tz},0,(y-.32+b)/2,.24,(y-.32-b)/2,.24,PC2);}}}}}
  function block(q,o,y,hx,h,hz,col,under,f='A'){const c=(a,b,d)=>{const[x,z]=off({x:q.x+q.tx*d,z:q.z+q.tz*d,tx:q.tx,tz:q.tz},o+a);return[x,b,z];},n=[-q.tz,0,q.tx],t=[q.tx,0,q.tz],ng=v=>v.map(e=>-e);
   quad(f,c(-hx,y+h,-hz),c(hx,y+h,-hz),c(hx,y-h,-hz),c(-hx,y-h,-hz),col,ng(t));quad(f,c(-hx,y+h,hz),c(hx,y+h,hz),c(hx,y-h,hz),c(-hx,y-h,hz),col,t);quad(f,c(-hx,y+h,-hz),c(-hx,y+h,hz),c(-hx,y-h,hz),c(-hx,y-h,-hz),col,ng(n));quad(f,c(hx,y+h,-hz),c(hx,y+h,hz),c(hx,y-h,hz),c(hx,y-h,-hz),col,n);
   quad(f,c(-hx,y+h,-hz),c(hx,y+h,-hz),c(hx,y+h,hz),c(-hx,y+h,hz),col,[0,1,0]);if(under)quad(f,c(-hx,y-h,-hz),c(hx,y-h,-hz),c(hx,y-h,hz),c(-hx,y-h,hz),col,[0,-1,0],.8,.8,.8,.8);}
@@ -396,7 +449,9 @@ const RD=(()=>{
  const inK=(L,s,sd)=>kinks(L).some(k=>k.g===sd&&abs(k.s-s)<k.r*L.hw+.35);
  // 난간 : 낮은 벽 + 손잡이 · 양 끝에 기둥
  function rail(L,S,sd,col){const h=.34,w=.13,KK=kinks(L).filter(k=>k.s>S[0]&&k.s<S[S.length-1]);let T=S.map(s=>{const q=at(L,s);return{s,x:q.x,z:q.z,nx:-q.tz,nz:q.tx};});if(KK.length){T=T.filter(v=>!KK.some(k=>abs(k.s-v.s)<(k.g===sd?k.r*L.hw+.02:.05)));for(const k of KK){const i=T.findIndex(v=>v.s>k.s);if(i<0)T.push(k);else T.splice(i,0,k);}}
-  const f=(v,o,y)=>{const e=sd*(L.hw-o),x=v.x+v.nx*e,z=v.z+v.nz*e;return[x,H(x,z,L.id)+TOP+y,z];};for(let n=0;n<T.length-1;n++){const a=T[n],b=T[n+1],p=f(a,.02,h),q=f(b,.02,h),l=hy(q[0]-p[0],q[2]-p[2]);if(l<.01)continue;const O=[-(q[2]-p[2])/l*sd,0,(q[0]-p[0])/l*sd],I=O.map(v=>-v);
+  const f=(v,o,y)=>{const e=sd*(L.hw-o),x=v.x+v.nx*e,z=v.z+v.nz*e;return[x,H(x,z,L.id)+topOf(L.id)+y,z];};if(KD(L.id).old){   // 나무다리 난간 : 기둥 + 가로대 둘
+   for(let n=0;n<T.length;n++){const v=T[n],b=T[n+1],e=sd*(L.hw-.10),x=v.x+v.nx*e,z=v.z+v.nz*e;block({x,z,tx:v.nz,tz:-v.nx},0,H(x,z,L.id)+topOf(L.id)+.21,.04,.25,.04,WOOD);if(!b)break;for(const y of[.17,.36]){const g=(v,o,d)=>f(v,o,y+d);quad('A',g(v,.075,.028),g(b,.075,.028),g(b,.075,-.028),g(v,.075,-.028),WOOD2,[v.nx*sd,0,v.nz*sd]);quad('A',g(v,.125,.028),g(b,.125,.028),g(b,.125,-.028),g(v,.125,-.028),WOOD2,[-v.nx*sd,0,-v.nz*sd]);quad('A',g(v,.075,.028),g(b,.075,.028),g(b,.125,.028),g(v,.125,.028),WOOD2,[0,1,0]);}}return;}
+  for(let n=0;n<T.length-1;n++){const a=T[n],b=T[n+1],p=f(a,.02,h),q=f(b,.02,h),l=hy(q[0]-p[0],q[2]-p[2]);if(l<.01)continue;const O=[-(q[2]-p[2])/l*sd,0,(q[0]-p[0])/l*sd],I=O.map(v=>-v);
    quad('A',f(a,.02,h),f(b,.02,h),f(b,.02,-TOP),f(a,.02,-TOP),col,O);quad('A',f(a,.02+w,h),f(b,.02+w,h),f(b,.02+w,-.02),f(a,.02+w,-.02),col,I);quad('A',f(a,.02,h),f(b,.02,h),f(b,.02+w,h),f(a,.02+w,h),CAPC,[0,1,0]);}
   for(const s of[S[0],S[S.length-1]]){const q=at(L,s),[x,z]=off(q,sd*(L.hw-.085));block({x,z,tx:q.tx,tz:q.tz},0,H(x,z,L.id)+TOP+.24,.12,.26,.12,CAPC);}}
 
@@ -495,21 +550,30 @@ const RD=(()=>{
    for(const q of L){const g=bag('G',q[0][0],q[0][1]),X=q.map(([x,z])=>{const w=W(x,z);return[[x,mix(P,w,1),z],[mix(N,w,0),mix(N,w,1),mix(N,w,2)]];});for(let k=1;k<X.length-1;k++)for(const p of[X[0],X[k+1],X[k]]){vx(g,p[0],p[1],WHT);uvG(g,p[0][0],p[0][2]);}}}}
  let LEFT=[];const RD0=/[?&]rd0/.test(location.search);
  const lampM=new T.MeshBasicMaterial({color:'#fff1c4',side:T.DoubleSide});
- function flush(){const K=[...TL.keys()].sort((a,b)=>a-b);for(const[f,mat]of[['A',roadMatA],['S',roadMatS],['B',roadMatB],['G',land.material],['L',lampM]]){let n=0;for(const k of K){const b=TL.get(k)[f];if(b)n+=b.P.length;}if(!n)continue;const P=new Float32Array(n),N=new Float32Array(n),C=f==='A'||f==='S'||f==='B'?new Float32Array(n):null,U=f==='G'?new Float32Array(n/3*2):null;let o=0;for(const k of K){const b=TL.get(k)[f];if(!b)continue;P.set(b.P,o);N.set(b.N,o);if(C)C.set(b.C,o);if(U)U.set(b.U,o/3*2);o+=b.P.length;}
-   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));if(C)g.setAttribute('color',new T.BufferAttribute(C,3));if(U)g.setAttribute('uv',new T.BufferAttribute(U,2));g.computeBoundingSphere();const m=new T.Mesh(g,mat);m.receiveShadow=f!=='L';m.userData.batched=1;m.userData.rd=f;roadGroup.add(m);}TL=new Map();}
+ // 2.9.7 : 잔손질(풀포기·맨홀·턱 그늘)은 64 단위로 나눠 가까울 때만 그림 (멀면 한두 점이라 안 보임)
+ const FINE=f=>f==='P'?50:f[0]==='O'||f[0]==='D'?74:0;let NEARM=[],FLATM=[],flatOn=false,nearT=0;
+ function flush(){const K0=[...TL.keys()].sort((a,b)=>a-b),FX2=new Set();for(const t of TL.values())for(const f in t)if(f.length>1||f==='P')FX2.add(f);NEARM=[];FLATM=[];
+  for(const[f,mat]of[['A',roadMatA],['S',roadMatS],['B',roadMatB],['G',land.material],['L',lampM],...[...FX2].sort().map(f=>[f,f==='P'?roadMatA:RTEX.mat(f)])]){const tx=f.length>1,tl=1/(RTEX.tile[f.slice(1)]||1),far=FINE(f),GP2=new Map();
+   if(!far)GP2.set(0,K0);else for(const k of K0){if(!TL.get(k)[f])continue;const r=(fl(k/4096)>>2)*4096+((k%4096)>>2);if(!GP2.has(r))GP2.set(r,[]);GP2.get(r).push(k);}
+   for(const K of GP2.values()){let n=0;for(const k of K){const b=TL.get(k)[f];if(b)n+=b.P.length;}if(!n)continue;const P=new Float32Array(n),N=new Float32Array(n),C=f!=='G'&&f!=='L'?new Float32Array(n):null,U=f==='G'||tx?new Float32Array(n/3*2):null;let o=0;
+    for(const k of K){const b=TL.get(k)[f];if(!b)continue;P.set(b.P,o);N.set(b.N,o);if(C)C.set(b.C,o);if(U){if(b.U.length)U.set(b.U,o/3*2);else for(let q=0,w=o/3*2;q<b.P.length;q+=3){U[w++]=b.P[q]*tl;U[w++]=b.P[q+2]*tl;}}o+=b.P.length;}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('normal',new T.BufferAttribute(N,3));if(C)g.setAttribute('color',new T.BufferAttribute(C,3));if(U)g.setAttribute('uv',new T.BufferAttribute(U,2));g.computeBoundingSphere();const m=new T.Mesh(g,mat);m.receiveShadow=f!=='L';m.userData.batched=1;m.userData.rd=f;roadGroup.add(m);if(far){g.computeBoundingBox();NEARM.push([m,far]);}else if(f[0]==='T'&&RTEX.flat(f))FLATM.push([m,f]);}}
+  TL=new Map();nearT=0;seen();}
+ function seen(){const t=performance.now();if(t<nearT)return;nearT=t+160;const c=camera.position;for(const[m,d]of NEARM){const b=m.geometry.boundingBox,o=(v,l,h)=>v<l?l-v:v>h?v-h:0,q=hy(o(c.x,b.min.x,b.max.x),o(c.y,b.min.y,b.max.y),o(c.z,b.min.z,b.max.z)),v=q<(m.visible?d+8:d);if(m.visible!==v)m.visible=v;}
+  const h=camera.position.distanceTo(controls.target),far=PLAY.on?false:h>(flatOn?88:98);flatOn=far;for(const[m,f]of FLATM){const w=far?RTEX.flat(f):RTEX.mat(f);if(m.material!==w)m.material=w;}}
  function build(deco){OUT=deco;prep();R3=[];for(const R of Object.values(RR))for(const c of CV(R))if(c.ring)R3.push([...c.ring,R.id]);
   safe('터널 들머리',trenches);safe('굴 가장자리',edges);for(const k of DK.keys()){const i=fl(k/4096)-2048,j=k%4096-2048;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)DKC.add(kc(i+a,j+b));}   // 어두워지는 칸 둘레 (그 밖은 셈하지 않음)
-  safe('모양',shapes);safe('가운데 줄',lines);safe('교차로',junctions);if(!RD0)safe('길 고르기',grade);safe('높이',lifts);safe('길 면',asphalt);safe('인도',walks);safe('길 이음새',seams);safe('횡단보도',crossings);safe('차선',()=>marks(deco));safe('섬',()=>islands(deco));safe('신호등',signals);safe('가로등',lamps);safe('다리',bridges);safe('터널',tunnels);safe('덮인 길',mend);safe('땅',cutLand);flush();}
+  safe('모양',shapes);safe('가운데 줄',lines);safe('교차로',junctions);if(!RD0)safe('길 고르기',grade);safe('높이',lifts);safe('길 면',asphalt);safe('인도',walks);safe('길 이음새',seams);safe('횡단보도',crossings);safe('차선',()=>marks(deco));safe('옛길',oldEdges);safe('길 잔손질',details);safe('섬',()=>islands(deco));safe('신호등',signals);safe('가로등',lamps);safe('다리',bridges);safe('터널',tunnels);safe('덮인 길',mend);safe('땅',cutLand);flush();}
  function clear(){prep();SIG=[];SIGCELL.clear();MIDR=new Map();MIDCW=[];sPole.count=sHead.count=0;safe('땅',()=>{for(const o of RAIL)tube(o);cutLand();});flush();}
  // 어린이 보호구역처럼 차도 일부를 다른 색으로 : 그 칸 안 차도 모양 그대로 (차선 아래에 깔림)
  function pave(keys){const P=[],N=[];for(const k of keys){const[i,j]=k.split(',').map(Number),q=PC.get(kc(i,j)),c=CEL.get(kc(i,j));if(!q||!c)continue;const id=c.r.id,b=boxP(i*CS,j*CS,(i+1)*CS,(j+1)*CS);let rest=[[b[0],b[1],b[2]],[b[0],b[2],b[3]]];for(const p of q.c){const nx=[];for(const r of rest){const x=and(r,p.p);if(x){const V=x.map(([x,z])=>[[x,H(x,z,id)+.008,z],nrm(x,z,id)]);for(let k2=1;k2<V.length-1;k2++)for(const v of[V[0],V[k2+1],V[k2]]){P.push(...v[0]);N.push(...v[1]);}}}rest=minus(rest,p.p);}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));return g;}
  // 밟는 높이 : 차도 = 길 면 · 인도 = 턱만큼 위 · 길 밖 = 땅
- function foot(x,z){const k=zone(x,z);return k?H(x,z)+(k===1?TOP:0):groundAt(x,z);}
+ function foot(x,z){const k=zone(x,z);return k?H(x,z)+(k===1?topAt(x,z):0):groundAt(x,z);}
  // 「주민 되어 보기」로 터널에 들어갔을 때 : 벽을 못 뚫게 · 카메라는 굴 안에 머물게
  const trench=(x,z)=>{const c=cel(x,z);return c?OPN.has(c.k)?1:c.r.tn||CLS.has(c.k)?2:TRN.has(c.k)||CTC.has(c.k)&&groundAt(x,z)>H(x,z)+.35?1:0:0;},ceil=(x,z)=>{const c=cel(x,z),R=c&&RR[c.r.id];return H(x,z)+2.28+(R?R.w*CS/2:1)*.18;};
  const under=p=>{const t=trench(p.x,p.z);return t===1?p.y<groundAt(p.x,p.z)-.1||p.y<H(p.x,p.z)+.6:t===2&&abs(p.y-H(p.x,p.z))<abs(p.y-groundAt(p.x,p.z));};
  function canStep(p,x,z){const t=trench(x,z);if(under(p)){const k=zone(x,z);if(trench(p.x,p.z)===2||t===2)return k>0&&zone(x+(x-p.x)*2,z+(z-p.z)*2)>0;return k>0||groundAt(x,z)-p.y<.7;}return!(t===1&&p.y-H(x,z)>.9);}
  function camIn(a,b){let o=null;for(let t=.08;t<=1.001;t+=.04){const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t,c=cel(x,z),k=trench(x,z);const ok=k===2&&y<groundAt(x,z)-.2?zone(x,z)>0&&y<ceil(x,z)-.3:k===1?zone(x,z)>0||y>groundAt(x,z)+.2:y>groundAt(x,z)+.2;if(!ok)break;o={x,y,z,t};}return o&&o.t<.99?o:null;}
- return{build,clear,H,open:(i,j)=>OPN.size>0&&OPN.has(kc(i,j)),zone,foot,at,near,signSite,pave,RAIL,under,canStep,camIn,get lines(){return LN;},get shapes(){return SH;},get joints(){return JN;},get cuts(){return CUTS;},get cells(){return PC;},trench,elbow:(x,z)=>ELB.size?ELB.get(kc(Math.round(x),Math.round(z))):undefined,onCross:(x,z)=>XC.has(kc(fl(x/CS),fl(z/CS)))};
+ return{build,clear,seen,H,open:(i,j)=>OPN.size>0&&OPN.has(kc(i,j)),zone,foot,at,near,signSite,pave,RAIL,under,canStep,camIn,get lines(){return LN;},get shapes(){return SH;},get joints(){return JN;},get cuts(){return CUTS;},get cells(){return PC;},trench,elbow:(x,z)=>ELB.size?ELB.get(kc(Math.round(x),Math.round(z))):undefined,onCross:(x,z)=>XC.has(kc(fl(x/CS),fl(z/CS)))};
 })();

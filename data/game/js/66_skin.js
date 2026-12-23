@@ -46,7 +46,7 @@ function skThumb(k){if(SK_TH.has(k))return SK_TH.get(k);let url=null;try{if(!MAK
 const SK_TOOL={alley:'alley',street:'street',blvd:'blvd',lamp:'lamp',cross:'cross',roundC:'corner',freeS:'pencil',freeB:'pencil',curveA:'wiggle',curveS:'wiggle',curveB:'wiggle',ring:'round',zoneR:'zone',zoneC:'zone',zoneI:'zone',zoneX:'eraser'};
 {const _os=openStrip;openStrip=function(c){_os(c);if(openCat!==c)return;const cards=[...strip.querySelectorAll('.cd')];let q=0;
   const step=()=>{const t0=performance.now();while(q<cards.length&&performance.now()-t0<30){const d=cards[q++],k=d.dataset.k,b=B[k],i=d.querySelector('i');if(!i)continue;
-      const url=(b.road||b.tool||k==='lamp')?null:skThumb(k);if(url){const im=document.createElement('img');im.src=url;im.alt='';i.replaceWith(im);}
+      const url=b.img?`${b.img}?v=${GAME_V}`:b.old&&RTEX.on?`data/game/road/${b.old}.jpg?v=${GAME_V}`:(b.road||b.tool||k==='lamp')?null:skThumb(k);if(url){const im=document.createElement('img');im.src=url;im.alt='';if(b.old||b.img)im.style.cssText='object-fit:cover;border-radius:14px;width:52px;height:52px;margin:5px auto';i.replaceWith(im);}
       else{const sp=document.createElement('span');sp.className='tico';sp.innerHTML=skIcon(SK_TOOL[k]||b.tool||SK_CAT[b.cat]||'home');
         if(b.zone){const col={R:'#5fbf5a',C:'#3a8ee8',I:'#f2b632',X:'#e9a23b'}[b.zone];sp.style.setProperty('--ia',col);sp.style.setProperty('--ib',col);}i.replaceWith(sp);}}
     if(q<cards.length&&openCat===c)requestAnimationFrame(step);};step();};}
