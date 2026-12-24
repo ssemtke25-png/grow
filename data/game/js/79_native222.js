@@ -259,15 +259,17 @@ const poseData=[
 ];
 function clipPoly(im,poly){ctx.save();ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(im,0,0);ctx.restore();}
 let lastHero=null,lastX=0,lastZ=0,animT=0,active=false,brakeT=0,eased=0;
-window.growSpriteTick=function(dt,requested){
- if(!hero)return;attach();const P=hero.position;
+window.growHeroTex=tex;
+// fake : 배 안처럼 다른 장면에서 걸을 때 {rel 보는 방향, mv 걷는지}
+window.growSpriteTick=function(dt,requested,fake){
+ if(!hero||!fake&&typeof VOYAGE!=='undefined'&&VOYAGE.on)return;attach();const P=hero.position;
  if(lastHero!==hero){lastHero=hero;lastX=P.x;lastZ=P.z;active=false;brakeT=0;eased=0;animT=0;paintKey='';}
  const dx=P.x-lastX,dz=P.z-lastZ;lastX=P.x;lastZ=P.z;
- const moved=Math.hypot(dx,dz),moving=!!(requested||PLAY.on)&&moved>Math.max(.006,dt*.10)&&moved<Math.max(8,dt*80)&&!(PLAY.on&&PLAY.car);
+ const moved=Math.hypot(dx,dz),moving=fake?fake.mv:!!(requested||PLAY.on)&&moved>Math.max(.006,dt*.10)&&moved<Math.max(8,dt*80)&&!(PLAY.on&&PLAY.car);
  if(active&&!moving)brakeT=.32;active=moving;if(moving){brakeT=0;animT+=dt*2.8;}else brakeT=Math.max(0,brakeT-dt);
  eased=THREE.MathUtils.lerp(eased,moving?1:0,Math.min(1,dt*13));
- const a=Math.atan2(camera.position.x-P.x,camera.position.z-P.z),rel=hero.rotation.y-a,sn=Math.sin(rel),cs=Math.cos(rel),side=Math.abs(sn)>.66;
- const jumping=!!hero.userData.jump&&!PLAY.on,run=moving||brakeT>0||eased>.10,view=side?(run?3:1):(cs>0?0:2);
+ const a=Math.atan2(camera.position.x-P.x,camera.position.z-P.z),rel=fake?fake.rel:hero.rotation.y-a,sn=Math.sin(rel),cs=Math.cos(rel),side=Math.abs(sn)>.66;
+ const jumping=!fake&&!!hero.userData.jump&&!PLAY.on,run=moving||brakeT>0||eased>.10,view=side?(run?3:1):(cs>0?0:2);
  const im=imgs[gender][view];if(!im.complete||!im.naturalWidth)return;
  const frame=run?Math.floor(animT*12)%12:0,q=frame/12*Math.PI*2,stride=Math.sin(q)*Math.max(eased,.12),br=Math.floor(brakeT*30),jp=jumping?Math.floor(hero.userData.jump*12):0;
  const pk=[gender,view,side?Math.sign(sn):0,run?frame:0,Math.floor(eased*5),br,jp].join('|');
