@@ -53,6 +53,7 @@ let playCarM=null;
 canvas.addEventListener('pointerdown',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=true;}},{capture:true});
 addEventListener('pointerup',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=false;}},{capture:true});
 canvas.addEventListener('wheel',e=>{if(!PLAY.on)return;e.preventDefault();e.stopImmediatePropagation();const off=camera.position.clone().sub(controls.target),f=e.deltaY>0?1.27:1/1.27,L=Math.max(2.2,Math.min(PLAY.car?40:30,off.length()*f));off.setLength(L);camera.position.copy(controls.target).add(off);},{capture:true,passive:false});
+const HERO_H=1.45;
 function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='undefined'&&tour){tour=false;bTour.classList.remove('on');}watch=null;
   const box3=new THREE.Box3().setFromObject(hero),H=Math.max(.5,box3.max.y-box3.min.y)/hero.scale.y;PLAY.s0=hero.scale.x;
   PLAY.on=true;PLAY.car=p==='walk'?null:p;PLAY.h=hero.rotation.y;PLAY.v=0;PLAY.road='';PLAY.DYN.clear();PLAY.drag=0;
@@ -62,10 +63,10 @@ function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='un
     const r=roads.get(key(...best));PLAY.h=r&&r.dir==='h'?Math.PI/2:0;
     const K=KC[PLAY.car],col=(PCARS.find(x=>x[0]===PLAY.car)||[])[2]||'#ffffff';playCarM=new THREE.Group();
     if(K.tex)playCarM.add(new THREE.Mesh(K.a.geometry,K.tex));else playCarM.add(new THREE.Mesh(K.a.geometry,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.55})),new THREE.Mesh(K.b.geometry,K.b.material));playCarM.traverse(o=>{if(o.isMesh)o.castShadow=true;});playCarM.scale.setScalar(K.tex?1:.86);scene.add(playCarM);hero.visible=false;}
-  else hero.scale.setScalar(PLAY.s0*1.3/H);
+  else{PLAY.base=PLAY.s0*(HERO_H||1.3)/H;PLAY.k=LANES.k(hero.position.x,hero.position.z);hero.scale.setScalar(PLAY.base*PLAY.k);}   // 3.1.1 : 주민과 같은 키 · 한옥마을 골목에서는 주민처럼 함께 커짐
   const P=hero.position;P.y=PLAY.car?surfY(P.x,P.z):growSocial273.yAt(P.x,P.z);PLAY.last=P.clone();
   PLAY.ctl={min:controls.minDistance,max:controls.maxDistance,pan:controls.enablePan,pol:controls.maxPolarAngle};controls.minDistance=2.2;controls.maxDistance=40;controls.enablePan=false;controls.maxPolarAngle=Math.PI*.49;
-  const D=PLAY.car?6:3.6,UPV=PLAY.car?2.6:1.5,LK=PLAY.car?.8:.75;controls.target.set(P.x,P.y+LK,P.z);camera.position.set(P.x-Math.sin(PLAY.h)*D,P.y+LK+UPV,P.z-Math.cos(PLAY.h)*D);controls.update();
+  const kk=PLAY.car?1:PLAY.k,D=PLAY.car?6:3.9*kk,UPV=PLAY.car?2.6:1.55*kk,LK=PLAY.car?.8:.8*kk;controls.target.set(P.x,P.y+LK,P.z);camera.position.set(P.x-Math.sin(PLAY.h)*D,P.y+LK+UPV,P.z-Math.cos(PLAY.h)*D);controls.update();
   PLAY.fog=[scene.fog.near,scene.fog.far];scene.fog.near=90;scene.fog.far=420;follow=false;bFollow.classList.remove('on');
   document.body.classList.add('playing');const bp=document.getElementById('bPlay');bp.classList.add('on');bp.dataset.html=bp.innerHTML;bp.innerHTML=skIcon('undo')+'<span>나오기</span>';
   document.getElementById('playHud').style.display='flex';
@@ -85,7 +86,7 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
     if(r&&Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2){P.x=nx;P.z=nz;}else if(Math.abs(PLAY.v)>.2){PLAY.v=0;if(now-PLAY.warn>2500){PLAY.warn=now;toast('길 밖으로는 못 가요');}}
     P.y=surfY(P.x,P.z);playCarM.position.copy(P);playCarM.rotation.y=PLAY.h;}
   else{const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x),mv=Math.min(1,Math.hypot(f,t));
-    if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv;
+    if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv*PLAY.k;
       const nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,rc=roads.get(key(...cellOf(nx,nz)));
       if(growSocial273.safe(nx,nz)){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast(isWater(nx,nz)?'물이라 못 건너요':'벽이라 못 지나가요');}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-PLAY.h;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.h+=da*Math.min(1,dt*10);PLAY.walkT+=dt*9*mv;}
@@ -97,6 +98,7 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
   // 차 : 마우스를 놓은 지 1.5초가 지나고 달리는 중이면 카메라가 천천히 차 뒤로
   if(PLAY.car&&Math.abs(PLAY.v)>1&&now-PLAY.drag>1500&&!PLAY.pressed){const off=camera.position.clone().sub(controls.target),cur=Math.atan2(off.x,off.z),want=PLAY.h+Math.PI;let da=want-cur;da=Math.atan2(Math.sin(da),Math.cos(da));
     const a=da*Math.min(1,dt*1.2),c=Math.cos(a),s2=Math.sin(a);camera.position.x=controls.target.x+off.x*c+off.z*s2;camera.position.z=controls.target.z-off.x*s2+off.z*c;}
+  if(!PLAY.car){const w=LANES.k(P.x,P.z),o=PLAY.k,n=o+(w-o)*Math.min(1,dt*2.5);if(Math.abs(n-o)>1e-4){PLAY.k=n;hero.scale.setScalar(PLAY.base*n);const off=camera.position.clone().sub(controls.target).multiplyScalar(n/o);controls.target.y+=.8*(n-o);camera.position.copy(controls.target).add(off);}}
   PLAY.hudT-=dt;if(PLAY.hudT<=0){PLAY.hudT=.3;playHud();}}
 // 지금 자리 : 가까운 건물 주소 「○○로 12 앞」 · 길 위면 「○○로」 · 새 길에 들어서면 알림
 function playHud(){const P=hero.position,[i,j]=cellOf(P.x,P.z),r=roads.get(key(i,j)),R=r&&RR[r.id];let txt='',best=null,bd=1e9;

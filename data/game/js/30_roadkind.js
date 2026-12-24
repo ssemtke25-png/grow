@@ -46,7 +46,9 @@ const LANES=(()=>{let sig='',F=null;const is=t=>t==='lane'||t==='lane2',foot=(i,
  function build(){const n=built.length+'/'+ROADGEN+'/'+roads.size;if(n===sig)return;sig=n;F=new Map();const Q=[],C=[];for(const R of Object.values(RR))if(R&&is(R.type)){for(const[k,r]of roads)if(r.id===R.id){const[i,j]=k.split(',').map(Number);C.push([i,j,k]);F.set(k,1e9);}}
   for(const[i,j,k]of C)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(roads.has(key(i+a,j+b))&&!foot(i+a,j+b)){F.set(k,0);Q.push([i,j]);break;}
   for(let h=0;h<Q.length;h++){const[i,j]=Q[h],d=F.get(key(i,j))+1;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(F.has(k)&&F.get(k)>d){F.set(k,d);Q.push([i+a,j+b]);}}}
-  for(const[k,d]of F)F.set(k,Math.min(1,d/6));for(const o of built)if(B[o.k].big2)for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))F.set(key(i,j),1);}
+  for(const[k,d]of F)F.set(k,Math.min(1,d/6));for(const o of built)if(B[o.k].big2)for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))F.set(key(i,j),1);
+  // 골목과 마당 사이 잔디·돌계단에서도 크기가 그대로 · 마을에서 멀어지면 조금씩 줄어듦
+  let W=[...F];for(let r=1;r<9;r++){const N=new Map();for(const[k,f]of W){const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1),v=r<4?f:f-.2;if(v<=0)continue;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=key(i+a,j+b);if(F.has(q)||roads.has(q))continue;if(!(N.get(q)>=v))N.set(q,v);}}for(const[k,v]of N)F.set(k,v);W=[...N];}}
  // 그 자리에서 사람 크기 배수 (1 ~ 1.6)
  function k(x,z){build();if(!F.size)return 1;const u=x/CS-.5,v=z/CS-.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;let s=0,w=0;for(const[p,q,g]of[[0,0,(1-a)*(1-b)],[1,0,a*(1-b)],[0,1,(1-a)*b],[1,1,a*b]]){const f=F.get(key(i+p,j+q));if(f!==undefined){s+=f*g;w+=g;}}return w>0?1+.6*s/w:1;}
  return{is,foot,k,lines:()=>RD.lines.filter(L=>is(L.R.type))};})();
