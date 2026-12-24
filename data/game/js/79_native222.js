@@ -263,6 +263,8 @@ window.growHeroTex=tex;
 // 3.1.10 : 위에서 비스듬히 볼 때 그림 주인공의 머리가 뒷벽에 파묻히지 않게, 똑바로 서 있는 것처럼 앞뒤를 셈함
 window.growHeroTex=tex;window.growGender=v=>{if(v!==undefined&&v!==gender){control.onclick();paintKey='';}return gender;};window.growHeroSprite=()=>{attach();return sprite;};
 // 3.1.10 : 위에서 비스듬히 볼 때 그림 주인공의 머리가 뒷벽에 파묻히지 않게, 똑바로 서 있는 것처럼 앞뒤를 셈함
+// 3.4.0 : 그림 주인공의 손 자리 (낚싯대) — 발 가운데에서 오른쪽·위로 얼마 (그림 높이 7.5 기준)
+window.growHand=(view,arm)=>{const im=imgs[gender][view];if(!im.naturalWidth)return[0,1];const A=ARMS[gender][view],up=arm<.36?arm/.36:1,e=up*up*(3-2*up),h=[[[252,418],0,[250,420]],[[302,408],0,[238,404]]][gender][view],a=-e*2.75,x=h[0]-A[1][0],y=h[1]-A[1][1],X=A[1][0]+x*Math.cos(a)-y*Math.sin(a),Y=A[1][1]+x*Math.sin(a)+y*Math.cos(a),k=466/im.height;return[(k*(X-im.width/2))/512*7.5,(14-k*(Y-im.height))/512*7.5];};
 window.growUpright=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position = projectionMatrix * mvPosition;\n {vec3 u=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z+max(0.,rotatedPosition.y)*u.z/max(.25,u.y)+.26,1.);gl_Position.z=q.z/q.w*gl_Position.w;}');};m.customProgramCacheKey=()=>'up319';return m;};
 // 3.1.7 : 과자 던지는 팔 [자를 모양, 어깨] · 앉은 다리 (엉덩이 높이 아래를 접음)
 const ARMS=[{0:[[[216,290],[245,300],[276,365],[276,428],[228,428],[224,385],[214,345]],[218,306]],1:[[[108,292],[160,292],[176,330],[172,385],[158,400],[156,432],[106,432],[104,392],[98,350]],[138,308]],2:[[[206,290],[238,300],[272,365],[274,428],[228,428],[222,385],[208,345]],[210,306]]},
@@ -288,7 +290,7 @@ window.growSpriteTick=function(dt,requested,fake){
  const jumping=!fake&&!!hero.userData.jump&&!PLAY.on,run=moving||brakeT>0||eased>.10,view=side?(run?3:1):(cs>0?0:2);
  const im=imgs[gender][view];if(!im.complete||!im.naturalWidth)return;
  const frame=run?Math.floor(animT*12)%12:0,q=frame/12*Math.PI*2,stride=Math.sin(q)*Math.max(eased,.12),br=Math.floor(brakeT*30),jp=jumping?Math.floor(hero.userData.jump*12):0;
- const pk=[gender,view,side?Math.sign(sn):0,run?frame:0,Math.floor(eased*5),br,jp,fake?(fake.sit||0)+':'+Math.round((fake.arm||0)*30):0].join('|');
+ const pk=[gender,view,side?Math.sign(sn):0,run?frame:0,Math.floor(eased*5),br,jp,fake?(fake.sit||0)+':'+Math.round((fake.arm||0)*(fake.fine?110:30)):0].join('|');
  hero.userData.growPose={view:side?(sn>0?'left':'right'):(cs>0?'front':'back'),moving,frame,stride,brake:brakeT,jumping};
  if(pk===paintKey)return;paintKey=pk;ctx.clearRect(0,0,640,512);
  const h=466,w=h*im.width/im.height,k=h/im.height;ctx.save();ctx.translate(320,498);if(side)ctx.scale((sn>=0?1:-1)*(gender?1:-1),1);
