@@ -211,7 +211,9 @@ Object.assign(MAKE,{
   hmart(){const g=new THREE.Group();box(g,7.6,3.2,3.4,'#f4f1ea',0,1.6,-1.1);box(g,7.8,.5,3.6,'#e65a5a',0,3.3,-1.1);txtPlane(g,'새싹대형마트',4,.8,'#e65a5a','#ffffff',0,2.6,.62);box(g,2.4,1.8,.08,'#9ec7e8',0,.9,.63);
     box(g,7.6,.06,2.2,'#8a8f96',0,.05,1.7);for(let q=0;q<7;q++)box(g,.06,.02,1.6,'#ffffff',-3.3+q*1.1,.09,1.7);for(let q=0;q<4;q++)box(g,.4,.4,.6,'#3a9ad9',3.3,.3,-.1+q*.0+q*.05);return g;}});
 // 방송국 : 소식지 이름 · 저녁 7시 내일 날씨
-let fcDay=-1;function tvTick(){const hasTV=built.some(o=>o.k==='tv'&&o.t>=1&&o.road);newsEl.classList.toggle('tv',hasTV);const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
+let fcDay=-1,fcNow=-1;function tvTick(){const hasTV=built.some(o=>o.k==='tv'&&o.t>=1&&o.road);newsEl.classList.toggle('tv',hasTV);const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
+  // 3.1.7 : 날이 바뀌면 어제 나온 「내일」 예보를 「오늘」 로 고쳐 읽음
+  if(d!==fcNow){fcNow=d;const g=GD(d),k=`${g.m}월 ${g.dd}일`;for(const n of NEWS)if(n.t.includes('일기예보] 내일 '+k+'은')){const o=n.t;n.t=o.replace('내일 '+k,'오늘 '+k);for(const e of newsEl.querySelectorAll('*'))if(!e.children.length&&e.textContent.includes('내일 '+k))e.textContent=e.textContent.replace('내일 '+k,'오늘 '+k);for(const e of newsEl.childNodes)if(e.nodeType===3&&e.data.includes('내일 '+k))e.data=e.data.replace('내일 '+k,'오늘 '+k);}}
   if(hasTV&&h>=19&&fcDay!==d&&!LOADING){fcDay=d;const w=WX(d+1),G2=GD(d+1),m=G2.m,snow=(m===12||m<=2)&&hashN((d+1)*13+5)%3===0;news(`[새싹방송 일기예보] 내일 ${G2.m}월 ${G2.dd}일은 ${snow?'눈이 와요 ❄':w.storm?'천둥 번개와 함께 비가 와요 ⚡':w.rain?`${w.h0}시부터 ${Math.min(24,w.h1)}시까지 비가 와요 ☔`:'맑아요 ☀'}`,'📺');}}
 
 // ════════════════════════════════════════════════════════════════

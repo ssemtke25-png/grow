@@ -116,11 +116,15 @@ const growStroll278=(()=>{
  // 갈림길 고르기 : 갈 때마다 길의 좋아하는 정도가 달라져서 늘 같은 길로 가지 않음
  function route(ar,s,t){if(s===t)return[];const n=ar.P.length,D=new Array(n).fill(1e9),B=new Array(n).fill(-1),ok=new Uint8Array(n),sd=1+Math.floor(rnd()*1e6);D[s]=0;for(let q=0;q<n;q++){let u=-1;for(let i=0;i<n;i++)if(!ok[i]&&D[i]<1e9&&(u<0||D[i]<D[u]))u=i;if(u<0||u===t)break;ok[u]=1;for(const[v,l]of ar.A[u]){const c=D[u]+l*(.6+1.5*MV.hs(sd,u<v?u*997+v:v*997+u));if(c<D[v]){D[v]=c;B[v]=u;}}}if(B[t]<0)return[];const o=[];for(let u=t;u!==s;u=B[u])o.push(ar.P[u]);return o.reverse();}
  const LONG={sport:[40,110],seat:[22,60],mat:[24,65],look:[7,20],photo:[4,9],stretch:[5,10],shop:[8,22]};
- function decide(a){const ar=a.ar;a.act='';a.seated=false;
+ const noSit=r=>typeof PEOPLE314!=='undefined'&&!!PEOPLE314&&PEOPLE314.noSit(r);   // 긴 치마·도포를 입었거나 긴 지팡이를 든 사람은 앉지 않음
+ function decide(a){const ar=a.ar;a.ns=noSit(a.r);a.act='';a.seated=false;
+  // 3.1.7 : 가던 길에 마음을 바꾸면 지금 있는 자리에서 다시 떠남 (전에는 가려던 자리에서 떠나는 줄 알고 호수를 가로질러 갔음)
+  {const p=ar.P[a.n];if(!p||hy(p[0]-a.x,p[1]-a.z)>2.2)a.n=nearN(a);}
+
   if((a.leave||a.until<clock&&!a.res&&(ar.out||ar.door!=null))&&(a.res||ar.C[a.n]===ar.C[ar.gate])){a.leave=true;const door=ar.door!=null&&!a.res&&(!ar.out||a.ph<4.5),g=door?ar.door:ar.gate;a.goal={t:door?'door':'gate'};a.path=route(ar,a.n,g);if(!door&&ar.out)a.path.push([ar.out.x,ar.out.z]);a.k=0;return;}
   a.leave=false;if(ar.rect&&rnd()<.85&&a.r.age<70){const s=ar.S.find(s=>s.k==='sport'&&!s.by);if(s){s.by=a;a.spot=s;a.goal={t:'spot'};a.path=[...route(ar,a.n,s.n),[s.x,s.z]];a.k=0;a.n=s.n;return;}}
-  const F=ar.S.filter(s=>!s.by&&ar.C[s.n]===ar.C[a.n]&&s.k!=='sport'&&(s.k!=='shop'||!a.kid));if(!a.jog&&F.length&&rnd()<(a.r.age>=65?.66:.5)){const Z=rnd()<.6?F.filter(s=>s.k==='seat'||s.k==='mat'):F,s=pick(Z.length?Z:F);s.by=a;a.spot=s;a.goal={t:'spot'};a.path=[...route(ar,a.n,s.n),[s.x,s.z]];a.k=0;a.n=s.n;
-   const M=a.with;if(M)for(const m of M){if(m.kid)continue;const q=ar.S.find(x=>!x.by&&x.k===s.k&&hy(x.x-s.x,x.z-s.z)<1.7);if(q){q.by=m;m.mate=q;}}return;}
+  const F=ar.S.filter(s=>!s.by&&ar.C[s.n]===ar.C[a.n]&&s.k!=='sport'&&(s.k!=='shop'||!a.kid)&&!(a.ns&&(s.k==='seat'||s.k==='mat')));if(!a.jog&&F.length&&rnd()<(a.r.age>=65?.66:.5)){const Z=rnd()<.6?F.filter(s=>s.k==='seat'||s.k==='mat'):F,s=pick(Z.length?Z:F);s.by=a;a.spot=s;a.goal={t:'spot'};a.path=[...route(ar,a.n,s.n),[s.x,s.z]];a.k=0;a.n=s.n;
+   const M=a.with;if(M)for(const m of M){if(m.kid||(s.k==='seat'||s.k==='mat')&&noSit(m.r))continue;const q=ar.S.find(x=>!x.by&&x.k===s.k&&hy(x.x-s.x,x.z-s.z)<1.7);if(q){q.by=m;m.mate=q;}}return;}
   let b=-1,bd=-1;for(let q=0;q<5;q++){const j=Math.floor(rnd()*ar.P.length);if(j===a.n||j===ar.door||j===ar.gate||ar.C[j]!==ar.C[a.n])continue;const jx=ar.P[j][0]-a.x,jz=ar.P[j][1]-a.z,jl=hy(jx,jz)||1,d=jl*(.5+rnd())*(1+.75*(jx*Math.sin(a.h)+jz*Math.cos(a.h))/jl);if(d>bd){bd=d;b=j;}}
   if(b<0){a.t=1+rnd()*2;return;}a.goal={t:'roam'};a.path=route(ar,a.n,b);a.k=0;a.n=b;if(rnd()<.4)a.off=(rnd()-.5)*2*(ar.wide||.16);}
  // 길 따라 걷기 : 다 왔으면 true
