@@ -147,7 +147,7 @@ function govInit(){labD.style.pointerEvents='auto';labD.style.cursor='pointer';l
 function planTour(d){if(!GATES.length)return;const L=built.filter(o=>B[o.k].land&&o.door!=null);if(!L.length)return;const R=rng(hashStr('tour'+d));
   for(const o of L)for(let n=0;n<3;n++){const G=GATES[Math.floor(R()*GATES.length)],L=roadDist(G,o);if(L>=1e9)continue;const dur=Math.max(6,Math.min(200,L/3)),t=9*60+R()*6*60;if(t+dur*2+60>1439)continue;
     SVC.push({t,kind:'관광버스',col:'#7a6ad9',stay:60,stops:[G,o,G]});}}
-SVCTXT['관광버스']=['🚌','국가유산를 보러 온 관광객이 탔어요'];
+SVCTXT['관광버스']=['🚌','국가유산을 보러 온 관광객이 탔어요'];
 const _planSvc0=planSvc;planSvc=function(d){_planSvc0(d);planTour(d);};
 const GULL=12,gB=inst(new THREE.SphereGeometry(.22,8,6).scale(1,.8,1.6),'#ffffff',GULL),gW=inst(new THREE.BoxGeometry(1.4,.04,.35),'#e9ecef',GULL);
 function gullTick(now){const D=built.find(o=>o.k==='dokdo'&&o.t>=1);if(!D){gB.count=gW.count=0;return;}const t=now/1000,Mx=new THREE.Matrix4(),W=new THREE.Matrix4(),Q=new THREE.Quaternion(),V=new THREE.Vector3(),S=new THREE.Vector3(1,1,1);
@@ -212,7 +212,7 @@ Object.assign(MAKE,{
     box(g,7.6,.06,2.2,'#8a8f96',0,.05,1.7);for(let q=0;q<7;q++)box(g,.06,.02,1.6,'#ffffff',-3.3+q*1.1,.09,1.7);for(let q=0;q<4;q++)box(g,.4,.4,.6,'#3a9ad9',3.3,.3,-.1+q*.0+q*.05);return g;}});
 // 방송국 : 소식지 이름 · 저녁 7시 내일 날씨
 let fcDay=-1;function tvTick(){const hasTV=built.some(o=>o.k==='tv'&&o.t>=1&&o.road);newsEl.classList.toggle('tv',hasTV);const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
-  if(hasTV&&h>=19&&fcDay!==d&&!LOADING){fcDay=d;const w=WX(d+1),G2=GD(d+1),m=G2.m,snow=(m===12||m<=2)&&hashN((d+1)*13+5)%3===0;news(`[새싹방송 일기예보] 내일(${G2.m}.${G2.dd})은 ${snow?'눈이 와요 ❄':w.storm?'천둥 번개와 함께 비가 와요 ⚡':w.rain?`비가 와요 ☔ (${w.h0}시~${Math.min(24,w.h1)}시)`:'맑아요 ☀'}`,'📺');}}
+  if(hasTV&&h>=19&&fcDay!==d&&!LOADING){fcDay=d;const w=WX(d+1),G2=GD(d+1),m=G2.m,snow=(m===12||m<=2)&&hashN((d+1)*13+5)%3===0;news(`[새싹방송 일기예보] 내일 ${G2.m}월 ${G2.dd}일은 ${snow?'눈이 와요 ❄':w.storm?'천둥 번개와 함께 비가 와요 ⚡':w.rain?`${w.h0}시부터 ${Math.min(24,w.h1)}시까지 비가 와요 ☔`:'맑아요 ☀'}`,'📺');}}
 
 // ════════════════════════════════════════════════════════════════
 //  0.9 어린이 보호구역 : 초등학교·유치원·어린이집 둘레 길은 바닥이 빨갛고 차가 천천히 감

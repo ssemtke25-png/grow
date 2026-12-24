@@ -17,7 +17,7 @@ const MV=(()=>{
  let topP=0;function pop(){const r=HN[0];topP=HP[0];const p=HP[--hn],n=HN[hn];let i=0;for(;;){let c=2*i+1;if(c>=hn)break;if(c+1<hn&&HP[c+1]<HP[c])c++;if(HP[c]>=p)break;HP[i]=HP[c];HN[i]=HN[c];i=c;}HP[i]=p;HN[i]=n;return r;}
 
  // ── 2. 차 길 그물 : 길 칸을 「길 토막」(같은 길·같은 순서)으로 묶음 → 넓은 길도 점 하나라 빠름 ──
- const FAC={blvd:.72,street:1,alley:1.55,dirt:2.2,dirt2:1.9,gravel:2.2,gravel2:1.9,slab:2.4,slab2:2,cobble:2.4,cobble2:2,brick:2.2,brick2:1.8};
+ const FAC={blvd:.72,street:1,alley:1.55,dirt:2.2,dirt2:1.9,gravel:2.2,gravel2:1.9,slab:2.4,slab2:2,cobble:2.4,cobble2:2,brick:2.2,brick2:1.8,lane:60,lane2:60};
  let CG=null;
  function carGraph(){if(CG&&CG.road===RI)return CG;const n=RC.length,node=new Int32Array(n),ids=new Map(),rep=[],rid=[],sg=[],segs=new Map();
   for(let c=0;c<n;c++){const[i,j]=RC[c],r=roads.get(key(i,j)),R=r&&RR[r.id],k=!r?'x'+c:r.cv?'c'+c:r.id+':'+r.idx;let q=ids.get(k);
@@ -37,7 +37,7 @@ const MV=(()=>{
  function jams(){if(!CG||abs(gameMin-jamT)<1)return;jamT=gameMin;const J=CG.jam;J.fill(0);let n=0,z=0;for(const A of CARS){if(A.hid)continue;n++;if(A.w>5)z++;if(A.w<3)continue;const c=RI.get(key(...cellOf(A.x,A.z)));if(c!==undefined&&CG.node[c]!==undefined)J[CG.sg[CG.node[c]]]++;}busy=z>12&&z>n*BUSY;}
  // 문은 되도록 길 오른쪽으로 : 나설 때·들어갈 때 맞은편 차로를 가로지르면 양쪽이 다 막히므로 한 블록 돌아서라도 문 쪽 차로로 감 (돌아갈 길이 멀면 그냥 가로지름)
  const wrong=(G,o,u,v,at)=>{if(!o||!o.doorPt||o.k==='gate')return 0;const dx=G.X[v]-G.X[u],dz=G.Z[v]-G.Z[u],gx=o.doorPt[0]-G.X[at],gz=o.doorPt[1]-G.Z[at],c=gz*dx-gx*dz,l=hy(dx,dz)*hy(gx,gz);return c<-.5*l?(G.F[at]<.9?150:46)+G.jam[G.sg[at]]*20:0;};
- function carCells(a,b,seed,use=1,big=0,oa=null,ob=null){if(a===b)return[a];const G=carGraph();if(ROAD_COMPONENT[a]!==ROAD_COMPONENT[b])return null;const s=G.node[a],t=G.node[b];if(s===t)return[a,b];
+ function carCells(a,b,seed,use=1,big=0,oa=null,ob=null){if(RC[a]&&LANES.foot(...RC[a])||RC[b]&&LANES.foot(...RC[b]))return null;if(a===b)return[a];const G=carGraph();if(ROAD_COMPONENT[a]!==ROAD_COMPONENT[b])return null;const s=G.node[a],t=G.node[b];if(s===t)return[a,b];
   const st=++G.stamp,{X,Z,F,S,T,W,g,pr,rid,sg,load,jam}=G,tx=X[t],tz=Z[t],K=.42;hn=0;g[s]=0;G.st[s]=st;pr[s]=-1;push(0,s);
   while(hn){const u=pop();if(G.dn[u]===st)continue;G.dn[u]=st;if(u===t)break;const gu=g[u],ru=rid[u];
    for(let e=S[u];e<S[u+1];e++){const v=T[e];if(G.dn[v]===st)continue;const rv=rid[v],c=gu+(u===s&&oa?wrong(G,oa,u,v,s):0)+(v===t&&ob?wrong(G,ob,u,v,t):0)+W[e]*F[v]*(big&&F[v]>1.4?4:1)*(.68+.8*hs(rv,seed))*crowd(load[sg[v]]+jam[sg[v]]*1.2)+(ru!==rv?2.6:0);if(G.st[v]!==st||c<g[v]){G.st[v]=st;g[v]=c;pr[v]=u;push(c+hy(X[v]-tx,Z[v]-tz)*K,v);}}}
@@ -105,7 +105,7 @@ const MV=(()=>{
  const CAP={low:200,mid:270,high:380,ultra:480};
  const drop=A=>{A.dead=1;CARS.delete(A);const E=A.v&&A.v.ev;if(E)for(const e of E)if(e.k==='J'){e.S.occ.delete(A);e.S.want.delete(A);}};
  // 크기 : 길 폭에 맞춤 (전과 같은 셈 · 길이 바뀌면 천천히 바뀜)
- function sizeOf(A,w,dt){const K=A.K;let x=.86,z=.86,hw=.43,hl=.85,y=.86;if(K){if(!K.sz)K.sz=new Map();let q=K.sz.get(w);if(!q){if(!K.toyBounds){const a=K.a.geometry,b=K.b.geometry;a.computeBoundingBox();b.computeBoundingBox();K.toyBounds=a.boundingBox.clone().union(b.boundingBox).getSize(new THREE.Vector3());}
+ function sizeOf(A,w,dt){const K=A.K;let x=.86,z=.86,hw=.43,hl=.85,y=.86;if(K){if(!K.sz)K.sz=new Map();let q=K.sz.get(w);if(!q&&K.tex){if(!K.tb){K.a.geometry.computeBoundingBox();K.tb=K.a.geometry.boundingBox.getSize(new THREE.Vector3());}const b=K.tb,W=w/(CS/2),ln=max(.46,(W*CS/2-SIDEW)*(W>=4?.56:1)-.06),s=min(W>=4?1.02:W>=2?.88:.78,ln/b.x,3.4/b.z);q=[s,s,s,b.x*s/2,b.z*s/2+.05];K.sz.set(w,q);}if(!q){if(!K.toyBounds){const a=K.a.geometry,b=K.b.geometry;a.computeBoundingBox();b.computeBoundingBox();K.toyBounds=a.boundingBox.clone().union(b.boundingBox).getSize(new THREE.Vector3());}
     const b=K.toyBounds,W=w/(CS/2),ln=max(.46,(W*CS/2-SIDEW)*(W>=4?.56:1)-.12),sx=min(1.32,ln/max(.01,b.x)),sz=min(W>=4?1.30:W>=2?1.13:.94,3.75/max(.01,b.z));q=[sx,1.18,sz,b.x*sx/2,b.z*sz/2];K.sz.set(w,q);}[x,y,z,hw,hl]=q;}
   else if(A.fix)[x,y,z,hw,hl]=A.fix;const k=A.sx?min(1,dt*1.2):1;A.sx=(A.sx||0)+(x-(A.sx||0))*k;A.sz=(A.sz||0)+(z-(A.sz||0))*k;A.sy=y;A.hw=(A.hw||0)+(hw-(A.hw||0))*k;A.hl=(A.hl||0)+(hl-(A.hl||0))*k;}
  function setAt(A){pos(A.v,A.s,A.n);A.n=qn;A.x=qx;A.z=qz;A.dx=qa;A.dz=qb;}
@@ -168,7 +168,8 @@ const MV=(()=>{
   const A=Object.assign({id:++cid,T,v,s:0,n:1,i:0,sp:0,w:0,tw:0,t0:0,wf:-9,vm:.86+.3*hs(seed,5),hid:1,x:0,z:0,dx:0,dz:1,hw:0,hl:0,y:0},o);setAt(A);sizeOf(A,v.W[0],0);CARS.add(A);ST.made++;return A;}
  // 이미 달리던 중인 차 (처음 열었을 때) : 가운데쯤에서 나타남
  function midway(A,f){A.hid=0;A.s=min(A.v.len-2,max(0,f)*A.v.len);const E=evOf(A.v);while(A.i<E.length&&A.s>E[A.i].b+A.hl)A.i++;for(const e of E)if(e.k==='J'&&A.s>e.a-1&&A.s<e.b)A.s=max(0,e.a-1.2-A.hl);A.n=1;setAt(A);if(near(A.x,A.z,3.4,o=>!o.ped&&!o.hid))return false;gAdd(A);return true;}
- function carType(ref){if(ref.svc){const k=ref.svc.kind;return k==='택시'?'taxi':k==='택배차'?'delivery':k==='화물차'?'truck':k==='관광버스'?'van':KPRIV[(hashStr(String(ref.svc.t)+k)>>>0)%KPRIV.length];}const r=ref.r;if(r){if(r.ct==null)r.ct=KPRIV[(hashStr(r.id+'ct')>>>0)%KPRIV.length];return r.ct;}return'sedan';}
+ const CAR_OF=window.CAR_OF={};   // 3.1 : 일하는 차 이름 → 모형 (79_cars310)
+ function carType(ref){if(ref.svc){const k=ref.svc.kind;return k==='택시'?'taxi':k==='택배차'?'delivery':k==='화물차'?'truck':k==='관광버스'?'van':CAR_OF[k]?CAR_OF[k]:KPRIV[(hashStr(String(ref.svc.t)+k)>>>0)%KPRIV.length];}const r=ref.r;if(r){if(r.ct==null)r.ct=KPRIV[(hashStr(r.id+'ct')>>>0)%KPRIV.length];return r.ct;}return'sedan';}
  const kit=ref=>typeof KC!=='undefined'&&KC[carType(ref)]||null;
  function people(md){const cap=CAP[QUAL]||200,w=watch,s=sel0();
   for(const r of RUN){const T=r.run;if(!T.car){if(T.bus&&md>=T.t+T.dur)finish(r,md);continue;}
@@ -186,7 +187,7 @@ const MV=(()=>{
   for(const V of LIVE){if(V.A){if(V.A.fin){drop(V.A);V.A=null;ST.arr++;V.k++;V.until=md+(V.stay||4)*(.7+.6*hs(V.k,hashStr(V.kind+V.t)));}continue;}if(md<V.until||md>1290&&V.kind==='택시')continue;
    if(md>1230&&!V.more&&V.stops.length-V.k>2){V.stops=[V.stops[V.k],V.stops[V.stops.length-1]];V.k=0;}   // 밤에는 남은 곳을 건너뛰고 돌아감
    const a=V.stops[V.k];let b=V.stops[V.k+1];if(!b&&V.more){b=V.more(a);if(b)V.stops[V.k+1]=b;}if(!b||gone(a)||gone(b)||md>1425){LIVE.delete(V);continue;}if(performance.now()>bud||CARS.size>=(CAP[QUAL]||200)+30)continue;if(busy){V.until=md+4+8*Math.random();continue;}
-   const T={kind:V.kind,from:a,to:b,t:md,t0:V.t,dur:max(4,roadDist(a,b)/3.2),svc:1};if(T.dur>1e6){V.k++;continue;}const ref={svc:T},A=newCar(T,a,b,hashStr(V.kind+V.t+'|'+V.k)>>>0,{svc:T,col:V.col,K:kit({svc:{kind:V.kind,t:V.t}})});if(A===0){V.until=md+6+6*Math.random();continue;}if(!A){V.k++;continue;}if(V.f0){const f=V.f0;V.f0=0;if(f>.08&&!midway(A,f)){drop(A);V.k++;V.until=md+T.dur*(1-f);continue;}}V.A=A;}}
+   const T={kind:V.kind,from:a,to:b,t:md,t0:V.t,dur:max(4,roadDist(a,b)/3.2),svc:1};if(T.dur>1e6){V.k++;continue;}const ref={svc:T},A=newCar(T,a,b,hashStr(V.kind+V.t+'|'+V.k)>>>0,{svc:T,col:V.col,K:kit({svc:{kind:V.kind,t:V.t}}),...(V.vm?{vm:V.vm}:0)});if(A===0){V.until=md+6+6*Math.random();continue;}if(!A){V.k++;continue;}if(V.f0){const f=V.f0;V.f0=0;if(f>.08&&!midway(A,f)){drop(A);V.k++;V.until=md+T.dur*(1-f);continue;}}V.A=A;}}
 
  // ── 10. 버스 (정류장을 차례로 도는 한 바퀴 줄) · 이삿짐차 ──
  function busLoop(route,seed){const cs=[],at=[];for(let k=0;k+1<route.length;k++){const L=carCells(route[k].door,route[k+1].door,seed,0,1);if(!L)return null;for(const x of L)if(cs[cs.length-1]!==x)cs.push(x);at.push(cs.length-1);}
@@ -206,7 +207,7 @@ const MV=(()=>{
  function put(A,dt){const K=A.K;if(A.hid)return;const dx=A.dx,dz=A.dz,c=A.hl*.72,y1=surfY(A.x+dx*c,A.z+dz*c),y0=surfY(A.x-dx*c,A.z-dz*c),y=(y0+y1)/2;A.y=A.y&&abs(A.y-y)<1?A.y+(y-A.y)*min(1,.25+dt*2):y;A.pt=A.pt===undefined?(y1-y0)/(2*c):A.pt+((y1-y0)/(2*c)-A.pt)*min(1,.3+dt*2);
   const g=A.v.in?min(1,A.s/1.3):1,h=A.v.out?min(1,(A.v.len-A.s)/1.3):1,k=(.3+.7*max(0,min(g,h)))*(A.go?max(.02,1-A.go/GONE):1),cp=1/hy(1,A.pt),sp=A.pt*cp;drawnCars.push(A);
   if(K&&K.n<CMAX){const m=K.a.instanceMatrix.array,o=K.n*16,X=A.sx*k,Y=A.sy*k,Z=A.sz*k;m[o]=dz*X;m[o+1]=0;m[o+2]=-dx*X;m[o+3]=0;m[o+4]=-sp*dx*Y;m[o+5]=cp*Y;m[o+6]=-sp*dz*Y;m[o+7]=0;m[o+8]=dx*cp*Z;m[o+9]=sp*Z;m[o+10]=dz*cp*Z;m[o+11]=0;m[o+12]=A.x;m[o+13]=A.y;m[o+14]=A.z;m[o+15]=1;
-   const b=K.b.instanceMatrix.array;for(let i=0;i<16;i++)b[o+i]=m[o+i];const q=colOf(A.col),C=K.a.instanceColor.array;C[K.n*3]=q.r;C[K.n*3+1]=q.g;C[K.n*3+2]=q.b;K.n++;}
+   if(K.tex){K.n++;return;}const b=K.b.instanceMatrix.array;for(let i=0;i<16;i++)b[o+i]=m[o+i];const q=colOf(A.col),C=K.a.instanceColor.array;C[K.n*3]=q.r;C[K.n*3+1]=q.g;C[K.n*3+2]=q.b;K.n++;}
   else if(!K){_q.setFromAxisAngle(UP,Math.atan2(dx,dz));_r.compose(_v.set(A.x,A.y,A.z),_q,_s.setScalar(.72*k));const n=drawnCars.length-1;if(n<CMAX){cBody.setMatrixAt(n,_r);cTop.setMatrixAt(n,_r);cBody.setColorAt(n,_c.set(A.col));}}}
 
  // ── 12. 한 장면 ──
@@ -289,7 +290,7 @@ const MV=(()=>{
   for(const W of WALK){const T=W.T,v=W.v,r=W.r;if(W.dead||T.W!==W){WALK.delete(W);continue;}if(W.s>=v.len-.02){if(T.hold&&!W.held){W.held=1;W.ps=T.hold;W.act='bus';W.cool=99;}else if(!(W.ps>0))W.fin=1;}
    const keep=wRank.has(T)||T.st!==1;if(!keep){W.k-=.12;if(W.k<=0){WALK.delete(W);T.W=null;T.t=md-W.s/v.len*T.dur;continue;}}else if(W.k<1)W.k=min(1,W.k+.12);
    pos(v,W.s,W.n);const a=qa,b=qb,e=min(1,W.s,v.len-W.s),og=W.sq?(W.qi&1?.22:-.22):W.off;W.o=W.o==null?og:W.o+(og-W.o)*min(1,dG*2.2);const x=W.x=qx-b*W.o*e,z=W.z=qz+a*W.o*e,y=surfY(x,z);W.y=W.y&&abs(W.y-y)<.6?W.y+(y-W.y)*.5:y;const th=W.face?Math.atan2(W.face.x-x,W.face.z-z):Math.atan2(a,b);let q=th-W.h;q=Math.atan2(Math.sin(q),Math.cos(q));W.h+=q*rs;
-   if(PED.length<400)PED.push(W);if(nd>=MAXW-1)continue;const go2=W.mv,dist=W.s+W.ph,sw=go2?Math.sin(dist*5)*.6:0,sc=r.sc*W.k,door=min(1,.55+.45*min(W.s,v.len-W.s)/.8);
+   if(PED.length<400)PED.push(W);if(nd>=MAXW-1)continue;const go2=W.mv,dist=W.s+W.ph,sw=go2?Math.sin(dist*5)*.6:0,sc=r.sc*W.k*LANES.k(x,z),door=min(1,.55+.45*min(W.s,v.len-W.s)/.8);
    _q.setFromAxisAngle(UP,W.h);_r.compose(_v.set(x,W.y+(go2?abs(Math.cos(dist*5))*.04:0),z),_q,_s.set(sc*1.04*door,sc*1.34*door,sc*1.04*door));wPose(nd,r,W.act==='chat'?4+Math.sin(now*.011)*.35:sw);
    if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[fl(r.R*UMB.length)]));}
    if(r.dog&&W.s>1&&W.s<v.len-1){const x2=x-a*.75+b*.3,z2=z-b*.75-a*.3;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(a,b),W.s);}

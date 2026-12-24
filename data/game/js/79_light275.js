@@ -52,6 +52,14 @@ const growLight275=(()=>{
      out.push(best);}}
    const r=Int32Array.from(out);r.src=src;return r;});}   // src : 줄인 면이 원래 몇 번째 면이었나 (차례는 그대로)
 
+ // 3.1 : 그림을 입힌 모형은 꼭짓점을 모으면 그림이 뒤엉킴 → 떨어져 있는 조각 가운데 오차 e 보다 작은 것만 통째로 뺌
+ function dropSmall(P,n,errs){const Hn=1<<Math.ceil(Math.log2(n*2+16)),H=new Int32Array(Hn).fill(-1),mk=Hn-1,pid=new Int32Array(n),par=new Int32Array(n);let u=0;const X=new Int32Array(n*3);
+  for(let i=0;i<n;i++){const x=Math.round(P[i*3]*512),y=Math.round(P[i*3+1]*512),z=Math.round(P[i*3+2]*512);let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791);h=(h^(h>>>13))&mk;for(;;){const s=H[h];if(s<0){H[h]=u;pid[i]=u;par[u]=u;X[u*3]=x;X[u*3+1]=y;X[u*3+2]=z;u++;break;}if(X[s*3]===x&&X[s*3+1]===y&&X[s*3+2]===z){pid[i]=s;break;}h=(h+1)&mk;}}
+  const find=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i];}return i;};for(let t=0;t<n;t+=3){const a=find(pid[t]),b=find(pid[t+1]);if(a!==b)par[a]=b;const c=find(pid[t+2]),d=find(pid[t+1]);if(c!==d)par[c]=d;}
+  const lo=new Int32Array(u*3).fill(1e9),hi=new Int32Array(u*3).fill(-1e9);for(let i=0;i<u;i++){const r=find(i)*3;for(let a=0;a<3;a++){const v=X[i*3+a];if(v<lo[r+a])lo[r+a]=v;if(v>hi[r+a])hi[r+a]=v;}}
+  const D=new Float32Array(n/3);for(let t=0;t<n;t+=3){const r=find(pid[t])*3;D[t/3]=Math.hypot(hi[r]-lo[r],hi[r+1]-lo[r+1],hi[r+2]-lo[r+2])/512;}
+  return errs.map(e=>{const src=[];for(let t=0;t<D.length;t++)if(D[t]>=e)src.push(t);const r=new Int32Array(src.length*3);for(let i=0;i<src.length;i++){r[i*3]=src[i]*3;r[i*3+1]=src[i]*3+1;r[i*3+2]=src[i]*3+2;}r.src=src;return r;});}
+
  // 똑같은 꼭짓점 합치기 + 면 방향·색은 8비트로 (화면 색은 0~255 라 차이 없음) → 단계마다 번호표만 다르고 꼭짓점은 같이 씀
  function pack(P,N,C,n,sets,sphere){
   const nb=new Int8Array(n*4),cb=new Uint8Array(n*4);
@@ -82,15 +90,17 @@ const growLight275=(()=>{
  function mkSet(parts,cap,tag){   // parts : [{geos,mat,col}] · 단계마다 찍어 그리기 한 벌씩
   const lv=parts[0].geos.map((_,k)=>parts.map(p=>{const m=new T.InstancedMesh(p.geos[k],p.mat,cap);m.instanceMatrix.setUsage(T.DynamicDrawUsage);if(p.col){m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);m.instanceColor.setUsage(T.DynamicDrawUsage);}
    m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=p.shadow!==false;m.userData[tag]=1;scene.add(m);return m;}));
-  return{lv,n:new Int32Array(lv.length)};}
+  return{lv,ix:parts[0].ix||null,n:new Int32Array(lv.length)};}
  function spread(S,M,C,n,use){const{lv,n:cn}=S,R=6,pl=fr.planes;cn.fill(0);
   for(let i=0;i<n;i++){const o=i*16,x=M[o+12],y=M[o+13],z=M[o+14];let out=false;for(let q=0;q<6;q++){const p=pl[q],v=p.normal;if(v.x*x+v.y*y+v.z*z+p.constant<-R){out=true;break;}}if(out)continue;
-   const d=Math.sqrt((x-cx0)**2+(y-cy0)**2+(z-cz0)**2)-3,tol=TOL.v*Math.max(.5,d)*pxs/1.35;let k=0;while(k<E_CAR.length&&E_CAR[k]<=tol)k++;
+   const d=Math.sqrt((x-cx0)**2+(y-cy0)**2+(z-cz0)**2)-3,tol=TOL.v*Math.max(.5,d)*pxs/1.35;let k=0;while(k<E_CAR.length&&E_CAR[k]<=tol)k++;if(S.ix)k=S.ix[k];
    const j=cn[k]++;for(let q=0;q<lv[k].length;q++){if(use&&!use[q])continue;const m=lv[k][q],A=m.instanceMatrix.array,t=j*16;for(let w=0;w<16;w++)A[t+w]=M[o+w];if(m.instanceColor&&C){const B=m.instanceColor.array;B[j*3]=C[i*3];B[j*3+1]=C[i*3+1];B[j*3+2]=C[i*3+2];}}}
   for(let k=0;k<lv.length;k++)for(let q=0;q<lv[k].length;q++){const m=lv[k][q],c=use&&!use[q]?0:cn[k];m.count=c;m.visible=c>0;if(!c)continue;m.instanceMatrix.updateRange.count=c*16;m.instanceMatrix.needsUpdate=true;if(m.instanceColor){m.instanceColor.updateRange.count=c*3;m.instanceColor.needsUpdate=true;}}}
  let carReady=false,parkDirty=true,parkV=0,own=false;   // own : 가속 없는 브라우저용(79_soft275)이 차를 따로 그림 → 여기서는 밤 불빛만
+ // 3.1 : 그림 입힌 차는 세 단계 (다 있음 · 작은 조각 뺌 · 더 뺌)
+ const E_TX=[.10,.24];function levelsTx(g){const A=g.attributes,n=A.position.count;if(!g.boundingSphere)g.computeBoundingSphere();const L=[g,...dropSmall(A.position.array,n,E_TX).map(I=>{const q=new T.BufferGeometry();for(const k in A)q.setAttribute(k,A[k]);q.setIndex(new T.BufferAttribute(new Uint16Array(I),1));q.boundingSphere=g.boundingSphere;q.userData=g.userData;return q;})];return{L,ix:[0,...E_CAR.map(e=>E_TX.filter(x=>x<=e*1.4).length)]};}
  function initCars(){if(carReady||typeof KC==='undefined'||!KC.sedan)return;carReady=true;
-  for(const t of KCT){const K=KC[t],ga=levels(K.a.geometry),gb=levels(K.b.geometry);
+  for(const t of KCT){const K=KC[t];if(K.tex){const V=levelsTx(K.a.geometry),pt=m=>[{geos:V.L,ix:V.ix,mat:K.tex}];SETS.push({K,li:[],mv:mkSet(pt(),CMAX,'move275'),pk:K.pa?mkSet(pt(),PMAX,'still275'):null});K.a.visible=false;if(K.pa)K.pa.visible=false;continue;}const ga=levels(K.a.geometry),gb=levels(K.b.geometry);
    // 밤에 켜지는 전조등·후미등 묶음 (79_native222) : 차와 같은 자리표를 같이 씀
    const li=scene.children.filter(m=>m.isInstancedMesh&&m!==K.a&&m!==K.b&&m.instanceMatrix===K.a.instanceMatrix);
    const parts=[{geos:ga,mat:K.a.material,col:!!K.a.instanceColor},{geos:gb,mat:K.b.material},...li.map(m=>({geos:levels(m.geometry),mat:m.material,shadow:false}))];
@@ -129,7 +139,7 @@ const growLight275=(()=>{
    return false;}
   const mesh=J.rest.pop();if(!mesh){c.job=null;return true;}
   const g0=mesh.geometry,A=g0.attributes,n=A.position.count;if(!g0.boundingSphere)g0.computeBoundingSphere();   // 창문·빛나는 외벽 : 꼭짓점은 그대로 두고 번호표만 (창문은 하나씩 불을 켜고 끄므로)
-  const R=simplify(A.position.array,A.normal.array,A.color?A.color.array:null,n,E_BLD);small8(mesh,g0,A,n);if(R[SOFT_ON?6:3].length>n*.7)return false;   // 거의 안 줄면 그대로 둠
+  const R=mesh.material.userData.mini310?dropSmall(A.position.array,n,E_BLD):simplify(A.position.array,A.normal.array,A.color?A.color.array:null,n,E_BLD);small8(mesh,g0,A,n);if(R[SOFT_ON?6:3].length>n*.7)return false;   // 거의 안 줄면 그대로 둠
   const g1=mesh.geometry,geos=[g1,...R.map(L=>{const g=new T.BufferGeometry(),B=g1.attributes;for(const k in B)g.setAttribute(k,B[k]);g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(L):new Uint16Array(L),1));g.boundingSphere=g0.boundingSphere;return g;})];
   (c.lod||(c.lod=[])).push({mesh,geos,s:g0.boundingSphere,k:0});if(SOFT_ON)mesh.userData.L275={P:A.position.array,I:geos.map(g=>g.index?g.index.array:null),E:E_BLD,cells:runs(A.position.array,null,n/3,R.map(r=>r.src))};return false;}
  function runJobs(ms){if(!JOBS.length)return;const lim=performance.now()+ms;while(JOBS.length&&performance.now()<lim){if(jobStep(JOBS[0]))JOBS.shift();}lodDirty=true;}
@@ -163,6 +173,6 @@ const growLight275=(()=>{
  function before(tol=.5,car=tol){if(!ON)return;const t=performance.now(),dt=lastT?Math.min(200,t-lastT):16;lastT=t;initCars();mergeOnce();look();TOL.v=car;drawCars();
   runJobs(Math.max(3,Math.min(25,dt*.15)));if(camMoved||lodDirty){pickLod(tol);lodDirty=false;}}
  {const R=FX.render;FX.render=function(){before();R.call(FX);};}
- return{on:ON,_t:{JOBS,SETS,runJobs,drawCars,redo:()=>{parkDirty=true;}},before,look,setTol:t=>{TOL.v=t;},SETS,E_CAR,own:v=>{if(own===v)return;own=v;parkDirty=true;for(const s of SETS){s.had=1;if(v&&s.pk)for(const L of s.pk.lv)for(const m of L){m.count=0;m.visible=false;}}},pickLod,simplify,runs,boxOf,pack,soup,mergeStill,dirty:()=>{lodDirty=true;},get camMoved(){return camMoved;},get parkV(){return parkV;},get pxs(){return pxs;},frustum:fr,
+ return{on:ON,_t:{JOBS,SETS,runJobs,drawCars,redo:()=>{parkDirty=true;}},before,look,setTol:t=>{TOL.v=t;},SETS,E_CAR,own:v=>{if(own===v)return;own=v;parkDirty=true;for(const s of SETS){s.had=1;if(v&&s.pk)for(const L of s.pk.lv)for(const m of L){m.count=0;m.visible=false;}}},pickLod,simplify,dropSmall,runs,boxOf,pack,soup,mergeStill,dirty:()=>{lodDirty=true;},get camMoved(){return camMoved;},get parkV(){return parkV;},get pxs(){return pxs;},frustum:fr,
   stats:()=>({jobs:JOBS.length,done,savedMB:+(saved/1048576).toFixed(1),lods:[...chunks.values()].reduce((a,c)=>{if(c.lod)for(const L of c.lod)a[L.k]=(a[L.k]||0)+1;return a;},{})})};
 })();

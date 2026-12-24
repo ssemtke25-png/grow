@@ -37,7 +37,7 @@ const plaza=new T.Group();plaza.position.copy(dc.position);root.add(plaza);
 const waterM=new T.MeshStandardMaterial({color:'#7abed0',roughness:.32,emissive:'#4b9bab',emissiveIntensity:0});
 disc(plaza,'#acb8aa',0,.32,15,3.25,.42);disc(plaza,'#f3e1c1',0,.55,15,3.12,.17);disc(plaza,waterM,0,.65,15,2.87,.10);
 disc(plaza,'#d3c4ae',0,.85,15,.38,.42);disc(plaza,'#f2e1bf',0,1.1,15,.72,.16);
-for(const x of [-10,10])for(const z of [10,19]){const y0=z===10?.60:.22;lamp(plaza,x,z,y0);const bench=new T.Group();bench.position.y=y0;plaza.add(bench);seat(bench,x*.81,z);}
+for(const x of [-10,10])for(const z of [10,19]){const y0=z===10&&!(MINI_ON&&DC)?.60:.22;lamp(plaza,x,z,y0);const bench=new T.Group();bench.position.y=y0;plaza.add(bench);seat(bench,x*.81,z);}
 waterM.map=growGlowTex;mergeModel(plaza);
 const jets=new T.InstancedMesh(new T.SphereGeometry(.105,6,5),new T.MeshBasicMaterial({color:'#b9e8ef',transparent:true,opacity:.8}),32);jets.frustumCulled=false;root.add(jets);
 const temp=new T.Object3D();
@@ -60,7 +60,10 @@ const find=k=>built.find(o=>o.k===k);
 function pos(o){return o?{x:o.g.position.x,z:o.g.position.z}:null;}
 function remove(o){removeBuilt(o);scene.remove(o.g);}
 function init(){if(!DEMO_DC)return;LOADING=true;try{
- const fan=addFan();const hx=fan?31:dX+60,hz=fan?52:dZ+9;
+ // 3.1 : 구역 나누기 — 도심에 끼워 넣던 한옥 동네를 없애고, 한옥은 모두 동남쪽 문화유산 마을(무량수전·석가탑·다보탑·첨성대 곁)에 원래대로 둠
+ if(MINI_ON){const mu=pos(find('muryang')),c=mu?{x:mu.x-14,z:mu.z-14}:{x:37,z:140},L=built.filter(o=>o.k==='hanok');locs.hanok=c;
+  const sq=place('hanokSquare',c.x,c.z,12,true,true),tea=place('hanokCafe',c.x+8,c.z+6,14,true,true),guest=place('hanokGuest',c.x-10,c.z+8,14,true,true);report.hanok={homes:L.length,tea:!!tea,guest:!!guest,square:!!sq};}
+ else{const fan=addFan();const hx=fan?31:dX+60,hz=fan?52:dZ+9;
  // Preserve the validated road network. Use spare road frontages in the eastern district.
  const square=place('hanokSquare',hx,hz,10,true,true);const hc=pos(square)||{x:hx,z:hz};locs.hanok=hc;
  const old=built.filter(o=>o.k==='hanok');let newHomes=[];
@@ -71,7 +74,7 @@ function init(){if(!DEMO_DC)return;LOADING=true;try{
  if(newHomes.length>=10)for(const o of old)if(built.includes(o))remove(o);
  const tea=place('hanokCafe',hc.x+5,hc.z+5,9,true,true),guest=place('hanokGuest',hc.x-5,hc.z+5,9,true,true);
  let opened=0;if(newHomes.length>=10)for(const o of [...built]){if(['aptH','aptL','mall'].includes(o.k)&&Math.hypot(o.g.position.x-hc.x,o.g.position.z-hc.z)<20&&!o.new268){const p0=pos(o);remove(o);opened++;if(opened<=5)place('tree',p0.x,p0.z,1,false);}}
- report.hanok={fan,opened,homes:newHomes.length,oldRemoved:newHomes.length>=10?old.length:0,tea:!!tea,guest:!!guest,square:!!square};
+ report.hanok={fan,opened,homes:newHomes.length,oldRemoved:newHomes.length>=10?old.length:0,tea:!!tea,guest:!!guest,square:!!square};}
  const coast=pos(find('coasterPark'))||{x:-40,z:140},wheel=find('ferrisPark');
  const ferris=place('ferrisPark',coast.x+15,coast.z+8,16,true,true);
  if(ferris&&wheel)remove(wheel);
@@ -87,9 +90,10 @@ function light(v){waterM.emissiveIntensity=.45*v;}
 const vec=new T.Vector3(),mat=new T.Matrix4(),quat=new T.Quaternion(),scale=new T.Vector3(),up=new T.Vector3(0,1,0);
 function surface(x,z){const X=x-dX,Z=z-dZ;let y=-Infinity;
  if(Math.hypot(X,Z-3)<=26)y=dc.position.y-.05;
- if(Math.abs(X)<=21.5&&Math.abs(Z)<=11)y=Math.max(y,dc.position.y+.60);
+ const N=typeof MINI300!=='undefined'&&MINI300&&MINI300.gov;if(N&&Math.abs(X)<=N.x&&Z>=N.z0&&Z<=N.z1)y=Math.max(y,dc.position.y+N.y);
+ if(!N&&Math.abs(X)<=21.5&&Math.abs(Z)<=11)y=Math.max(y,dc.position.y+.60);
  if(Math.abs(X)<=20&&Z>=7.5&&Z<=20.5)y=Math.max(y,dc.position.y+.22);
- if(Math.abs(X)<=4&&Z>=5.75&&Z<=10.25)y=Math.max(y,dc.position.y+.83);
+ if(!N&&Math.abs(X)<=4&&Z>=5.75&&Z<=10.25)y=Math.max(y,dc.position.y+.83);
  return y;
 }
 function visitorHit(x,y){let best=null,dist=18;const v=new T.Vector3();for(const q of growStroll278.seen()){v.set(q.x,q.y+(q.seated?.8:1.05),q.z).project(camera);if(v.z<-1||v.z>1)continue;const d=Math.hypot((v.x+1)*innerWidth/2-x,(1-v.y)*innerHeight/2-y);if(d<dist){best=q;dist=d;}}return best;}
@@ -119,7 +123,7 @@ function roadStops(){const k=roads.size+'|'+built.length+'|'+Object.keys(RR).len
 // 같은 종류가 가장 많이 모인 곳의 가운데
 function crowd(ks,r=30){const A=built.filter(o=>ks.includes(o.k)).map(o=>o.g.position);let b=null;for(const p of A){let n=0,x=0,z=0;for(const q of A)if(Math.hypot(p.x-q.x,p.z-q.z)<r){n++;x+=q.x;z+=q.z;}if(!b||n>b.n)b={n,x:x/n,z:z/n};}return b&&{x:b.x,z:b.z};}
 function targets(){const fs=pos(find('millenniumForest')),station=pos(built.find(o=>o.k==='cityStation'))||pos(built.find(o=>o.k==='railStation'))||(DEMO_DC?{x:dX-48,z:dZ-65}:null);const mall=pos(find('department'));
- return [[HN+' 광장',{x:dX,z:dZ+10},45],['천년숲',fs,45],['호민지 산책로',DEMO_DC?{x:-42,z:151}:null,66],['놀이공원',locs.amuse||pos(find('ferrisPark')),55],['한옥마을',locs.hanok||crowd(['heritageHouse','heritageChoga','heritageSchool','heritagePavilion','heritageInn','heritageCoffee','hanok','hanokGuest','hanokCafe'])||pos(find('hanokSquare')),46],['전원마을',locs.rural||crowd(['farmland','paddy','orchard','greenhouse','coop','dairy','apiary','pigpen','sheepfold','goatpen','duckpen','farmshop']),55],['상업 중심지',mall,55],['기차역',station,65],[DC?'검무산 전망':'동네 전망',{x:dX,z:dZ-35},155],growHeritage274.target()].filter(a=>a&&a[1]).concat(roadStops());}
+ return [[HN+' 광장',{x:dX,z:dZ+10},45],['천년숲',fs,45],['호민지 산책로',DEMO_DC?{x:-42,z:151}:null,66],['놀이공원',locs.amuse||pos(find('ferrisPark')),55],[MINI_ON&&DEMO_DC?'문화유산 마을':'한옥마을',locs.hanok||crowd(['heritageHouse','heritageChoga','heritageSchool','heritagePavilion','heritageInn','heritageCoffee','hanok','hanokGuest','hanokCafe'])||pos(find('hanokSquare')),46],['전원마을',locs.rural||crowd(['farmland','paddy','orchard','greenhouse','coop','dairy','apiary','pigpen','sheepfold','goatpen','duckpen','farmshop']),55],['상업 중심지',mall,55],['기차역',station,65],[DC?'검무산 전망':'동네 전망',{x:dX,z:dZ-35},155],growHeritage274.target()].filter(a=>a&&a[1]).concat(roadStops());}
 function go(i){const t=targets()[i];if(!t)return;follow=false;bFollow.classList.remove('on');watch=null;tour=false;bTour.classList.remove('on');closeInfo();const p=t[1],y=p.y!=null?p.y:groundAt(p.x,p.z),s=t[2];
  const target=new T.Vector3(p.x,y+3,p.z);const cam=/전망$/.test(t[0])?new T.Vector3(dX-10,Math.max(groundAt(dX-10,dZ-135)+18,y+70),dZ-135):new T.Vector3(p.x+s*.22,y+s*.60,p.z+s*.83);
  if(t[3]){cam.set(p.x+t[3][0],y+t[3][1],p.z+t[3][2]);cam.y=Math.max(cam.y,groundAt(cam.x,cam.z)+5);target.y=y+(t[0]==='터널'?1.6:2);}

@@ -154,6 +154,8 @@ function getModel(k){
   return CH[k]?makeKid(k):MAKE[k]();}
 
 // ── 7. 도청 ──
+// 3.1.0 : 고품질 시설 그림을 받았는지 (못 받았으면 모두 예전 시설)
+const MINI_ON=!!(window.MINI_IMG&&MINI_IMG.bin&&MINI_IMG.town)&&new URLSearchParams(location.search).get('home')!=='old';
 const dc=new THREE.Group();
 // 2.3.0 — Korean civic landmark, tiled stepped roofs, central courtyard and colonnade.
 if(PLACE!=='docheong')civicHall(dc,GP);else{   // 2.8.0 : 다른 맵은 시청·군청 (12_cityhall.js)

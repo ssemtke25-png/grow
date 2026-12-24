@@ -167,7 +167,9 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ── 18. 달리기 · 단축키 ──
 const keys={};
-addEventListener('keydown',e=>{if(['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.isContentEditable)return;keys[e.code]=true;
+// 3.1 : 단추·소리 막대·체크를 마우스로 누른 뒤에는 키보드를 바로 놓아줌 (라디오를 켜면 주인공이 안 움직이던 것) · 글 쓰는 칸만 키보드를 가져감
+document.addEventListener('pointerup',e=>{const t=e.target&&e.target.closest&&e.target.closest('button,input[type=range],input[type=checkbox],input[type=radio]');if(t)setTimeout(()=>t.blur(),0);},true);
+addEventListener('keydown',e=>{if(['TEXTAREA','SELECT'].includes(e.target.tagName)||e.target.tagName==='INPUT'&&!/^(range|checkbox|radio|button)$/.test(e.target.type)||e.target.isContentEditable)return;keys[e.code]=true;
   if(e.code==='Escape'){if(mode==='curve'&&curveBack())return;stopAll();closeInfo();}
   if(e.code==='KeyR'&&ghost)rotGhost(1);if(e.code==='KeyQ'&&ghost)rotGhost(-1);
   if(e.code==='Space'){e.preventDefault();if(ghost)dropGhost();}});

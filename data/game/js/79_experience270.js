@@ -17,9 +17,10 @@ function snowSetup(){
 }
 const words=['햇살','노을','여울','윤슬','새싹','달빛','별빛','아침','솔바람','단풍','하늘','구름','물결','꽃길','봄날','이슬','바람','들꽃','나무','산들바람'];
 const types={house:'주택',villa:'빌라',aptL:'아파트',aptH:'아파트',office:'빌딩',hq:'빌딩',officetel:'오피스텔',cafe:'카페',bakery:'빵집',rest:'식당',conv:'편의점',mall:'상가',department:'백화점',mart:'마트',pharm:'약국',hair:'미용실',bank:'은행',shoreCafe:'카페',hanokCafe:'찻집',hanokGuest:'숙소',soBuilding:'빌딩',heritageCoffee:'다방',heritageBread:'빵집',heritageFood:'밥상',heritageTea:'찻집',heritageBook:'책방',heritageDress:'한복',heritageClay:'공방',heritageInn:'한옥 숙소'};
+for(const k in types)if(k.startsWith('heritage'))types[k+'2']=types[k];
 const eligible=o=>!!types[o.k]||(!B[o.k]?.deco&&['home','shop','work','pub','edu','trans','fun'].includes(B[o.k]?.cat));
 const name=o=>o.customName||(o.k==='soBuilding'?'소씨빌딩':types[o.k]?words[(hashStr(o.k+','+o.i0+','+o.j0)>>>0)%words.length]+' '+types[o.k]:B[o.k]?.n||'시설');
-function rename(o,s){if(!built.includes(o)||!eligible(o))return false;s=String(s).trim();if(s.length>24||/[\x00-\x1f<>]/.test(s))return false;o.customName=s||undefined;signRefresh=true;return true;}
+function rename(o,s){if(!built.includes(o)||!eligible(o))return false;s=String(s).trim();if(s.length>24||/[\x00-\x1f<>]/.test(s))return false;o.customName=s||undefined;signRefresh=true;try{nameOn(o);}catch{}return true;}
 const cube=new T.BoxGeometry(1,1,1), orb=new T.SphereGeometry(1,10,7), glow=growGlowMaterial('#ffe0a0','park');
 function mesh(g,geo,c,x,y,z,w,h,d){const a=new T.Mesh(geo,typeof c==='string'?M(c):c);a.position.set(x,y,z);a.scale.set(w,h,d);g.add(a);return a;}
 const box=(g,c,x,y,z,w,h,d)=>mesh(g,cube,c,x,y,z,w,h,d);
@@ -35,12 +36,17 @@ function place(k,x,z,r=12){const a=anchorFor(k,x,z,0);let best=null;for(let i=-r
 // 이름판이 모형에 없는 집·아파트·백화점 등 : 문을 가리지 않는 자리에 작은 팻말 [x,y,z,가로,세로,기둥]
 const GATE={house:[1.12,.62,1.72,1.3,.34,1],villa:[-1.05,.6,1.72,1.5,.38,1],aptL:[-1.6,.78,2.72,2.3,.52,1],aptH:[-1.6,.78,2.72,2.3,.52,1],department:[-3.3,.92,3.5,2.5,.56,1]},NIGHTY=new Set(['shoreCafe','soBuilding','hq','bank']);
 for(const k of ['heritageCoffee','heritageBread','heritageFood','heritageTea','heritageBook','heritageDress','heritageClay','heritageInn'])GATE[k]=[0,2.37,2.88,2.5,.36];
+// 3.1.0 : 모형에 원래 박혀 있던 간판 글씨(구름 쇼핑몰 등)를 그 건물의 진짜 이름으로 바꿈 → 가까이서 보나 멀리서 보나 같은 간판 (전에는 가까울 때만 위에 덧씌워서 멀어지면 이름이 달라졌음)
+const ownSign=k=>types[k]&&!GATE[k]&&!k.startsWith('heritage')&&!!signAt(k);
+function nameOn(o){if(!o.m||o.m.userData.mini||!ownSign(o.k))return;const s=name(o);if(o.own310===s&&o.ownM310===o.m)return;let best=null,A=0;const v=new V();o.m.traverse(m=>{if(!m.isMesh||m.geometry.type!=='PlaneGeometry'||m.userData.growLEDKind||!m.material.map||m.material.isMeshStandardMaterial||m.material.userData.growLED)return;const p=m.geometry.parameters,q=m.getWorldScale(v),a=p.width*q.x*p.height*q.y;if(a>A){A=a;best=[m,p.width*q.x,p.height*q.y];}});
+ if(!best)return;const shop=!o.k.startsWith('hanok')&&!NIGHTY.has(o.k),[m,w,h]=best;const old=m.material;o.m.traverse(x=>{if(x.isMesh&&x.material===old)x.material=nameTex(s,shop?'#fff2da':'#37545e',shop?'#354c52':'#fff9e9',+(w).toFixed(2),+(h).toFixed(2));});o.own310=s;o.ownM310=o.m;if(o.chunked)markChunk(o);}
+{const sp=setPlate;setPlate=function(o){sp(o);try{nameOn(o);}catch(e){console.warn('간판',e);}};}
 let ledMeshes=new Map(),signRefresh=true,nextScan=0;const signs=new Map(), bounds=new Map();
 function clearSign(q){root.remove(q);q.geometry.dispose();q.material.map.dispose();q.material.dispose();}
 function updateSigns(now){if(!signRefresh&&now<nextScan)return;nextScan=now+1100;signRefresh=false;
- const nearest=built.filter(o=>types[o.k]&&o.t===1&&o.g.position.distanceToSquared(camera.position)<100*100).sort((a,b)=>a.g.position.distanceToSquared(camera.position)-b.g.position.distanceToSquared(camera.position)).slice(0,QUAL==='low'?18:40);
- const live=new Set(nearest.map(o=>o.uid));for(const [id,q]of signs)if(!live.has(id)||q.userData.title!==name(q.userData.o)){clearSign(q);signs.delete(id);}
- for(const o of nearest){if(signs.has(o.uid))continue;const w=B[o.k].w*CS,d=B[o.k].d*CS,a=-o.rot*Math.PI/2;
+ const nearest=built.filter(o=>types[o.k]&&o.t===1&&!(o.own310&&o.ownM310===o.m)&&o.g.position.distanceToSquared(camera.position)<100*100).sort((a,b)=>a.g.position.distanceToSquared(camera.position)-b.g.position.distanceToSquared(camera.position)).slice(0,QUAL==='low'?18:40);
+ const live=new Set(nearest.map(o=>o.uid));for(const [id,q]of signs)if(!live.has(id)||q.userData.title!==name(q.userData.o)||B[q.userData.o.k].big2&&Math.abs(q.rotation.y-q.userData.o.m.rotation.y)>.01){clearSign(q);signs.delete(id);}
+ for(const o of nearest){if(signs.has(o.uid))continue;const w=B[o.k].w*CS,d=B[o.k].d*CS,a=B[o.k].big2?o.m.rotation.y:-o.rot*Math.PI/2;
   const SA=signAt(o.k),gate=GATE[o.k]||(SA?[SA[0],SA[1],SA[2]+.03,SA[3]*1.005,SA[4]*1.01]:null);
   if(gate){const [gx,gy,gz,gw,gh,pole]=gate,shop=SA&&!o.k.startsWith('hanok')&&!NIGHTY.has(o.k),q=sign(root,name(o),o.g.position.x+Math.cos(a)*gx+Math.sin(a)*gz,o.g.position.y+o.m.position.y+gy,o.g.position.z-Math.sin(a)*gx+Math.cos(a)*gz,gw,gh,shop?'#fff2da':o.k.startsWith('heritage')?'#71513d':'#37545e',shop?'#354c52':'#fff9e9');q.rotation.y=a;
    if(!SA)box(q,shop?'#fff2da':o.k.startsWith('heritage')?'#5a3f2e':'#37545e',0,0,-.05,gw+.05,gh+.05,.06);if(pole)for(const s of [-1,1])box(q,'#6c756b',s*gw*.36,-gh/2-(gy-gh/2)/2,-.05,.07,gy-gh/2,.07);q.userData={o,title:name(o)};signs.set(o.uid,q);continue;}
@@ -194,5 +200,5 @@ function tick(dt,now){updateSigns(now);travel(dt,now);growLiving272.tick(dt,now)
  if(lakeLight){const p=dc.position,near=built.find(o=>o.k==='shoreCafe'&&o.g.position.distanceToSquared(camera.position)<32*32);const f=built.find(o=>o.k==='ferrisPark'&&o.g.position.distanceToSquared(camera.position)<35*35);const v=near?.g.position||f?.g.position||(camera.position.distanceToSquared(p)<45*45?p:null);lakeLight.intensity=v?growGlowDark*.85:0;if(v)lakeLight.position.set(v.x,v.y+3,v.z+2);}
  if(!ride&&hero){const run=hero.userData.run>.4,jump=!!hero.userData.jump;if(jump&&!prevJump)fx('jump');if(!jump&&prevJump)fx('land');if(prevMove&&!run)fx('skid',.5);prevMove=run;prevJump=jump;}}
 function passenger(){if(ride?.kind!=='rail'||view!=='cabin')return null;cabinModel();const near=seats.filter(s=>s.occupied).sort((a,b)=>Math.hypot(a.x-ride.cx,a.z-ride.cz)-Math.hypot(b.x-ride.cx,b.z-ride.cz))[0];if(!near)return null;const i=seats.indexOf(near);return growSocial273.identity({age:i===4?69:26+i*3,role:"기차 승객"},"railPassenger#"+i,"기차 객실");}
-return {passenger,init,ui,tick,begin,end,visualHour:()=>visualHour,visualWeather:()=>visualWeather,search,name,rename,fx,petClick,snowSetup,active:()=>!!ride,kind:()=>ride?ride.kind:'',stats:()=>({signs:signs.size,led:ledMeshes.size,travel:ride?.kind||null,view,transition:ride?.cut?.phase||null,boat:ride?.kind==='boat'?{x:ride.x,z:ride.z,heading:ride.heading,velocity:ride.velocity}:null,cabin:ride?.kind==='rail'?{x:ride.cx,z:ride.cz,seated:ride.seated,visible:!!cabin?.visible,seats:seats.length}:null,soundVoices:count})};
+return {GATE,passenger,init,ui,tick,begin,end,visualHour:()=>visualHour,visualWeather:()=>visualWeather,search,name,rename,fx,petClick,snowSetup,active:()=>!!ride,kind:()=>ride?ride.kind:'',stats:()=>({signs:signs.size,led:ledMeshes.size,travel:ride?.kind||null,view,transition:ride?.cut?.phase||null,boat:ride?.kind==='boat'?{x:ride.x,z:ride.z,heading:ride.heading,velocity:ride.velocity}:null,cabin:ride?.kind==='rail'?{x:ride.cx,z:ride.cz,seated:ride.seated,visible:!!cabin?.visible,seats:seats.length}:null,soundVoices:count})};
 })();

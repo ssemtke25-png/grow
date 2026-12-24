@@ -40,15 +40,16 @@ const growStroll278=(()=>{
   return{cap:26,h:.265,N,E,S:Sx,gate,wide:.32,big:1};}
  // 도청 광장 : 분수 둘레 · 계단 위아래 · 앞마당 (경상북도청 자리 기준)
  function plaza(){const N=[[-14,8.9],[-5.5,8.9],[0,8.9],[5.5,8.9],[14,8.9],[-13.5,12.8],[-6,12.6],[6,12.6],[13.5,12.8],[-13.5,15.2],[-5.6,15],[5.6,15],[13.5,15.2],[-13.5,18],[-6,17.5],[6,17.5],[13.5,18],[0,19.7],[-14.5,22],[-7.5,22],[0,22],[7.5,22],[14.5,22],[-8.5,26],[0,26.6],[8.5,26],[0,6.7]],
-   E='0-1,1-2,2-3,3-4,0-5,1-6,3-7,4-8,2-6,2-7,5-6,7-8,5-9,6-10,7-11,8-12,9-13,10-14,11-15,12-16,13-14,15-16,14-17,15-17,13-18,14-19,15-21,16-22,17-20,18-19,19-20,20-21,21-22,18-23,19-23,20-24,21-25,22-25,23-24,24-25,26-2,26-1,26-3',S=[];
-  for(const x of[-8.1,8.1])for(const z of[10,19])for(const d of[-.39,.39])S.push(['seat',x+d,z+.03,F,z<12?(x<0?1:3):(x<0?14:15),z<12?1.09:.71]);
+   NEW=MINI_ON&&DC,E='0-1,1-2,2-3,3-4,0-5,1-6,3-7,4-8,2-6,2-7,5-6,7-8,5-9,6-10,7-11,8-12,9-13,10-14,11-15,12-16,13-14,15-16,14-17,15-17,13-18,14-19,15-21,16-22,17-20,18-19,19-20,20-21,21-22,18-23,19-23,20-24,21-25,22-25,23-24,24-25,'+(NEW?'26-29,29-2,29-27,29-28,29-30,29-31':'26-2,26-1,26-3'),S=[];
+  if(NEW){N[26]=[0,-3.4];N.push([-10,2],[10,2],[0,2],[-2.6,-1.6],[2.6,-1.6]);S.push(['photo',-7.2,1.5,BK,27],['look',7,1.6,BK,28],['photo',1.2,.6,BK,29],['look',-10.5,2.4,RT,27],['stretch',10.6,2.3,-.8,28]);}
+  for(const x of[-8.1,8.1])for(const z of[10,19])for(const d of[-.39,.39])S.push(['seat',x+d,z+.03,F,z<12?(x<0?1:3):(x<0?14:15),z<12&&!NEW?1.09:.71]);
   for(let i=0;i<8;i++){const a=(i+.5)/8*PI*2,x=3.85*Math.cos(a),z=15+3.85*Math.sin(a);S.push([i%4===1?'photo':'look',x,z,Math.atan2(-x,15-z),z<13?(x<0?6:7):z>17?(x<0?14:15):x<0?10:11]);}
   S.push(['photo',-3.4,24.6,BK,24],['photo',3.2,25,BK,24],['stretch',-9.4,23.6,.6,19],['look',11,23.4,-2.6,22]);return{cap:16,h:0,N,E,S,gate:24,door:26,wide:.5,big:1};}
 
  // ── 2. 판 만들기 ──
  const AR=new Map();let scanT=0,sigN='',serial=0;const seen=[];let shown=0;
  const list=E=>typeof E==='string'?E.split(',').map(s=>s.split('-').map(Number)):E;
- function make(key,o,L,tf,ang,yf,place){const n=L.N.length,P=L.N.map(([x,z])=>tf(x,z)),A=P.map(()=>[]);for(const[a,b]of list(L.E)){const l=hy(P[a][0]-P[b][0],P[a][1]-P[b][1]);A[a].push([b,l]);A[b].push([a,l]);}
+ function make(key,o,L,tf,ang,yf,place){const n=L.N.length,P=L.N.map(p=>{const w=tf(p[0],p[1]);if(p.w)w.w=p.w;return w;}),A=P.map(()=>[]);for(const[a,b]of list(L.E)){const l=hy(P[a][0]-P[b][0],P[a][1]-P[b][1]);A[a].push([b,l]);A[b].push([a,l]);}
   let x0=0,z0=0;for(const p of P){x0+=p[0]/n;z0+=p[1]/n;}const ar={key,o,P,A,S:L.S.map(([k,x,z,h,q,y])=>{const w=tf(x,z);return{k,x:w[0],z:w[1],h:h+ang,n:q,Y:typeof y==='string'?+y.slice(3):y!=null?(o?o.g.position.y+o.m.position.y:dc.position.y)+y:k==='mat'?yf(w[0],w[1])-.02:null,by:null};}),gate:L.gate==null?0:L.gate,door:L.door,wide:L.wide||0,cap:L.cap,big:!!L.big,x:x0,z:z0,r:Math.max(...P.map(p=>hy(p[0]-x0,p[1]-z0))),yf,place,G:[],on:false,ids:new Set(),t:0};
   // 서로 이어진 덩어리 (끊긴 산책로끼리는 건너가지 않음)
   if(L.rect){ar.rect=L.rect;ar.tf=tf;ar.ball=null;}
@@ -65,6 +66,7 @@ const growStroll278=(()=>{
    else if(LAY[o.k])want.set('o'+o.uid,()=>{const L=LAY[o.k],b=o.g.position.y+o.m.position.y+L.h,y=L.ray?rayY(o):null;return make('o'+o.uid,o,L,toWorld(o),-o.rot*PI/2,y?(x,z)=>y(x,z,b):()=>b,B[o.k].n);});}
   if(typeof growCity268!=='undefined')want.set('gov',()=>make('gov',null,plazaL||(plazaL=plaza()),(x,z)=>[dX+x,dZ+z],0,(x,z)=>{const y=growCity268.surface(x,z);return Number.isFinite(y)?y+.02:groundAt(x,z)+.03;},HN+' 광장'));
   const W=typeof growWaterfront267!=='undefined'?growWaterfront267.rawSegments():[];if(W.length)want.set('shore'+W.length+':'+Math.round(W[0][0].x*10),()=>shore(W));
+  if(LANES.lines().length)want.set('lane'+ROADGEN+':'+built.reduce((n,o)=>B[o.k].big2&&o.t>=1?n+o.uid*7+1:n,0),()=>laneArea());
   const H=built.filter(o=>o.k==='heritageWalk'&&o.t>=1);if(H.length)want.set('her'+H.length+':'+H.reduce((s,o)=>s+o.uid,0),()=>heritage(H));
   for(const[k,a]of AR)if(!want.has(k)){clear(a);AR.delete(k);}
   for(const[k,f]of want)if(!AR.has(k)){try{const a=f();if(a)AR.set(k,a);}catch(e){console.warn('거닐기 · '+k,e);AR.set(k,{key:k,bad:1,G:[],S:[]});}}}
@@ -76,10 +78,32 @@ const growStroll278=(()=>{
   // 드나드는 곳 : 인도가 가장 가까운 자리
   let b=null;const G=MV.walkGraph();N.forEach((p,i)=>{const f=G.find(p[0],p[1],14);if(f&&(!b||f.d<b.d)){const g=ar.gate;ar.gate=i;const o=outWay(ar);ar.gate=g;if(o)b={d:o.d,i,o};}});if(b){ar.gate=b.i;ar.out=b.o;}else ar.out=null;return ar;}
  // 역사문화마을 : 돌길을 오가며 가게에 들어갔다 나옴
+ //   e [문 가로 자리, 문 앞, 마당 가운데] · S 앉는 자리 [종류, x, z, 보는 쪽, 앉는 높이]
+ const RING=(x,z)=>[0,1,2].map(q=>{const a=q*2.094+.5;return['seat',x+Math.cos(a)*.56,z+Math.sin(a)*.56,Math.atan2(-Math.cos(a),-Math.sin(a)),.33];});
+ const YARD={heritageCoffee:{e:[.35,.1,1.9],S:[...RING(-2.35,1.95),...RING(2.35,2.35)]},heritageBread:{e:[-.35,.15,1.8]},heritageFood:{e:[.35,-.8,1.6],S:[...[[-2.7,1.07,0],[-1.95,1.07,0],[-2.7,1.78,PI],[-2.3,2.04,0],[-1.5,2.04,0],[-2.3,2.76,PI],[-1.5,2.76,PI],[-.45,1.27,0]].map(q=>['seat',...q,.33])]},
+  heritageTea:{e:[-.3,-1.0,1.6]},heritageBook:{e:[.2,.35,1.9],S:[['seat',1.9,2.4,-.35,.39],['seat',-2.9,2.98,.25,.38]]},heritageDress:{e:[.8,.6,1.9]},heritageClay:{e:[-1.55,.25,2.3],s:-1,S:[['mat',1.45,2.6,PI/2,.28],['mat',2.0,2.6,-PI/2,.28]]},
+  heritageInn:{e:[0,-1.15,1.6],S:[['mat',-.25,.55,PI/2,.27],['mat',.25,.55,-PI/2,.27]]},heritageHouse:{e:[.95,.1,1.6],s:-1},heritageChoga:{e:[.9,.35,1.7],s:-1,S:[['mat',-.6,1.75,PI/2,.27],['mat',-.1,1.75,-PI/2,.27]]},heritageSchool:{e:[0,-.35,1.7]}};
  function heritage(H){const N=[],E=[],S=[],ix=new Map();for(const o of H){ix.set(Math.round(o.g.position.x)+','+Math.round(o.g.position.z),N.length);N.push([o.g.position.x,o.g.position.z]);}
   N.forEach((p,i)=>{for(const[a,b]of[[6,0],[0,6]]){const j=ix.get(Math.round(p[0]+a)+','+Math.round(p[1]+b));if(j!==undefined)E.push([i,j]);}});if(!E.length)return null;const h=(x,z)=>{const y=growHeritage274.height(x,z);return Number.isFinite(y)?y+.02:groundAt(x,z)+.05;};
-  for(const o of built){if(!/^heritage/.test(o.k)||o.k==='heritageWalk'||o.k==='heritageWall'||o.k==='heritagePavilion'||o.t<1)continue;const tf=toWorld(o),d=B[o.k].d*CS/2,f=tf(0,d+.3),i=N.reduce((b,p,i)=>hy(p[0]-f[0],p[1]-f[1])<hy(N[b][0]-f[0],N[b][1]-f[1])?i:b,0);if(hy(N[i][0]-f[0],N[i][1]-f[1])>7)continue;const a=-o.rot*PI/2;S.push(['shop',...tf(0,d*.5),a+PI,i],['look',...tf(-1.1,d+.2),a+PI,i],['photo',...tf(1.3,d+.5),a+PI*.9,i]);}
-  const ends=N.map((p,i)=>i).filter(i=>E.filter(e=>e[0]===i||e[1]===i).length<2);const ar=make('her'+H.length+':'+H.reduce((s,o)=>s+o.uid,0),null,{N,E,S,cap:QUAL==='low'?12:20,wide:1.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,h,'역사문화마을');for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
+  // 3.1 : 대문(또는 마당 어귀)으로 들어가 마당을 거쳐 문 앞까지 · 평상과 탁자에도 앉음 (자리는 새 모형 기준 · 뒤집힌 집은 좌우를 바꿈)
+  const T0=N.length,lot=(x,z)=>{const o=occ.get(key(...cellOf(x,z)));return o&&/^heritage/.test(o.k)&&!B[o.k].deco?o.g.position.y+o.m.position.y+.085:null;},h1=h,hh=(x,z)=>{const y=lot(x,z);return y==null?h1(x,z):y;};
+  for(const o of built){const V=YARD[o.k];if(!V||o.t<1)continue;const id=o.m.userData.mini||'',fl=id.endsWith('~')?-1:1,t0=toWorld(o),tf=(x,z)=>t0(x*fl,z),d=B[o.k].d*CS/2,[ex,ez,iz]=V.e,f=tf(ex,d+.35);let i=0;for(let q=1;q<T0;q++)if(hy(N[q][0]-f[0],N[q][1]-f[1])<hy(N[i][0]-f[0],N[i][1]-f[1]))i=q;if(hy(N[i][0]-f[0],N[i][1]-f[1])>7)continue;
+   const a=-o.rot*PI/2,A2=(x,y)=>a+(fl<0?-x:x),g=N.length,p1=[f[0],f[1]],p2=tf(ex,iz),by=o.g.position.y+o.m.position.y;p1.w=.3;p2.w=.22;N.push(p1,p2);E.push([i,g],[g,g+1]);S.push(['shop',...tf(ex,ez),a+PI,g+1],['look',...tf(ex+.45*(V.s||1),iz+.35),a+PI,g+1],['photo',...tf(ex-1.1,d+.45),A2(PI*.92),g]);
+   for(const[k,x,z,q,y]of V.S||[])S.push([k,...tf(x,z),A2(q),g+1,y?'abs'+(by+y):null]);}
+  const ends=N.map((p,i)=>i).filter(i=>i<T0&&E.filter(e=>(e[0]===i||e[1]===i)&&e[0]<T0&&e[1]<T0).length<2);const ar=make('her'+H.length+':'+H.reduce((s,o)=>s+o.uid,0),null,{N,E,S,cap:QUAL==='low'?16:24,wide:1.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,hh,'역사문화마을');for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
+
+ // 3.1 : 골목(사람만 다니는 길)을 따라 거닐고, 큰 한옥 마당에 들어가 앉고, 가게에 들어갔다 나옴 (자리는 반 크기 기준)
+ const RG=(x,z,q)=>[0,1,2].map(i=>{const a=i*2.094+.5;return['seat',x+Math.cos(a)*.56*q,z+Math.sin(a)*.56*q,Math.atan2(-Math.cos(a),-Math.sin(a)),.068+.262*q];}),SIT=(L,k,y)=>L.map(q=>[k,...q,y]);
+ const YARD2={heritageCoffee2:{e:[0,.65,1.35],S:[...RG(-1.75,1.55,.88),...RG(1.8,1.6,.88)]},heritageBread2:{e:[-.1,.55,1.3]},heritageBook2:{e:[0,.55,1.4],S:[['seat',1.45,1.72,-.24,.39]]},heritageClay2:{e:[-1,.5,1.85],s:-1,S:SIT([[1.1,1.7,PI/2],[1.65,1.7,-PI/2]],'mat',.27)},
+  heritageFood2:{e:[.2,.1,1.5],S:SIT([[-3.15,.72,0],[-2.4,.72,0],[-3.15,1.43,PI],[-2.75,1.69,0],[-1.95,1.69,0],[-2.75,2.41,PI],[-1.95,2.41,PI],[1.4,1.39,0],[2.1,1.39,0],[1.4,2.11,PI],[2.1,2.11,PI]],'seat',.33)},heritageTea2:{e:[.25,.1,1.3],S:SIT([[-2.25,1.0,PI/2],[-1.65,1.0,-PI/2],[-2.25,1.75,PI/2],[-1.65,1.75,-PI/2],[2,1.15,0],[2,1.75,PI]],'mat',.26)},heritageDress2:{e:[.35,1.0,1.75],S:[['photo',1.2,2.1,1.2,0],['look',-1.0,2.2,-2,0]]},
+  heritageInn2:YARD.heritageInn,heritageHouse2:YARD.heritageHouse,heritageChoga2:YARD.heritageChoga,heritageSchool2:YARD.heritageSchool,heritagePond2:{e:[1.6,2.6,2.9],in:1,S:[['mat',1.0,-1.35,PI/2,.52],['mat',2.2,-1.35,-PI/2,.52],['mat',1.6,-2.0,0,.52],['look',1.0,2.3,-PI/2,0],['photo',1.9,1.7,PI,0]]}};
+ function laneArea(){const N=[],E=[],S=[],LN=LANES.lines(),Li=[];for(const L of LN){const n=Math.max(1,Math.round((L.len-2.4)/5.5)),w=Math.max(.35,L.hw-1.05);for(let q=0;q<=n;q++){const p=RD.at(L,1.2+(L.len-2.4)*q/n),v=[p.x,p.z];v.w=w;if(q)E.push([N.length-1,N.length]);Li.push(L);N.push(v);}}
+  for(let i=0;i<N.length;i++)for(let j=i+1;j<N.length;j++)if(Li[i]!==Li[j]&&hy(N[i][0]-N[j][0],N[i][1]-N[j][1])<Li[i].hw+Li[j].hw+1.4)E.push([i,j]);
+  const T0=N.length,h=(x,z)=>{const o=occ.get(key(...cellOf(x,z)));if(o&&B[o.k].big2&&!roads.has(key(...cellOf(x,z)))){const q=MINI300&&MINI300.lot(o,x,z);if(q&&q.in)return q.y;}const st=MINI300?MINI300.stair(x,z):null;return Math.max(surfY(x,z)+.02,st==null?-99:st);};
+  for(const o of built){const V=YARD2[o.k];if(!V||o.t<1||!o.m.userData.mini)continue;const id=o.m.userData.mini,q=MINI300.SC(id.replace('~','')),fl=id.endsWith('~')?-1:1,r=o.m.rotation.y,c=Math.cos(r),s=Math.sin(r),tf=(x,z)=>{x*=q*fl;z*=q;return[o.g.position.x+x*c+z*s,o.g.position.z-x*s+z*c];},hd=B[o.k].d*CS/2/q,[ex,ez,iz]=V.e,p1=tf(ex,hd+.2),p2=tf(ex,iz);let i=-1,bd=9;for(let n=0;n<T0;n++){const d=hy(N[n][0]-p1[0],N[n][1]-p1[1]);if(d<bd){bd=d;i=n;}}if(i<0)continue;
+   const g=N.length,A2=x=>r+(fl<0?-x:x),by=o.g.position.y+o.m.position.y;p1.w=.4;p2.w=.35;N.push(p1,p2);E.push([i,g],[g,g+1]);if(!V.in)S.push(['shop',...tf(ex,ez),r+PI,g+1]);S.push(['look',...tf(ex+.4*(V.s||1),iz+.2),r+PI,g+1],['photo',...tf(ex-.9,hd+.25),A2(PI*.92),g]);for(const[k,x,z,a,y]of V.S||[])S.push([k,...tf(x,z),A2(a),g+1,y?'abs'+(by+y*q):null]);}
+  const ends=N.map((p,i)=>i).filter(i=>i<T0&&E.filter(e=>(e[0]===i||e[1]===i)&&e[0]<T0&&e[1]<T0).length<2);if(!E.length)return null;
+  const ar=make('lane'+ROADGEN+':'+S.length,null,{N,E,S,cap:QUAL==='low'?20:32,wide:1.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,h,'역사문화마을');for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
 
  // ── 3. 사람 ──
  const AGE=[[9,.43],[11,.46],[24,.6],[29,.6],[33,.6],[38,.6],[42,.6],[47,.6],[55,.6],[63,.58],[70,.56],[74,.55]],SAY={seat:'벤치에서 쉬어요',mat:'앉아서 쉬어요',look:'구경하고 있어요',photo:'사진을 찍어요',stretch:'기지개를 켜요',chat:'이야기하고 있어요',wave:'인사하고 있어요',sport:'신나게 운동해요'};
@@ -97,17 +121,20 @@ const growStroll278=(()=>{
   a.leave=false;if(ar.rect&&rnd()<.85&&a.r.age<70){const s=ar.S.find(s=>s.k==='sport'&&!s.by);if(s){s.by=a;a.spot=s;a.goal={t:'spot'};a.path=[...route(ar,a.n,s.n),[s.x,s.z]];a.k=0;a.n=s.n;return;}}
   const F=ar.S.filter(s=>!s.by&&ar.C[s.n]===ar.C[a.n]&&s.k!=='sport'&&(s.k!=='shop'||!a.kid));if(!a.jog&&F.length&&rnd()<(a.r.age>=65?.66:.5)){const Z=rnd()<.6?F.filter(s=>s.k==='seat'||s.k==='mat'):F,s=pick(Z.length?Z:F);s.by=a;a.spot=s;a.goal={t:'spot'};a.path=[...route(ar,a.n,s.n),[s.x,s.z]];a.k=0;a.n=s.n;
    const M=a.with;if(M)for(const m of M){if(m.kid)continue;const q=ar.S.find(x=>!x.by&&x.k===s.k&&hy(x.x-s.x,x.z-s.z)<1.7);if(q){q.by=m;m.mate=q;}}return;}
-  let b=-1,bd=-1;for(let q=0;q<3;q++){const j=Math.floor(rnd()*ar.P.length);if(j===a.n||j===ar.door||j===ar.gate||ar.C[j]!==ar.C[a.n])continue;const d=hy(ar.P[j][0]-a.x,ar.P[j][1]-a.z)*(.5+rnd());if(d>bd){bd=d;b=j;}}
+  let b=-1,bd=-1;for(let q=0;q<5;q++){const j=Math.floor(rnd()*ar.P.length);if(j===a.n||j===ar.door||j===ar.gate||ar.C[j]!==ar.C[a.n])continue;const jx=ar.P[j][0]-a.x,jz=ar.P[j][1]-a.z,jl=hy(jx,jz)||1,d=jl*(.5+rnd())*(1+.75*(jx*Math.sin(a.h)+jz*Math.cos(a.h))/jl);if(d>bd){bd=d;b=j;}}
   if(b<0){a.t=1+rnd()*2;return;}a.goal={t:'roam'};a.path=route(ar,a.n,b);a.k=0;a.n=b;if(rnd()<.4)a.off=(rnd()-.5)*2*(ar.wide||.16);}
  // 길 따라 걷기 : 다 왔으면 true
- function walk(a,dt){const P=a.path;if(!P||a.k>=P.length)return true;let[tx,tz]=P[a.k];const last=a.k===P.length-1,q=a.k?P[a.k-1]:null;if(!(last&&a.goal&&a.goal.t!=='roam')){const ox=q?q[0]:a.x,oz=q?q[1]:a.z,l=hy(tx-ox,tz-oz)||1,nx=-(tz-oz)/l,nz=(tx-ox)/l,f=last?Math.max(-.2,Math.min(.2,a.off)):a.off;tx+=nx*f;tz+=nz*f;}
+ // 3.1 : 비켜 걷는 쪽은 그 구간을 나설 때 한 번만 정함 (전에는 첫 구간에서 매 장면 지금 자리로 다시 정해서, 닿을 자리가 계속 옆으로 달아나 갈림길 둘레를 뱅글뱅글 돌았음)
+ function walk(a,dt){const P=a.path;if(!P||a.k>=P.length)return true;let[tx,tz]=P[a.k];const last=a.k===P.length-1,q=a.k?P[a.k-1]:null;if(a.lgP!==P||a.lgK!==a.k){a.lgP=P;a.lgK=a.k;a.lgX=q?q[0]:a.x;a.lgZ=q?q[1]:a.z;a.lgT=hy(tx-a.x,tz-a.z)/a.sp*1.8+3;}
+  if((a.lgT-=dt)<0){a.k++;return last;}   // 어쩌다 막혀 오래 못 가면 다음 구간으로
+  if(!(last&&a.goal&&a.goal.t!=='roam')){const ox=a.lgX,oz=a.lgZ,l=hy(tx-ox,tz-oz)||1,nx=-(tz-oz)/l,nz=(tx-ox)/l,mw=Math.min(last?.2:9,P[a.k].w||9,q&&q.w||9),f=Math.max(-mw,Math.min(mw,a.off));tx+=nx*f;tz+=nz*f;}
   const dx=tx-a.x,dz=tz-a.z,d=hy(dx,dz),s=a.sp*dt;if(d<s+.07){a.k++;if(last){a.x=tx;a.z=tz;return true;}return false;}
   a.x+=dx/d*s;a.z+=dz/d*s;a.st+=s;a.mv=1;a.h=turn(a.h,Math.atan2(dx,dz),dt*7);return false;}
  function start(a,s){a.act=s.k;const L=LONG[s.k]||[4,9];a.t=L[0]+rnd()*(L[1]-L[0]);a.hx=s.h;a.seated=s.k==='seat'||s.k==='mat';a.sy=s.Y;a.sx=s.x;a.sz=s.z;}
  function follow(a,dt){const L=a.lead;if(!L||L.gone){a.lead=null;a.n=nearN(a);return false;}
   if(a.mate){const s=a.mate;if(L.act!==s.k&&!(L.spot&&L.goal&&L.goal.t==='spot')){s.by=null;a.mate=null;a.act='';a.seated=false;}else if(L.act===s.k){const dx=s.x-a.x,dz=s.z-a.z,d=hy(dx,dz);if(a.act===s.k)return true;if(d<.1+a.sp*dt){start(a,s);a.t=99;return true;}const v=Math.min(d,1.9*dt);a.x+=dx/d*v;a.z+=dz/d*v;a.st+=v;a.mv=1;a.h=turn(a.h,Math.atan2(dx,dz),dt*7);return true;}}
-  let tx,tz;if(a.kid){a.kt=(a.kt||0)-dt;if(a.kt<=0){a.kt=.7+rnd()*2;const q=rnd()*6.28,r=.6+rnd()*(L.t>0?1.9:.9);a.kx=Math.cos(q)*r;a.kz=Math.sin(q)*r;}tx=L.x+a.kx;tz=L.z+a.kz;}else{tx=L.x-Math.cos(L.h)*.46*a.side-Math.sin(L.h)*.08;tz=L.z+Math.sin(L.h)*.46*a.side-Math.cos(L.h)*.08;}
-  const dx=tx-a.x,dz=tz-a.z,d=hy(dx,dz),v=Math.min(d,Math.min(a.kid?3:L.sp*1.6,d*4)*dt);if(d>.05){a.x+=dx/d*v;a.z+=dz/d*v;a.st+=v;a.mv=v>dt*.35?1:0;}a.h=turn(a.h,d>.3?Math.atan2(dx,dz):L.act==='chat'||L.t>0?L.h:L.h,dt*7);a.vis=L.vis;return true;}
+  let tx,tz;if(a.kid){a.kt=(a.kt||0)-dt;if(a.kt<=0){const rest=L.t>0;a.kt=rest?2.5+rnd()*4:4+rnd()*5;const r=rest?.7+rnd()*.9:.55+rnd()*.35;a.kq=rest?a.kq==null?rnd()*6.28:a.kq+(rnd()-.5)*2.2:(rnd()<.5?1:-1)*(1.5+rnd()*1.1);a.kr=r;a.krs=rest;if(rest){a.kx=Math.sin(a.kq)*r;a.kz=Math.cos(a.kq)*r;}}if(!a.krs){const q=L.h+a.kq;a.kx=Math.sin(q)*a.kr;a.kz=Math.cos(q)*a.kr;}tx=L.x+a.kx;tz=L.z+a.kz;}else{tx=L.x-Math.cos(L.h)*.46*a.side-Math.sin(L.h)*.08;tz=L.z+Math.sin(L.h)*.46*a.side-Math.cos(L.h)*.08;}
+  const dx=tx-a.x,dz=tz-a.z,d=hy(dx,dz),stay=!L.mv&&!a.kid&&hy(L.x-a.x,L.z-a.z)<.95,v=stay?0:Math.min(d,Math.min(a.kid?2.2:L.sp*1.6,d*4)*dt);if(d>.05&&!stay){a.x+=dx/d*v;a.z+=dz/d*v;a.st+=v;a.mv=v>dt*.35?1:0;}a.h=turn(a.h,d>.3&&!stay?Math.atan2(dx,dz):L.h,dt*(stay?3:7));a.vis=L.vis;return true;}
  const nearN=a=>{let b=0,d=1e9;a.ar.P.forEach((p,i)=>{const e=hy(p[0]-a.x,p[1]-a.z);if(e<d&&i!==a.ar.door){d=e;b=i;}});return b;};
  function step(a,dt){a.mv=0;a.cool-=dt;const ar=a.ar;if(a.lead&&follow(a,dt))return;
   if(a.act==='sport'&&a.t>0){a.t-=dt;if(a.leave&&a.t>3)a.t=3*rnd();sport(a,dt);if(a.t>0)return;a.t=.01;}
@@ -116,7 +143,7 @@ const growStroll278=(()=>{
   if(!a.path||walk(a,dt)){const g=a.goal;a.path=null;a.goal=null;if(!g){decide(a);return;}
    if(g.t==='spot'&&a.spot){start(a,a.spot);if(a.act==='shop')a.vis=0;return;}
    if(g.t==='gate'||g.t==='door'){leave(a,g.t);return;}
-   if(rnd()<.22&&!a.jog){a.t=1+rnd()*2.5;a.act='look';a.hx=a.h+(rnd()-.5)*2;return;}decide(a);return;}
+   if(rnd()<(ar.r<4?.62:.24)&&!a.jog){a.t=(ar.r<4?2.5:1)+rnd()*3;a.act='look';a.hx=a.h+(rnd()-.5)*2;return;}decide(a);return;}
   // 만나면 인사하고 이야기
   if(a.cool<0&&!a.jog&&!a.leave){a.cool=3;for(const b of ar.G)if(b!==a&&!b.lead&&b.lead!==a&&b.cool<0&&!b.t&&b.path&&!b.jog&&!b.leave&&hy(b.x-a.x,b.z-a.z)<1.25){if(rnd()<.4){const t=5+rnd()*8;for(const[p,q]of[[a,b],[b,a]]){p.t=t;p.act='chat';p.face=q;p.cool=30+rnd()*50;}}else a.cool=b.cool=12;break;}}
   if(boat&&a.cool<20&&hy(a.x-boat.x,a.z-boat.z)<12&&rnd()<dt*.12){a.t=1.8;a.act='wave';a.face=boat;}}
@@ -147,7 +174,7 @@ const growStroll278=(()=>{
 
  // ── 5. 한 장면 ──
  let last=0,popT=0,total=0;
- function draw(a,now,pose){const r=a.r,ar=a.ar;const sc=r.sc||.6,k=a.res||!a.fade?1:a.fade,H=sc*1.34*k;let ty=ar.yf(a.x,a.z);if(a.seated&&a.sy!=null){ty=a.sy-H*.59+(a.act==='mat'?.12:0);const q=.2;a.x+=(a.sx-a.x)*q;a.z+=(a.sz-a.z)*q;}a.y+=(ty-a.y)*.35;
+ function draw(a,now,pose){const r=a.r,ar=a.ar;const sc=(r.sc||.6)*LANES.k(a.x,a.z),k=a.res||!a.fade?1:a.fade,H=sc*1.34*k;let ty=ar.yf(a.x,a.z);if(a.seated&&a.sy!=null){ty=a.sy-H*.59+(a.act==='mat'?.12:0);const q=.2;a.x+=(a.sx-a.x)*q;a.z+=(a.sz-a.z)*q;}a.y+=(ty-a.y)*.35;
   let w=0;if(a.seated)w=3;else if(a.mv)w=Math.sin(a.st*6.2)*.6;else if(a.act==='photo'||a.act==='wave')w=4+Math.sin(now*.011+a.ph)*.3;else if(a.act==='stretch')w=4+Math.sin(now*.0026+a.ph)*.5;else if(a.act==='chat')w=(Math.floor(now/1500+a.ph)%3)?0:4+Math.sin(now*.01+a.ph)*.18;
   Q.setFromAxisAngle(up,a.h);M4.compose(V.set(a.x,a.y+(a.mv?Math.abs(Math.cos(a.st*6.2))*.03:0),a.z),Q,S.set(sc*1.04*k,H,sc*1.04*k));pose(r,w,M4);a.status=a.jog&&a.mv?'달리기를 해요':SAY[a.act]||'산책 중이에요';seen.push(a);if(a.res)drawn.push(a);shown++;
   if(r.dog&&!a.seated&&a.gx===undefined){a.gx=a.x;a.gz=a.z;}if(r.dog){const tx=a.x+Math.sin(a.h)*.6-Math.cos(a.h)*.42,tz=a.z+Math.cos(a.h)*.6+Math.sin(a.h)*.42,dx=tx-a.gx,dz=tz-a.gz,d=hy(dx,dz);if(d>3){a.gx=tx;a.gz=tz;}else{a.gx+=dx*.16;a.gz+=dz*.16;}if(d>.08)a.gh=turn(a.gh||0,Math.atan2(dx,dz),.3);dogAt(r,a.gx,ar.yf(a.gx,a.gz),a.gz,a.gh||a.h,a.mv?a.st*.55:0);}}
@@ -162,5 +189,5 @@ const growStroll278=(()=>{
  // 주민 명단이 새로 짜이면 (건물을 짓거나 날이 바뀜) 안에 있던 주민을 새 명단에 이어 줌
  function remap(){for(const ar of AR.values())for(const a of ar.G.slice()){if(!a.res)continue;const r=RES_ID.get(a.r.id);a.cb=null;if(!r||r.run||ar.o&&r.at!==ar.o){a.res=false;ar.ids.add(a.r.id);gone(a);if(r)r.ag=null;continue;}a.r=a.person=r;r.ag=a;a.leave=false;}}
  const say=a=>a.act==='seat'?'벤치에 앉아 쉬는 중':a.act==='mat'?'앉아서 쉬는 중':a.act==='chat'?'이야기 나누는 중':a.act==='photo'?'사진 찍는 중':a.act==='stretch'?'기지개 켜는 중':a.act==='look'?'구경하는 중':a.act==='sport'?'운동하는 중':'거니는 중';
- return{visitors,enter,call,say,remap,seen:()=>seen,has:o=>!!o&&AR.has('o'+o.uid),AR,stats:()=>({areas:AR.size,shown,G:[...AR.values()].map(a=>[a.key,a.G.length,a.on,!!a.out])})};
+ return{LAY,visitors,enter,call,say,remap,seen:()=>seen,has:o=>!!o&&AR.has('o'+o.uid),AR,stats:()=>({areas:AR.size,shown,G:[...AR.values()].map(a=>[a.key,a.G.length,a.on,!!a.out])})};
 })();

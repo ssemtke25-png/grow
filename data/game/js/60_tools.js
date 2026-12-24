@@ -153,10 +153,10 @@ function curveClick(p){const w=B[roadType].road,K=B[cvK],D=CVD;curveHover(p);
 // ── 옛길 (2.9.7) : 폭(좁게·넓게)과 그리는 법(곧게·곡선·손으로)을 단추로 고름 · 이미 깐 길도 종류 바꾸기 ──
 const mWide=document.createElement('button'),mShape=document.createElement('button');mAuto.before(mWide,mShape);mWide.style.display=mShape.style.display='none';
 {const _sm=setMode,W=['좁게 (1칸)','넓게 (2칸)'],S=['곧게','곡선','손으로'];let w=0,s=0,b=null;
- setMode=function(m,label){_sm(m,label);const t=(m==='road'||m==='curve'||m==='free')&&roadType,o=t&&B[t].old;b=o||null;if(o){w=B[t].road>1?1:0;s=m==='road'?0:m==='curve'?1:2;mWide.textContent='폭 : '+W[w];mShape.textContent='그리기 : '+S[s];}mWide.style.display=mShape.style.display=o?'':'none';};
+ setMode=function(m,label){_sm(m,label);const t=(m==='road'||m==='curve'||m==='free')&&roadType,o=t&&B[t].old;b=o||null;if(o){w=/2$/.test(t)?1:0;s=m==='road'?0:m==='curve'?1:2;mWide.textContent='폭 : '+(LANES.is(t)?['골목 (2칸)','마을 큰길 (3칸)']:W)[w];mShape.textContent='그리기 : '+S[s];}mWide.style.display=mShape.style.display=o?'':'none';};
  const go=()=>{const k=b,t=k+(w?'2':'');if(!s)startRoad(t);else if(s===1)startCurve('curve_'+t);else startFree('free_'+t);document.querySelectorAll(`.cd[data-k="${k}"]`).forEach(e=>e.classList.add('on'));};
  mWide.onclick=()=>{if(b){w=1-w;go();}};mShape.onclick=()=>{if(b){s=(s+1)%3;go();}};}
-const roadSkins=R=>R.gate||CV(R).some(c=>c.ring)||R.w>2?[]:(R.w>1?['street']:['alley']).concat(['dirt','slab','cobble','gravel','brick'].map(k=>k+(R.w>1?'2':'')));
+const roadSkins=R=>R.gate||CV(R).some(c=>c.ring)||R.w>2||LANES.is(R.type)?[]:(R.w>1?['street']:['alley']).concat(['dirt','slab','cobble','gravel','brick'].map(k=>k+(R.w>1?'2':'')));
 function roadSkinRow(R){const L=roadSkins(R);return L.length?`<div style="margin-top:6px">길 바꾸기</div><div class="sug">${L.map(t=>`<button data-t="${t}"${t===R.type?' style="outline:2px solid #e07a4a"':''}>${B[t].n.replace('넓은 ','')}</button>`).join('')}</div>`:'';}
 function roadReskin(R,t){if(t===R.type)return;undo.push({t:'skin',id:R.id,from:R.type});bUndo.disabled=false;R.type=t;if(isOldRoad(t))for(const r of roads.values())if(r.id===R.id)r.cw=false;rebuildRoads();sfx('road');toast(`${B[t].n}로 바꿨어요`);showInfo({roadId:R.id});}
 

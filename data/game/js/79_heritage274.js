@@ -96,21 +96,56 @@ const growHeritage274=(()=>{
  // 2.7.4 existing normal building menu: add a separated collection on the current facilities side rail.
  const heritageKeys=Object.keys(defs);
  const homes=[],tiles=[],report={roads:0,buildings:0,walk:0,skipped:[],origin:{x:-113,z:208}};
- function okStroke(a,b){const st=strokeCells(cellOf(...a),cellOf(...b),1);if(checkStroke(st)||[...st.cells.values()].some(c=>isWater(cx(c.i),cz(c.j))))return false;const x=addStroke(b[1]===221?'brick':a[1]===b[1]?'slab':a[0]===-145?'cobble':'dirt',st,{name:b[1]===221?'문화역길':a[1]===b[1]?'한옥문화길':a[0]===-145?'꽃담길':'호민문화길',noJoin:true});if(x.added){report.roads++;return true;}return false;}
+ function okStroke(a,b,rk,nm){const st=strokeCells(cellOf(...a),cellOf(...b),1);if(checkStroke(st)||[...st.cells.values()].some(c=>isWater(cx(c.i),cz(c.j))))return false;const x=addStroke(rk||(b[1]===221?'brick':a[1]===b[1]?'slab':a[0]===-145?'cobble':'dirt'),st,{name:nm||(b[1]===221?'문화역길':a[1]===b[1]?'한옥문화길':a[0]===-145?'꽃담길':'호민문화길'),noJoin:true});if(x.added){report.roads++;return true;}return false;}
  function place(k,x,z,rot,name){const a=anchorFor(k,x,z,rot),q=check(k,...a,rot);if(q.bad){report.skipped.push([k,x,z,q.bad]);return null;}const o=addBuilt(k,...a,rot,false);if(name)grow270.rename(o,name);return o;}
+ // ── 3.1 : 본보기 마을 — 구불구불한 골목을 따라 걸어 다니는 한옥마을 (목표 그림 : 휘는 돌길 · 양옆 가게 · 돌담 안 연못 정자) ──
+ function village(){const hy=Math.hypot,ids={};
+  // 점들을 부드럽게 이은 길 (메뉴의 「골목 돌길 → 손으로」 와 같은 길)
+  const lane=(t,n,P)=>{const c=new T.CatmullRomCurve3(P.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal'),m=Math.ceil(c.getLength()/.25),d=c.getSpacedPoints(m).map(p=>[p.x,p.z]),st=CVT.stroke(CVT.fit(d),B[t].road),bad=checkStroke(st);if(bad){report.skipped.push([n,bad]);return;}const x=addStroke(t,st,{name:n,noJoin:true});if(x.added){report.roads++;ids[n]=x.id;}};
+  lane('lane2','한옥마을길',[[-163,221],[-154,221],[-145,224],[-133,230],[-120,231],[-107,225],[-97,215],[-86,209],[-73,211],[-62,219],[-53,228],[-41,232]]);
+  lane('lane','돌담길',[[-146.5,223.4],[-146,214],[-137,208.5],[-123,211],[-111,206],[-101,198],[-92,200],[-88,209.5]]);
+  lane('lane','솔향길',[[-101,219],[-100,229],[-90,234.5],[-78,231.5],[-67,233],[-58,224.5]]);
+  rebuildRoads();
+  const SITES=[...Rail257.sites()].filter(q=>q.x<-20&&q.z>150),station=(x,z,n)=>SITES.some(q=>Math.abs(q.x-x)<n+12&&Math.abs(q.z-z)<n+12);report.sites=SITES.map(q=>[Math.round(q.x),Math.round(q.z)]);
+  // 골목 몇 미터 자리의 어느 쪽에 → 길에 닿는 빈 터 가운데 가장 가까운 곳
+  const along=(k,road,s,side,name)=>{const L=RD.lines.filter(L=>L.R.id===ids[road]).sort((a,b)=>b.len-a.len)[0];if(!L)return null;const q=RD.at(L,Math.min(L.len-.1,s)),off=L.hw+B[k].d*CS/2+.6,X=q.x-q.tz*side*off,Z=q.z+q.tx*side*off,to=Math.atan2(q.tz*side,-q.tx*side);let b=null;
+   for(let rot=0;rot<4;rot++){const[i0,j0]=anchorFor(k,X,Z,rot),fa=-rot*Math.PI/2,da=Math.abs(Math.atan2(Math.sin(to-fa),Math.cos(to-fa)));if(da>1.2)continue;const[w,d]=dims(k,rot);for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const I=i0+i,J=j0+j,x=(I+w/2)*CS,z=(J+d/2)*CS,D=hy(x-X,z-Z)+da*5;if(b&&D>=b.D)continue;if(!frontCells(k,I,J,rot).some(([u,v])=>roads.get(key(u,v))?.id===ids[road]))continue;if((J+d)*CS>250||station(x,z,Math.max(w,d)))continue;const c=check(k,I,J,rot);if(c.bad)continue;const e=D+(c.hi-c.lo)*2.5;if(!b||e<b.D)b={D:e,I,J,rot,hi:c.hi-c.lo};}}
+   if(!b){report.skipped.push([k,name,'자리 없음']);return null;}const o=addBuilt(k,b.I,b.J,b.rot,false);if(name)grow270.rename(o,name);homes.push(o);report.buildings++;report.at=(report.at||[]).concat([[name||k,Math.round(o.g.position.x),Math.round(o.g.position.z),rot0(b.rot),+(b.hi).toFixed(2)]]);return o;};
+  const rot0=r=>r;const H=k=>B[k]?k:'heritage'+k+'2';
+  for(const[k,r,s,e,n]of VILLAGE)along(H(k),r,s,e,n);
+  const front=(x,z)=>homes.some(o=>{if(!B[o.k].big2)return false;const r=o.m.rotation.y,dx=x-o.g.position.x,dz=z-o.g.position.z,a=dx*Math.cos(r)-dz*Math.sin(r),b=dx*Math.sin(r)+dz*Math.cos(r),h=B[o.k].d*CS/2;return b>h-1&&b<h+6&&Math.abs(a)<B[o.k].w*CS/2;});
+  // 빈 자리 : 소나무·꽃나무·장독대 (골목에서 두세 걸음 안 · 정해진 난수라 늘 같은 자리)
+  const near=(x,z)=>{let d=99;for(const L of RD.lines)if(LANES.is(L.R.type)){const n=RD.near(L,x,z).d-L.hw;if(n<d)d=n;}return d;},R=(i,j,s)=>(hashStr(i+','+j+s)>>>0)%1000/1000;
+  for(let j=Math.floor(188/CS);j<250/CS;j++)for(let i=Math.floor(-160/CS);i<-34/CS;i++){const x=cx(i),z=cz(j),d=near(x,z);if(d<.4||d>13||station(x,z,1)||front(x,z))continue;const r=R(i,j,'v');const put=(k)=>{if(!check(k,i,j,0).bad)addBuilt(k,i,j,0,false);};
+   if(r<.06)put('heritagePine2');else if(r<.17)put('heritageBlossom2');else if(r<.185&&d<5)put('heritageJar');else if(r<.25&&d<6)put('heritageBush2');}
+ }
+ const VILLAGE=[['Food','한옥마을길',46,-1,'정다운 밥상'],['Pond','한옥마을길',22,1,'바람정 연못'],['Coffee','한옥마을길',9,-1,'햇살다방'],['Bread','돌담길',50,-1,'고운빵집'],['Book','한옥마을길',38,1,'달빛 책방'],['Dress','한옥마을길',53,1,'꽃담 한복'],
+  ['Tea','한옥마을길',89,-1,'솔바람 찻집'],['School','한옥마을길',106,-1,'솔빛서원'],['Clay','한옥마을길',80,1,'흙빛 공방'],['Inn','한옥마을길',129,-1,'고운재'],
+  ['Choga','돌담길',18,-1,'햇살 초가'],['House','돌담길',33,-1,'참나무 기와집'],['Choga','한옥마을길',130,1,'들꽃 초가'],
+  ['House','솔향길',18,1,'고요한 한옥'],['Choga','솔향길',32,1,'감나무 초가'],['House','솔향길',40,-1,'솔향 기와집'],['Choga','돌담길',66,-1,'살구 초가']];
  function init(){if(!DEMO_DC)return;LOADING=true;try{
+ if(MINI_ON&&B.heritageCoffee2){village();rebuildRoads();return;}
  // The eastern side of north–south rail, above the southern transfer station, west/south of the lake.
- okStroke([-163,221],[-83,221]);okStroke([-145,221],[-145,195]);okStroke([-145,195],[-83,195]);   // 2.9.2 : 길은 맨 끝에서 한 번만 다시 그림
+ okStroke([-163,221],[B.heritageGate?-65:-83,221]);okStroke([-145,221],[-145,195]);okStroke([-145,195],[B.heritageGate?-65:-83,195]);if(B.heritageGate)okStroke([-65,195],[-65,221],'cobble','연못길');   // 2.9.2 : 길은 맨 끝에서 한 번만 다시 그림
  const north=[['heritageCoffee','햇살다방'],['heritageBread','고운빵집'],['heritageFood','정다운 밥상'],['heritageTea','솔바람 찻집'],['heritageBook','달빛 책방'],['heritageDress','꽃담 한복']];
  const south=[['heritagePavilion','바람정'],['heritageSchool','솔빛서원'],['heritageChoga','햇살 초가'],['heritageHouse','참나무 기와집'],['heritageClay','흙빛 공방'],['heritageInn','고운재']];
  for(const [row,z,rot] of [[north,200,0],[south,216,2]])row.forEach(([k,n],i)=>{const o=place(k,-138+i*10,z,rot,n);if(o){homes.push(o);report.buildings++;}});
- for(let x=-137;x<=-83;x+=6){const o=place('heritageWalk',x,208,0);if(o){tiles.push(o);report.walk++;}}
+ for(let x=-137;x<=-83;x+=6){const o=place('heritageWalk',x,209,0);if(o){tiles.push(o);report.walk++;}}
+ // 3.1 : 돌길 턱을 고르게 (낮은 판을 올려서 옆 판과 한 뼘 넘게 차이 나지 않게)
+ {const T=o=>o.g.position.y+o.m.position.y;for(let r=0;r<tiles.length;r++)for(let i=0;i<tiles.length;i++)for(const j of [i-1,i+1])if(tiles[j]){const u=T(tiles[j])-.09-T(tiles[i]);if(u>0)tiles[i].m.position.y+=u;}}
  // Add several quieter traditional residences along the west edge, without displacing existing content.
  for(const [k,x,z,n] of [['heritageChoga',-150,200,'들꽃 초가'],['heritageHouse',-150,212,'고요한 한옥']]){const o=place(k,x,z,3,n);if(o){homes.push(o);report.buildings++;}}
+ place('heritageWall',-150,205,0);
+ // 3.1 : 마을 문 두 개 · 집 사이 소나무와 장독대 · 길가 청사초롱 · 담 · 길 끝의 정자와 연못
+ if(B.heritageGate){place('heritageGate',-141,209,1);place('heritageGate',-79,209,1);
+  for(let i=0;i<5;i++){const x=-133+i*10;for(const [k,z] of [['heritageLamp',205],['heritagePine',201],[i%2?'heritageJar':'heritagePine',197],['heritageLamp',213],['heritagePine',217],[i%2?'heritagePine':'heritageJar',219]])place(k,x,z,z<209?0:2);}
+  for(const z of [205,213])for(const x of [-143,-81])place('heritageLamp',x,z,z<209?0:2);
+  for(const [x,z] of [[-81,201],[-81,197],[-81,217],[-157,197],[-157,203],[-157,211],[-157,217],[-151,217]])place('heritagePine',x,z,0);
+  const o=place('pond',-70,209,1,'한옥마을 연못');if(o)homes.push(o);}
  // Road access near lake, on dry ground only; physical paths not allowed over water.
- const wall=place('heritageWall',-150,205,0);okStroke([-83,195],[-83,181]);rebuildRoads();
+ okStroke([-83,195],[-83,181]);rebuildRoads();
  }finally{LOADING=false;}}
  function height(x,z){const o=occ.get(key(...cellOf(x,z)));return o?.k==='heritageWalk'?o.g.position.y+o.m.position.y+.15:-Infinity;}
- function target(){return DEMO_DC&&homes.some(o=>built.includes(o))?['역사문화마을',report.origin,56]:null;}
+ function target(){return DEMO_DC&&homes.some(o=>built.includes(o))?['역사문화마을',MINI_ON&&B.heritageCoffee2?{x:-104,z:221}:report.origin,MINI_ON&&B.heritageCoffee2?64:56]:null;}
  return {init,height,target,stats:()=>({...report,active:homes.filter(o=>built.includes(o)).length}),keys:heritageKeys};
 })();

@@ -61,7 +61,7 @@ function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='un
     if(!best){PLAY.on=false;toast('길이 없어요 · 길을 먼저 깔아 주세요');return;}hero.position.x=cx(best[0]);hero.position.z=cz(best[1]);
     const r=roads.get(key(...best));PLAY.h=r&&r.dir==='h'?Math.PI/2:0;
     const K=KC[PLAY.car],col=(PCARS.find(x=>x[0]===PLAY.car)||[])[2]||'#ffffff';playCarM=new THREE.Group();
-    playCarM.add(new THREE.Mesh(K.a.geometry,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.55})),new THREE.Mesh(K.b.geometry,K.b.material));playCarM.traverse(o=>{if(o.isMesh)o.castShadow=true;});playCarM.scale.setScalar(.86);scene.add(playCarM);hero.visible=false;}
+    if(K.tex)playCarM.add(new THREE.Mesh(K.a.geometry,K.tex));else playCarM.add(new THREE.Mesh(K.a.geometry,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.55})),new THREE.Mesh(K.b.geometry,K.b.material));playCarM.traverse(o=>{if(o.isMesh)o.castShadow=true;});playCarM.scale.setScalar(K.tex?1:.86);scene.add(playCarM);hero.visible=false;}
   else hero.scale.setScalar(PLAY.s0*1.3/H);
   const P=hero.position;P.y=PLAY.car?surfY(P.x,P.z):growSocial273.yAt(P.x,P.z);PLAY.last=P.clone();
   PLAY.ctl={min:controls.minDistance,max:controls.maxDistance,pan:controls.enablePan,pol:controls.maxPolarAngle};controls.minDistance=2.2;controls.maxDistance=40;controls.enablePan=false;controls.maxPolarAngle=Math.PI*.49;

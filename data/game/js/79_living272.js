@@ -55,7 +55,7 @@ const growLiving272=(()=>{
    if(school&&!(hour>=7.8&&hour<9.3||hour>=14&&hour<17.5))continue;if(!school&&(hour<7||hour>20)){for(const x of [.63,1.30])swing(o,x,0);continue;}
    const w=B[o.k].w*CS,d=B[o.k].d*CS;const toWorld=(x,z)=>[p.x+x*Math.cos(a)+z*Math.sin(a),p.z-x*Math.sin(a)+z*Math.cos(a)];
    for(let i=0;i<n;i++){const base=pool[(o.uid*11+i)%pool.length],real=school?null:(kidsAt.get(o)||[])[i],person=real||growSocial273.identity(small?nursery[(o.uid*11+i)%pool.length]:base,"visitor@"+o.k+","+o.i0+","+o.j0+"#"+i,B[o.k].n);const phase=(now*.001*(school?.13:.21)+i*.193+o.uid*.13)%1;let x,z,Y=y+.13,dir=a,stride=0,status='놀이터에서 놀아요';
-    if(school){const cycle=(now*.001+o.uid*.43-i*.62)%11,f=cycle/5.5;if(cycle>5.5)continue;const out=hour>=10; x=(out?1:-1)*(-w*.38+f*w*.76);z=d/2-.22-(i%2)*.29;dir=a+(out?Math.PI/2:-Math.PI/2);stride=Math.sin(now*.012+i)*.6;status=hour<10?'등교 중이에요':'하교 중이에요';}
+    if(school){const cycle=(now*.001+o.uid*.43-i*.62)%11,f=cycle/5.5;if(cycle>5.5)continue;const out=hour>=10; x=(out?1:-1)*(-w*.38+f*w*.76);z=d/2-.22-(i%2)*.29;dir=a+(out?Math.PI/2:-Math.PI/2);stride=Math.sin(now*.012+i)*.6;status=hour<10?'등교 중이에요':'하교 중이에요';if(o.m.userData.mini){const t=out?1-f:f;x=.08-1.12*t+(i%2-.5)*.26;z=3.85-4.3*t;dir=a+(out?0:Math.PI)+(out?.25:.25);Y=y+.13;}}
     else if(i===0){x=-1.05;z=-.52+phase*1.22;Y=y+1.24-phase*1.05;stride=3;status='미끄럼틀 타는 중';}
     else if(i===1||i===2){x=i===1?.63:1.30;const seat=swing(o,x,Math.sin(now*.0023+i)*.38);z=seat.z;Y=y+seat.dy-.28;stride=3;status='그네를 타요';}
     else if(i===3){x=.88;z=1.05;Y=y+.30;stride=3;status='모래놀이 중';}

@@ -4,7 +4,7 @@
 // ── 주민 소식지 : 마을에 생긴 일을 왼쪽 아래에 한 줄 · 누르면 지난 소식 ──
 const NEWS=[],newsEl=document.getElementById('news');
 function news(t,ic='📰',tg=null){const d=Math.floor(gameMin/1440),dt0=GD(d),h=Math.floor((gameMin/60)%24);
-  NEWS.unshift({t,ic,tg,when:`${dt0.m}.${dt0.dd} ${h}시`});if(NEWS.length>40)NEWS.pop();
+  NEWS.unshift({t,ic,tg,when:`${dt0.m}월 ${dt0.dd}일 ${h}시`});if(NEWS.length>40)NEWS.pop();
   if(LOADING)return;newsEl.innerHTML=`<b>${ic}</b> ${t}`;newsEl.style.display='block';}
 newsEl.onclick=()=>{if(NEWS[0]&&NEWS[0].tg)goNews(NEWS[0]);else showInfo({news:1});};
 // 0.8 : 소식을 누르면 그곳·그 주민에게 감 (주민이면 따라 보기)
