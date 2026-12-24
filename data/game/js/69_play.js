@@ -52,7 +52,7 @@ let playCarM=null;
 //   차 : W/S 가속·브레이크 · A/D 핸들 · 마우스로 둘러봄 (마우스를 놓고 달리면 카메라가 천천히 차 뒤로 돌아옴)
 canvas.addEventListener('pointerdown',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=true;}},{capture:true});
 addEventListener('pointerup',()=>{if(PLAY.on){PLAY.drag=performance.now();PLAY.pressed=false;}},{capture:true});
-canvas.addEventListener('wheel',e=>{if(!PLAY.on)return;e.preventDefault();e.stopImmediatePropagation();const off=camera.position.clone().sub(controls.target),f=e.deltaY>0?1.27:1/1.27,L=Math.max(2.2,Math.min(PLAY.car?40:30,off.length()*f));off.setLength(L);camera.position.copy(controls.target).add(off);},{capture:true,passive:false});
+canvas.addEventListener('wheel',e=>{if(!PLAY.on)return;e.preventDefault();e.stopImmediatePropagation();const off=camera.position.clone().sub(controls.target),f=e.pinch||(e.deltaY>0?1.27:1/1.27),L=Math.max(2.2,Math.min(PLAY.car?40:30,off.length()*f));off.setLength(L);camera.position.copy(controls.target).add(off);},{capture:true,passive:false});
 const HERO_H=1.45;
 function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='undefined'&&tour){tour=false;bTour.classList.remove('on');}watch=null;
   const box3=new THREE.Box3().setFromObject(hero),H=Math.max(.5,box3.max.y-box3.min.y)/hero.scale.y;PLAY.s0=hero.scale.x;
@@ -70,8 +70,8 @@ function playStart(p){if(!hero)return;stopAll();closeInfo();if(typeof tour!=='un
   PLAY.fog=[scene.fog.near,scene.fog.far];scene.fog.near=90;scene.fog.far=420;follow=false;bFollow.classList.remove('on');
   document.body.classList.add('playing');const bp=document.getElementById('bPlay');bp.classList.add('on');bp.dataset.html=bp.innerHTML;bp.innerHTML=skIcon('undo')+'<span>나오기</span>';
   document.getElementById('playHud').style.display='flex';
-  document.getElementById('phHelp').textContent=PLAY.car?'W 앞으로 · S 브레이크·뒤로 · A/D 핸들 · 마우스 끌기 둘러보기 · 휠 가깝게 · Esc 나오기':'방향키·WASD 움직이기 · 마우스 끌기 시점 · 휠 가깝게 · Shift 빨리 · Esc 나오기';
-  toast(PLAY.car?'차에 탔어요 · 나올 때는 위쪽 「나오기」나 Esc':'주민 크기로 작아졌어요 · 나올 때는 위쪽 「나오기」나 Esc');}
+  document.getElementById('phHelp').textContent=TOUCH.on?PLAY.car?'조이스틱 위로 달리기 · 아래로 멈추기 · 옆으로 핸들 · 화면을 끌면 둘러보기 · 벌리면 가깝게':'조이스틱으로 걷기 · 화면을 끌면 둘러보기 · 두 손가락을 벌리면 가깝게':PLAY.car?'W 앞으로 · S 브레이크·뒤로 · A/D 핸들 · 마우스 끌기 둘러보기 · 휠 가깝게 · Esc 나오기':'방향키·WASD 움직이기 · 마우스 끌기 시점 · 휠 가깝게 · Shift 빨리 · Esc 나오기';
+  toast(PLAY.car?TOUCH.t('차에 탔어요 · 나올 때는 위쪽 「나오기」나 Esc','차에 탔어요 · 나올 때는 「나오기」를 눌러 주세요'):TOUCH.t('주민 크기로 작아졌어요 · 나올 때는 위쪽 「나오기」나 Esc','주민 크기로 작아졌어요 · 나올 때는 「나오기」를 눌러 주세요'));}
 function playEnd(){if(!PLAY.on)return;PLAY.on=false;hero.scale.setScalar(PLAY.s0);hero.visible=true;if(playCarM){scene.remove(playCarM);playCarM=null;}
   if(PLAY.fog){scene.fog.near=PLAY.fog[0];scene.fog.far=PLAY.fog[1];}if(PLAY.ctl){controls.minDistance=PLAY.ctl.min;controls.maxDistance=PLAY.ctl.max;controls.enablePan=PLAY.ctl.pan;controls.maxPolarAngle=PLAY.ctl.pol;}
   controls.enabled=true;document.body.classList.remove('playing');const bp=document.getElementById('bPlay');bp.classList.remove('on');if(bp.dataset.html)bp.innerHTML=bp.dataset.html;document.getElementById('playHud').style.display='none';

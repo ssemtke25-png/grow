@@ -109,7 +109,7 @@ save=DIAG.wrap("save",save);
   infoT+=dt;if(sel&&sel.res&&infoT>.5){infoT=0;const r=sel.res,onS=!!stateOf(r,gameMin%1440).T,e=document.getElementById('rNow');   // 지금 한 줄만 바꿈 (단추 누르는 중 안 깨지게)
     if(!e||onS!==!!document.getElementById('rW'))showInfo(sel);else e.textContent=nowText(r);}
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
-  growCity268.tick(dt,now);if(!grow270.active())controls.update();grow270.tick(dt,now);TRAVEL.tick(dt);SHIP.tick(dt);VOYAGE.tick(dt);MYHOME.tick(dt);HERO320.tick(dt);FISHING.tick(dt);DOKDO.tick(dt);growSocial273.tick(dt,now);FX.adapt(now);playView(dt,inT);
+  growCity268.tick(dt,now);if(!grow270.active())controls.update();grow270.tick(dt,now);TRAVEL.tick(dt);SHIP.tick(dt);VOYAGE.tick(dt);MYHOME.tick(dt);HERO320.tick(dt);TOUCH.tick();FISHING.tick(dt);DOKDO.tick(dt);growSocial273.tick(dt,now);FX.adapt(now);playView(dt,inT);
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.05&&v3.y<.8&&v3.y>-.8)?'block':'none';
   DIAG.end();
 })(last);

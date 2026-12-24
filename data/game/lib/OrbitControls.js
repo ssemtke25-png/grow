@@ -565,14 +565,14 @@
 
 			function handleTouchStartRotate( event ) {
 
-				if ( event.touches.length == 1 ) {
+				if ( event.targetTouches.length == 1 ) {
 
-					rotateStart.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
+					rotateStart.set( event.targetTouches[ 0 ].pageX, event.targetTouches[ 0 ].pageY );
 
 				} else {
 
-					const x = 0.5 * ( event.touches[ 0 ].pageX + event.touches[ 1 ].pageX );
-					const y = 0.5 * ( event.touches[ 0 ].pageY + event.touches[ 1 ].pageY );
+					const x = 0.5 * ( event.targetTouches[ 0 ].pageX + event.targetTouches[ 1 ].pageX );
+					const y = 0.5 * ( event.targetTouches[ 0 ].pageY + event.targetTouches[ 1 ].pageY );
 					rotateStart.set( x, y );
 
 				}
@@ -581,14 +581,14 @@
 
 			function handleTouchStartPan( event ) {
 
-				if ( event.touches.length == 1 ) {
+				if ( event.targetTouches.length == 1 ) {
 
-					panStart.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
+					panStart.set( event.targetTouches[ 0 ].pageX, event.targetTouches[ 0 ].pageY );
 
 				} else {
 
-					const x = 0.5 * ( event.touches[ 0 ].pageX + event.touches[ 1 ].pageX );
-					const y = 0.5 * ( event.touches[ 0 ].pageY + event.touches[ 1 ].pageY );
+					const x = 0.5 * ( event.targetTouches[ 0 ].pageX + event.targetTouches[ 1 ].pageX );
+					const y = 0.5 * ( event.targetTouches[ 0 ].pageY + event.targetTouches[ 1 ].pageY );
 					panStart.set( x, y );
 
 				}
@@ -597,8 +597,8 @@
 
 			function handleTouchStartDolly( event ) {
 
-				const dx = event.touches[ 0 ].pageX - event.touches[ 1 ].pageX;
-				const dy = event.touches[ 0 ].pageY - event.touches[ 1 ].pageY;
+				const dx = event.targetTouches[ 0 ].pageX - event.targetTouches[ 1 ].pageX;
+				const dy = event.targetTouches[ 0 ].pageY - event.targetTouches[ 1 ].pageY;
 				const distance = Math.sqrt( dx * dx + dy * dy );
 				dollyStart.set( 0, distance );
 
@@ -620,14 +620,14 @@
 
 			function handleTouchMoveRotate( event ) {
 
-				if ( event.touches.length == 1 ) {
+				if ( event.targetTouches.length == 1 ) {
 
-					rotateEnd.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
+					rotateEnd.set( event.targetTouches[ 0 ].pageX, event.targetTouches[ 0 ].pageY );
 
 				} else {
 
-					const x = 0.5 * ( event.touches[ 0 ].pageX + event.touches[ 1 ].pageX );
-					const y = 0.5 * ( event.touches[ 0 ].pageY + event.touches[ 1 ].pageY );
+					const x = 0.5 * ( event.targetTouches[ 0 ].pageX + event.targetTouches[ 1 ].pageX );
+					const y = 0.5 * ( event.targetTouches[ 0 ].pageY + event.targetTouches[ 1 ].pageY );
 					rotateEnd.set( x, y );
 
 				}
@@ -643,14 +643,14 @@
 
 			function handleTouchMovePan( event ) {
 
-				if ( event.touches.length == 1 ) {
+				if ( event.targetTouches.length == 1 ) {
 
-					panEnd.set( event.touches[ 0 ].pageX, event.touches[ 0 ].pageY );
+					panEnd.set( event.targetTouches[ 0 ].pageX, event.targetTouches[ 0 ].pageY );
 
 				} else {
 
-					const x = 0.5 * ( event.touches[ 0 ].pageX + event.touches[ 1 ].pageX );
-					const y = 0.5 * ( event.touches[ 0 ].pageY + event.touches[ 1 ].pageY );
+					const x = 0.5 * ( event.targetTouches[ 0 ].pageX + event.targetTouches[ 1 ].pageX );
+					const y = 0.5 * ( event.targetTouches[ 0 ].pageY + event.targetTouches[ 1 ].pageY );
 					panEnd.set( x, y );
 
 				}
@@ -663,8 +663,8 @@
 
 			function handleTouchMoveDolly( event ) {
 
-				const dx = event.touches[ 0 ].pageX - event.touches[ 1 ].pageX;
-				const dy = event.touches[ 0 ].pageY - event.touches[ 1 ].pageY;
+				const dx = event.targetTouches[ 0 ].pageX - event.targetTouches[ 1 ].pageX;
+				const dy = event.targetTouches[ 0 ].pageY - event.targetTouches[ 1 ].pageY;
 				const distance = Math.sqrt( dx * dx + dy * dy );
 				dollyEnd.set( 0, distance );
 				dollyDelta.set( 0, Math.pow( dollyEnd.y / dollyStart.y, scope.zoomSpeed ) );
@@ -883,7 +883,7 @@
 				if ( scope.enabled === false ) return;
 				event.preventDefault(); // prevent scrolling
 
-				switch ( event.touches.length ) {
+				switch ( event.targetTouches.length ) {
 
 					case 1:
 						switch ( scope.touches.ONE ) {

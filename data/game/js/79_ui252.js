@@ -32,6 +32,7 @@ const size=el('bSpriteGender')?.nextElementSibling;
 for(const node of [el('bWho'),el('bSpriteGender'),size,el('bPlay'),el('bTour')])if(node?.tagName==='BUTTON')extra.append(node);
 const qual=make('button',{textContent:'그래픽: '+QUALITY_NAMES[QUAL],title:'그래픽 품질 변경'});qual.onclick=()=>{setQuality({low:'mid',mid:'high',high:'ultra',ultra:'low'}[QUAL]);qual.textContent='그래픽: '+QUALITY_NAMES[QUAL];};extra.append(qual);
 const adv=make('button',{textContent:'전광판 관리'});adv.onclick=()=>{extra.hidden=true;extra.style.display='none';ledOpen()};extra.append(adv);
+TOUCH.onSet(()=>{const D=document.documentElement;if(!D.requestFullscreen)return;const f=make('button',{textContent:'전체 화면',title:'주소창을 감추고 크게 보기'});f.onclick=()=>{extra.hidden=true;extra.style.display='none';(document.fullscreenElement?document.exitFullscreen():D.requestFullscreen({navigationUI:'hide'})).catch(()=>toast('이 기기에서는 전체 화면을 쓸 수 없어요'));};extra.prepend(f);});   // 3.6.0 : 탭에서 주소창 감추기
 const home=make('button',{textContent:'메인화면',title:'메인 메뉴로 돌아가기'});
 home.onclick=()=>{if(DEMO){location.href='./menu.html';return;}if(confirm('현재 도시를 저장하고 메인화면으로 돌아갈까요?')){if(save()===true)location.href='./menu.html';else alert('도시를 저장하지 못했어요. 파일로 내보낸 다음 메인화면으로 돌아가 주세요.');}};extra.append(home);
 more.onclick=()=>{extra.hidden=!extra.hidden;extra.style.display=extra.hidden?'none':'flex';};

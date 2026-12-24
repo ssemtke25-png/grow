@@ -33,7 +33,7 @@ function stopAll(){freePts=null;curveReset();if(ghost){scene.remove(ghost.g);if(
   document.querySelectorAll('.cd.on').forEach(e=>e.classList.remove('on'));}
 function ghostMat(g){g.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.material.transparent=true;m.material.opacity=.7;m.castShadow=false;}});}
 function startPlace(k,from){stopAll();const g=getModel(k);ghostMat(g);scene.add(g);ghost={k,rot:from?from.rot:0,g,from,i0:0,j0:0,ok:false,manual:!!from};
-  setMode('place',`${B[k].n} 놓기 · 휠/R 돌리기`);const c=lastGround||(hero?hero.position:new THREE.Vector3(dX,0,dZ+60));moveGhost(c.x+(lastGround?0:8),c.z);}
+  setMode('place',`${B[k].n} 놓기 · ${TOUCH.t('휠/R 돌리기','놓을 곳을 누르고 「놓기」')}`);const c=lastGround||(hero?hero.position:new THREE.Vector3(dX,0,dZ+60));moveGhost(c.x+(lastGround?0:8),c.z);}
 function moveGhost(x,z){if(!ghost)return;const b=B[ghost.k];
   // 문이 길 쪽을 보게 (직접 돌리지 않았을 때)
   if(!ghost.manual&&!b.deco){for(let t=0;t<4;t++){const r=(ghost.rot+t)%4,[i0,j0]=anchorFor(ghost.k,x,z,r);if(touchesRoad(frontCells(ghost.k,i0,j0,r))){ghost.rot=r;break;}}}
@@ -46,7 +46,7 @@ function moveGhost(x,z){if(!ghost)return;const b=B[ghost.k];
   const noRoad=!r.bad&&!b.deco&&!touchesRoad(ringCells(ghost.k,i0,j0,ghost.rot));
   ghost.g.rotation.y=-ghost.rot*Math.PI/2;ghost.g.position.set(r.x,r.hi+1.2,r.z);ghost.y0=r.hi;
   paintCells(cellsOf(ghost.k,i0,j0,ghost.rot),!!r.bad);if(noRoad)paintMat.color.set('#f2a400');
-  mName.textContent=`${b.n} · ${r.bad||(noRoad?'길에 안 붙어 있어요 (놓을 수는 있음)':'놓을 수 있어요')} · 휠/R 돌리기`;
+  mName.textContent=`${b.n} · ${r.bad||(noRoad?'길에 안 붙어 있어요 (놓을 수는 있음)':'놓을 수 있어요')}${TOUCH.t(' · 휠/R 돌리기','')}`;
   showRing(r.x,r.z,b.svc);drawGrid(Math.round(r.x/CS),Math.round(r.z/CS));}
 function rotGhost(dir=1){if(!ghost)return;ghost.manual=true;ghost.rot=(ghost.rot+dir+4)%4;moveGhost(ghost.g.position.x,ghost.g.position.z);}
 function dropGhost(){if(!ghost)return;if(!ghost.ok){toast(ghost.why||'여기는 안 돼요');return;}
@@ -68,7 +68,7 @@ function roundHover(p){const[i,j]=cellOf(p.x,p.z),b=bendAt(i,j);if(b){const w=b.
 function roundClick(p){const[i,j]=cellOf(p.x,p.z),b=bendAt(i,j);if(!b)return toast('길이 ㄱ자로 꺾인 칸을 눌러 주세요');roundCorner(b.R,b.n,RSIZES[RSI][0]);paint.visible=false;}
 // 손으로 그리는 길 : 끄는 동안 다듬어진 완성 모양이 보임 · 길 끝에서 시작하면 그 길에 이어짐
 let freeK=null,freePts=null,freeA=null;
-function startFree(k){stopAll();freeK=k;roadType=B[k].base;setMode('free',`${B[k].n} · 마우스를 누른 채 그림 그리듯 끌기`);}
+function startFree(k){stopAll();freeK=k;roadType=B[k].base;setMode('free',`${B[k].n} · ${TOUCH.t('마우스를 누른 채 그림 그리듯 끌기','한 손가락으로 그림 그리듯 끌기')}`);}
 function freeDown(p){const s=CVT.snap(p,B[roadType].road);freeA=s.k?s:{k:'',x:p.x,z:p.z};freePts=[[freeA.x,freeA.z]];controls.enabled=false;}
 function freeMove(p){if(!freePts)return;const l=freePts[freePts.length-1];if(Math.hypot(p.x-l[0],p.z-l[1])<.6)return;freePts.push([p.x,p.z]);freePreview();}
 function curveMake(pts,w,why){const st=CVT.stroke(CVT.fit(pts),w);st.bad=why||(CVT.len(pts)<3?'조금 더 길게 그려 주세요':'')||(CVT.tight(pts)<w*CS/2+.9?'너무 급하게 꺾여요 · 조금 더 크게 돌아 주세요':'')||checkStroke(st);return st;}
@@ -81,7 +81,7 @@ let freeE=null;
 function curvePlace(st,a){const ct=a&&a.k==='end'&&a.real&&a.R.type===roadType&&RR[a.R.id]?{R:RR[a.R.id],atEnd:a.atEnd}:null,{id,added,ext}=addStroke(roadType,st,ct?{cont:ct}:{noJoin:true});if(!added){toast('이미 길이 있는 자리예요');return null;}
   undo.push(ext?{t:'ext',id,...ext}:{t:'road',id});bUndo.disabled=false;rebuildRoads();sfx('road');const R=RR[id],pf=tunnelProfile(st),wb=[...st.cells.values()].some(c=>{const r=roads.get(key(c.i,c.j));return r&&r.br;});
   toast((ext&&R.name?`「${R.name}」 이어서 `:'')+`${B[roadType].n} ${Math.round(CVT.len(st.pts))*10}m`+(wb?' · 다리 놓음':'')+(pf.len?` · 터널 ${pf.len*20}m 뚫음`:'')+(R.name?'':' · 길을 누르면 이름 짓기'));return R;}
-function freeUp(){if(!freePts)return;controls.enabled=true;if(stroke&&!stroke.bad)curvePlace(stroke,freeA);else if(stroke)toast(stroke.bad);freePts=null;stroke=null;paint.visible=false;CVT.hide();if(freeK)mName.textContent=`${B[freeK].n} · 마우스를 누른 채 그림 그리듯 끌기`;}
+function freeUp(){if(!freePts)return;controls.enabled=true;if(stroke&&!stroke.bad)curvePlace(stroke,freeA);else if(stroke)toast(stroke.bad);freePts=null;stroke=null;paint.visible=false;CVT.hide();if(freeK)mName.textContent=`${B[freeK].n} · ${TOUCH.t('마우스를 누른 채 그림 그리듯 끌기','한 손가락으로 그림 그리듯 끌기')}`;}
 // 곧은 길 미리 보기 줄 : 꺾인 곳은 「자동 둥글게」까지 적용한 모양
 function strokeLine(st){const w=st.w,P=st.path,N=P.length,hw=w*CS/2,c=n=>[(P[n][0]+w/2)*CS,(P[n][1]+w/2)*CS];if(N<2){const q=c(0);return[[q[0]-hw,q[1]],[q[0]+hw,q[1]]];}const d=(a,b)=>[Math.sign(P[b][0]-P[a][0]),Math.sign(P[b][1]-P[a][1])],d0=d(0,1),d1=d(N-2,N-1),A=c(0),Z=c(N-1),o=[[A[0]-d0[0]*hw,A[1]-d0[1]*hw]];
   for(let n=1;n<N-1;n++){const a=d(n-1,n),b=d(n,n+1);if(a[0]===b[0]&&a[1]===b[1])continue;const k=ROUND_ON?Math.min(RSIZES[RSI][0],n,N-1-n):0,K=c(n);if(!k){o.push(K);continue;}const S=c(n-k),E=c(n+k);for(let t=0;t<=1.001;t+=.05)o.push(bez(S,K,E,t));}
@@ -148,7 +148,7 @@ function curveClick(p){const w=B[roadType].road,K=B[cvK],D=CVD;curveHover(p);
   if(!stroke||stroke.bad)return toast(stroke&&stroke.bad||'조금 더 길게 그려 주세요');
   const e=stroke.e,R=curvePlace(stroke,D.a);D.a=D.b=null;stroke=null;
   if(R&&!e.k){let b=null;for(const q of CVT.ends())if(q.R.id===R.id){const d=Math.hypot(q.x-e.x,q.z-e.z);if(d<2.5&&(!b||d<b.d))b={...q,d};}D.a=b;}   // 놓은 끝에서 이어 그리기
-  CVT.show(null);CVT.dot(1,null);if(D.a){CVT.dot(0,D.a,w*CS/2);mName.textContent=`${K.n} · 이어서 누르면 계속 이어져요 · 다른 곳에서 시작하려면 오른쪽 클릭`;}else{CVT.dot(0,null);mName.textContent=`${K.n} · ① 시작점을 누르세요`;}}
+  CVT.show(null);CVT.dot(1,null);if(D.a){CVT.dot(0,D.a,w*CS/2);mName.textContent=`${K.n} · 이어서 누르면 계속 이어져요 · ${TOUCH.t('다른 곳에서 시작하려면 오른쪽 클릭','다 놓았으면 「그만」')}`;}else{CVT.dot(0,null);mName.textContent=`${K.n} · ① 시작점을 누르세요`;}}
 
 // ── 옛길 (2.9.7) : 폭(좁게·넓게)과 그리는 법(곧게·곡선·손으로)을 단추로 고름 · 이미 깐 길도 종류 바꾸기 ──
 const mWide=document.createElement('button'),mShape=document.createElement('button');mAuto.before(mWide,mShape);mWide.style.display=mShape.style.display='none';

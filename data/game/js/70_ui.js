@@ -109,11 +109,11 @@ function groundHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray
     if(p.y<groundAt(p.x,p.z)+.15){let a=prev,b=t;for(let n=0;n<12;n++){const m=(a+b)/2;p.copy(o).addScaledVector(dr,m);if(p.y<groundAt(p.x,p.z)+.15)b=m;else a=m;}return p.clone();}prev=t;}return null;}
 function bldHit(px2,py){ndc.set(px2/innerWidth*2-1,-(py/innerHeight)*2+1);ray.setFromCamera(ndc,camera);const hs=ray.intersectObjects(built.map(o=>o.g),true);return hs.length?hs[0].object.userData.bld||null:null;}
 let lastGround=null;
-canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost){rotGhost(e.deltaY>0?1:-1);return;}
+canvas.addEventListener('wheel',e=>{e.preventDefault();if(ghost&&!e.pinch){rotGhost(e.deltaY>0?1:-1);return;}
   if(!e.deltaY)return;
   const p=groundHit(e.clientX,e.clientY)||controls.target.clone(),dist=camera.position.distanceTo(controls.target);
   const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?240:1),step=THREE.MathUtils.clamp(delta/100,-2,2);
-  const desired=THREE.MathUtils.clamp(dist*Math.pow(1.50,step),controls.minDistance,controls.maxDistance),f=desired/Math.max(.001,dist);
+  const desired=THREE.MathUtils.clamp(dist*(e.pinch||Math.pow(1.50,step)),controls.minDistance,controls.maxDistance),f=desired/Math.max(.001,dist);
   if(follow&&hero&&p.distanceTo(hero.position)>20){follow=false;bFollow.classList.remove('on');}
   const pivot=follow?controls.target.clone():p;
   camera.position.sub(pivot).multiplyScalar(f).add(pivot);controls.target.sub(pivot).multiplyScalar(f).add(pivot);controls.update();},{passive:false});

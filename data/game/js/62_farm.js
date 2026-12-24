@@ -172,7 +172,7 @@ function farmPanelHTML(o){const f=fmOf(o),C=f.c&&CROPS[f.c],s=stageOf(o),m=fMon(
     else h+=row('자람',`${stN} · ${f.age} / ${C.d}일`)+`<div class="wbar"><i style="width:${Math.round(f.age/C.d*100)}%"></i></div>`;
     if(needsWater(o))h+=row('물',f.w>=2?'💧 마을지킴이가 줬어요 (쑥쑥)':f.w?(WX(fDay()).rain?'🌧 비가 와서 촉촉해요':'💧 농부가 줬어요'):'🥵 목말라요');}
   h+=row('🧺 창고',invText());
-  if(!heroNear(o))h+=`<div class="why">마을지킴이가 가까이 있어야 심고 · 물 주고 · 거둘 수 있어요 (가까이에서 E 키)</div>`;
+  if(!heroNear(o))h+=`<div class="why">마을지킴이가 가까이 있어야 심고 · 물 주고 · 거둘 수 있어요${TOUCH.t(' (가까이에서 E 키)','')}</div>`;
   h+=`<div class="why" style="font-size:12px">물은 하루에 한 번 · 마을지킴이가 주면 하루에 2일치 자라요 · 비 오는 날과 농부가 준 날은 1일치 · 오후 5시까지 물이 없으면 일하는 농부가 줘요</div></div>`;return h;}
 function farmActs(o){const f=fmOf(o),near=heroNear(o);let a='';if(!near)a+='<button id="fGo">🏃 가까이 가기</button>';
   if(f.ripe)a+='<button id="fHv">🧺 거두기</button>';else if(needsWater(o)&&f.w<2)a+='<button id="fW">💧 물 주기</button>';
@@ -322,7 +322,7 @@ function ranchPanelHTML(o){const a=anOf(o),A=ANIM[o.k],P=PRODS[A.p];let h=`<div 
   if(A.months)h+=row('꿀',A.months.includes(fMon(fDay()))?'🌼 꽃 피는 철 · 날마다 꿀이 모여요':'❄ 꽃이 없어 쉬어요 (4~10월에 모아요)');
   else if(a.n)h+=row('먹이',a.fed>=2?'🌾 마을지킴이가 줬어요 (내일 넉넉히)':a.fed?'🌾 농부가 줬어요':'😋 배고파요');
   h+=row(`${P.ic} 모인 ${P.n}`,`${a.ready}개`)+row('🧺 창고',invText());
-  if(!heroNear(o))h+=`<div class="why">마을지킴이가 가까이 있어야 들이고 · 먹이 주고 · 모을 수 있어요 (가까이에서 E 키)</div>`;
+  if(!heroNear(o))h+=`<div class="why">마을지킴이가 가까이 있어야 들이고 · 먹이 주고 · 모을 수 있어요${TOUCH.t(' (가까이에서 E 키)','')}</div>`;
   h+=`<div class="why" style="font-size:12px">${A.months?'꿀벌은 먹이를 안 줘도 돼요 · 꽃 피는 철에 날마다 통 하나에 꿀 1개':'먹이는 하루에 한 번 · 마을지킴이가 주면 다음 날 2개씩 · 오후 5시까지 안 주면 일하는 사람이 줘서 1개씩'}</div></div>`;return h;}
 function ranchActs(o){const a=anOf(o),A=ANIM[o.k];let s='';if(!heroNear(o))s+='<button id="fGo">🏃 가까이 가기</button>';if(a.ready)s+=`<button id="rC">🧺 모으기</button>`;
   if(a.n&&!A.months&&a.fed<2)s+='<button id="rF">🌾 먹이 주기</button>';if(a.n<A.max)s+=`<button id="rB">${A.ic} 들이기</button>`;return s;}

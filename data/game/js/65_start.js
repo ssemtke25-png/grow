@@ -51,14 +51,14 @@ function smallTown(opt={}){const base=Object.values(RR).filter(R=>!R.gate&&R.pat
 
 // ── 처음 해보기 ──
 const TUT=[
-  {t:'🛣 「길」에서 도로를 하나 깔아 보세요',s:'큰길에서 시작해 끌면 돼요 · 오른쪽 클릭은 그만',c:'road',ok:()=>Object.values(RR).some(R=>!R.gate&&R.path&&R.path.length>3)},
+  {t:'🛣 「길」에서 도로를 하나 깔아 보세요',s:TOUCH.t('큰길에서 시작해 끌면 돼요 · 오른쪽 클릭은 그만','큰길에서 시작해 한 손가락으로 끌면 돼요'),c:'road',ok:()=>Object.values(RR).some(R=>!R.gate&&R.path&&R.path.length>3)},
   {t:'🟩 「구역」에서 길 옆을 주거 구역으로 칠해요',s:'끌어서 칠하면 집이 저절로 지어져요',c:'zone',ok:()=>[...ZONES.values()].includes('R')},
   {t:'🏠 집이 5채 생길 때까지 지켜봐요',s:'▶ 빠르기를 ×2·×4로 올리면 금방이에요',c:null,ok:()=>built.filter(o=>B[o.k].cat==='home').length>=5},
   {t:'🟦 상업 구역을 칠해 가게를 열어요',s:'사람이 많아지면 가게가 생겨요',c:'zone',ok:()=>built.some(o=>B[o.k].cat==='shop')},
   {t:'🟨 공업 구역으로 일자리를 만들어요',s:'공장은 집과 조금 떨어뜨리면 시끄럽지 않아요',c:'zone',ok:()=>built.some(o=>B[o.k].cat==='work')},
   {t:'🏫 「교육」에서 초등학교를 지어요',s:'아이들이 학교에 다녀요 · 앞길은 어린이 보호구역',c:'edu',ok:()=>built.some(o=>o.k==='elem')},
   {t:'🌳 「여가」에서 공원을 지어요',s:'공원 둘레 집들은 기분이 좋아져요',c:'fun',ok:()=>built.some(o=>B[o.k].cat==='fun')},
-  {t:'🌾 「농사」에서 밭을 짓고 씨앗을 심어요',s:'마을지킴이가 밭 옆에서 E 키 · 물을 주면 쑥쑥',c:'farm',ok:()=>built.some(o=>o.k==='farmland'&&o.fm&&(o.fm.c||o.fm.ripe))||Object.keys(FARM.dex).length>0},
+  {t:'🌾 「농사」에서 밭을 짓고 씨앗을 심어요',s:TOUCH.t('마을지킴이가 밭 옆에서 E 키 · 물을 주면 쑥쑥','밭을 누르고 「가까이 가기」 · 물을 주면 쑥쑥'),c:'farm',ok:()=>built.some(o=>o.k==='farmland'&&o.fm&&(o.fm.c||o.fm.ripe))||Object.keys(FARM.dex).length>0},
   {t:'📢 「주민 바람」을 눌러 보세요',s:'주민들이 바라는 걸 지어 주면 만족도가 올라가요',c:null,ok:()=>!!TUTS.wants}];
 let TUTS={done:0,off:false,mini:false,wants:false};try{Object.assign(TUTS,JSON.parse(localStorage.getItem('grow_tut')||'{}'));}catch(e){}
 const tutEl=document.createElement('div');tutEl.id='tut';document.body.appendChild(tutEl);
