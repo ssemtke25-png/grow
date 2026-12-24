@@ -261,6 +261,8 @@ function clipPoly(im,poly){ctx.save();ctx.beginPath();poly.forEach(([x,y],i)=>i?
 let lastHero=null,lastX=0,lastZ=0,animT=0,active=false,brakeT=0,eased=0;
 window.growHeroTex=tex;
 // 3.1.10 : 위에서 비스듬히 볼 때 그림 주인공의 머리가 뒷벽에 파묻히지 않게, 똑바로 서 있는 것처럼 앞뒤를 셈함
+window.growHeroTex=tex;window.growGender=v=>{if(v!==undefined&&v!==gender){control.onclick();paintKey='';}return gender;};window.growHeroSprite=()=>{attach();return sprite;};
+// 3.1.10 : 위에서 비스듬히 볼 때 그림 주인공의 머리가 뒷벽에 파묻히지 않게, 똑바로 서 있는 것처럼 앞뒤를 셈함
 window.growUpright=m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('gl_Position = projectionMatrix * mvPosition;','gl_Position = projectionMatrix * mvPosition;\n {vec3 u=(viewMatrix*vec4(0.,1.,0.,0.)).xyz;vec4 q=projectionMatrix*vec4(mvPosition.xy,mvPosition.z+max(0.,rotatedPosition.y)*u.z/max(.25,u.y)+.26,1.);gl_Position.z=q.z/q.w*gl_Position.w;}');};m.customProgramCacheKey=()=>'up319';return m;};
 // 3.1.7 : 과자 던지는 팔 [자를 모양, 어깨] · 앉은 다리 (엉덩이 높이 아래를 접음)
 const ARMS=[{0:[[[216,290],[245,300],[276,365],[276,428],[228,428],[224,385],[214,345]],[218,306]],1:[[[108,292],[160,292],[176,330],[172,385],[158,400],[156,432],[106,432],[104,392],[98,350]],[138,308]],2:[[[206,290],[238,300],[272,365],[274,428],[228,428],[222,385],[208,345]],[210,306]]},

@@ -72,7 +72,7 @@ const SMK=[];const smG=new THREE.SphereGeometry(.6,8,6),smM=new THREE.MeshStanda
 const smoke=new THREE.InstancedMesh(smG,smM,240);smoke.count=0;smoke.frustumCulled=false;scene.add(smoke);
 function smokeTick(now){let n=0;const t=now/1000,Mx=new THREE.Matrix4(),V=new THREE.Vector3(),S=new THREE.Vector3(),Q=new THREE.Quaternion();
   for(const o of built){if(!B[o.k].noise||o.t<1)continue;if(!o.chim){o.m.updateMatrixWorld(true);o.chim=(o.m.userData.chims||[]).map(c=>{const v=o.m.localToWorld(new THREE.Vector3(...c));return[v.x,v.y,v.z];});}
-    for(const c of o.chim)for(let q=0;q<6&&n<240;q++){const f=((t*.25+q/6)%1);S.setScalar(.6+f*1.8);V.set(c[0]+Math.sin(q*2+t)*f*.8+f*2,c[1]+f*7,c[2]+Math.cos(q)*f*.6);Mx.compose(V,Q,S);smoke.setMatrixAt(n++,Mx);}}
+    for(const c of o.chim)for(let q=0;q<6&&n<240;q++){const f=((t*.25+q/6)%1);S.setScalar(.28+f*.95);V.set(c[0]+Math.sin(q*2+t)*f*.5+f*1.4,c[1]+f*4.6,c[2]+Math.cos(q)*f*.4);Mx.compose(V,Q,S);smoke.setMatrixAt(n++,Mx);}}
   smoke.count=n;smoke.instanceMatrix.needsUpdate=true;}
 
 // ════════════════════════════════════════════════════════════════
