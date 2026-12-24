@@ -22,7 +22,7 @@ const pixOf=(lat,lon)=>[(lon2x(lon,Z)-tx0)*256,(lat2y(lat,Z)-ty0)*256];
 // 2.8.0 : 바다 (포항·영덕·울진·울릉) — 바다 칸은 높이 0 · 바닷가 땅은 1.5m 이상. 면에 구멍(섬)이 있으면 비워 둠
 const ringsPath=(g,R,k)=>{for(const r of R){r.forEach(([u,v],i)=>i?g.lineTo(u*k,v*k):g.moveTo(u*k,v*k));g.closePath();}};
 const SEA=(META.sea||[]).map(s=>[s.o,...(s.h||[])].map(r=>r.map(([a,b])=>pixOf(a,b))));
-const SEAM=SEA.length?new Uint8Array(W*W):null,isSea=(x,z)=>{if(!SEAM)return false;const[u,v]=toPix(x,z),a=Math.max(0,Math.min(W-1,Math.round(u))),b=Math.max(0,Math.min(W-1,Math.round(v)));return SEAM[b*W+a]===1;};
+const SEAM=SEA.length?new Uint8Array(W*W):null,isSea=(x,z)=>{if(!SEAM||DOK&&DOK(x,z)!==null)return false;const[u,v]=toPix(x,z),a=Math.max(0,Math.min(W-1,Math.round(u))),b=Math.max(0,Math.min(W-1,Math.round(v)));return SEAM[b*W+a]===1;};
 if(SEA.length){const c=document.createElement('canvas');c.width=c.height=W;const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';for(const s of SEA){g.beginPath();ringsPath(g,s,1);g.fill('evenodd');}
   const q=g.getImageData(0,0,W,W).data;for(let k=0;k<W*W;k++){const s=q[k*4+3]>127;SEAM[k]=s?1:0;H[k]=s?0:Math.max(H[k],1.5);}}
 let minH=1e9,maxH=-1e9;for(const h of H){if(h<minH)minH=h;if(h>maxH)maxH=h;}
@@ -89,10 +89,11 @@ function gAt(A,x,z){const gx=(x+HX)/(2*HX)*SEG,gz=(z+HZ)/(2*HZ)*SEG;
   const i=Math.max(0,Math.min(SEG-1,Math.floor(gx))),j=Math.max(0,Math.min(SEG-1,Math.floor(gz))),fu=Math.min(1,Math.max(0,gx-i)),fv=Math.min(1,Math.max(0,gz-j));
   const a=A[j*(SEG+1)+i],b=A[j*(SEG+1)+i+1],c=A[(j+1)*(SEG+1)+i],e=A[(j+1)*(SEG+1)+i+1];
   return fu+fv<=1?a+(b-a)*fu+(c-a)*fv:e+(c-e)*(1-fu)+(b-e)*(1-fv);}
-const groundAt=(x,z)=>gAt(GH,x,z),ground0=(x,z)=>gAt(GH0,x,z);
+var DOK=null;   // 3.4.0 : 독도 모형의 땅 높이 (79_dokdo340.js 가 넣음 · 뭍이 아니면 null)
+const groundAt=(x,z)=>{if(DOK){const h=DOK(x,z);if(h!==null)return h;}return gAt(GH,x,z);},ground0=(x,z)=>gAt(GH0,x,z);
 const toPix=(x,z)=>[(x/(2*HX)+.5)*W,(z/(2*HZ)+.5)*W];
 const fromPix=(u,v)=>[(u/W-.5)*2*HX,(v/W-.5)*2*HZ];
-const isWater=(x,z)=>{const[u,v]=toPix(x,z);return isWaterPix(u,v);};
+const isWater=(x,z)=>{if(DOK&&DOK(x,z)!==null)return false;const[u,v]=toPix(x,z);return isWaterPix(u,v);};
 const cx=i=>(i+.5)*CS,cz=j=>(j+.5)*CS,key=(i,j)=>i+','+j;
 const cellOf=(x,z)=>[Math.floor(x/CS),Math.floor(z/CS)];
 // 2.9.9 : 땅 그림과 나무 자리는 다른 코어(일꾼)에서 셈하는 동안 나머지 파일을 엶 → 다 되면 붙임 (LAND_JOB · index.html 이 기다렸다 화면을 보임)

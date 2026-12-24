@@ -77,7 +77,7 @@ save=DIAG.wrap("save",save);
     if(mv>.05){watch=null;if(!follow){follow=true;bFollow.classList.add('on');}
       const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x);
       const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(s)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?54:32)*mv*dt;   // 0.7 : 기본 1.5배로 달림
-      const nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));
+      let nx=Math.max(-HX+2,Math.min(HX-2,hero.position.x+dir.x*sp)),nz=Math.max(-HZ+2,Math.min(HZ-2,hero.position.z+dir.z*sp));if(DOKDO.at(nx,nz)&&!DOKDO.walk(nx,nz)){nx=hero.position.x;nz=hero.position.z;}
       const rc=roads.get(key(...cellOf(nx,nz)));
       const dk=dokdoH(nx,nz);if(dk===null){if(!hero.userData.wt||now-hero.userData.wt>2500){toast('바다예요 · 선착장으로 동도에 올라가요');hero.userData.wt=now;}}
       else if(dk!==undefined||!isWater(nx,nz)||(rc&&rc.br)||Number.isFinite(growWaterfront267.walkHeight(nx,nz))){hero.position.x=nx;hero.position.z=nz;}else if(!hero.userData.wt||now-hero.userData.wt>2500){toast('물이라 못 건너요 · 길을 깔면 다리가 놓여요');hero.userData.wt=now;}
@@ -109,7 +109,7 @@ save=DIAG.wrap("save",save);
   infoT+=dt;if(sel&&sel.res&&infoT>.5){infoT=0;const r=sel.res,onS=!!stateOf(r,gameMin%1440).T,e=document.getElementById('rNow');   // 지금 한 줄만 바꿈 (단추 누르는 중 안 깨지게)
     if(!e||onS!==!!document.getElementById('rW'))showInfo(sel);else e.textContent=nowText(r);}
   for(let n=dust.length-1;n>=0;n--){const p=dust[n];p.userData.t+=dt;p.position.addScaledVector(p.userData.v,dt);p.scale.multiplyScalar(1+dt*.8);p.material.opacity=Math.max(0,.8-p.userData.t*.6);if(p.userData.t>1.4){scene.remove(p);dust.splice(n,1);}}
-  growCity268.tick(dt,now);if(!grow270.active())controls.update();grow270.tick(dt,now);TRAVEL.tick(dt);SHIP.tick(dt);VOYAGE.tick(dt);MYHOME.tick(dt);HERO320.tick(dt);FISHING.tick(dt);growSocial273.tick(dt,now);FX.adapt(now);playView(dt,inT);
+  growCity268.tick(dt,now);if(!grow270.active())controls.update();grow270.tick(dt,now);TRAVEL.tick(dt);SHIP.tick(dt);VOYAGE.tick(dt);MYHOME.tick(dt);HERO320.tick(dt);FISHING.tick(dt);DOKDO.tick(dt);growSocial273.tick(dt,now);FX.adapt(now);playView(dt,inT);
   v3.copy(dc.position);v3.y+=10;v3.project(camera);labD.style.left=((v3.x+1)/2*innerWidth)+'px';labD.style.top=((1-v3.y)/2*innerHeight)+'px';labD.style.display=(v3.z<1&&Math.abs(v3.x)<1.05&&v3.y<.8&&v3.y>-.8)?'block':'none';
   DIAG.end();
 })(last);

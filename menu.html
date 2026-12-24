@@ -98,7 +98,7 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 <div class="secondary"><button data-panel="settings"><span class="glyph" aria-hidden="true">⚙</span>환경설정</button><button data-panel="help"><span class="glyph" aria-hidden="true">ⓘ</span>게임 안내</button></div>
 <button class="education" data-panel="education">교육 체험<span>준비 중 ›</span></button>
 </nav>
-<footer class="footer"><span>GROW 3.3.1</span><span>경북형 도시건설</span></footer>
+<footer class="footer"><span>GROW 3.5.0</span><span>경북형 도시건설</span></footer>
 </section>
 <section class="right" aria-label="도시 배경">
 <div class="review">도청신도시</div>
@@ -106,7 +106,7 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 </section>
 </main>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="close" aria-label="닫기">×</button></div><div class="dialog-content" id="dialogContent"></div></dialog>
-<script src="data/game/js/01_places.js?v=3.3.1"></script>
+<script src="data/game/js/01_places.js?v=3.5.0"></script>
 <script>
 // 2.9.3 : 메인화면을 보는 동안 게임 파일을 미리 받아 둠 → 누르면 빨리 열림
 addEventListener('load',()=>setTimeout(()=>{const v=GROW.ver;fetch('data/game/js/00_data.js?v='+v).then(r=>r.text()).then(t=>{const m=t.match(/GAME_FILES=\[([\s\S]*?)\]/);GROW.pre('data/game/lib/three.min.js','script');GROW.pre('data/game/lib/GLTFLoader.js','script');GROW.pre('game-ui.css?v='+v,'style');GROW.pre('data/game/models/kr_kit.json?v='+v);GROW.warm(GROW.last()||'docheong',m?(m[1].match(/[0-9a-z_]+/gi)||[]):[]);}).catch(()=>{});},600));
@@ -123,7 +123,7 @@ const panels={
 resume:{t:'이어하기',h:()=>{const k=GROW.last(),i=GROW.info(k),d=i&&GROW.date(i.t);return'<p>'+(i?'<b>'+GROW.place(k).n+'</b>'+(i.p!=null?' · 사는 사람 '+i.p.toLocaleString()+'명':'')+' · '+d.y+'년 '+d.m+'월 '+d.dd+'일 ('+d.n+'일째)':'아직 저장된 도시가 없어요. '+GROW.place(k).n+'에서 새로 시작해요.')+'</p><div class="confirm"><a class="cta" href="./index.html?play&enter=1">게임 시작</a><button class="cta plain" id="otherMap">다른 맵 고르기</button></div>';}},
 new:{t:'어디에 새 도시를 만들까요?',wide:1,h:'<div id="mapBox"></div>'},
 maps:{t:'맵 고르기',wide:1,h:'<div id="mapBox"></div>'},
-demo:{t:'데모 도시 둘러보기',h:'<p>도청신도시와 안동시가 길과 기차로 이어져 있습니다. 한 곳에서 시작해 다른 곳으로 가 볼 수 있습니다.</p><p class="muted">바꾼 것은 저장되지 않습니다.</p><div class="confirm"><a class="cta" href="./index.html?demo&enter=1">도청신도시에서 시작</a><a class="cta" href="./index.html?demo&enter=1&map=andong">안동시에서 시작</a></div>'},
+demo:{t:'데모 도시 둘러보기',h:'<p>도청신도시와 안동시는 길과 기차로, 울릉군은 배로 이어져 있습니다. 울릉군에서는 독도까지 배를 타고 가 볼 수 있습니다.</p><p class="muted">바꾼 것은 저장되지 않습니다.</p><div class="confirm"><a class="cta" href="./index.html?demo&enter=1">도청신도시에서 시작</a><a class="cta" href="./index.html?demo&enter=1&map=andong">안동시에서 시작</a><a class="cta" href="./index.html?demo&enter=1&map=ulleung">울릉군에서 시작</a></div>'},
 education:{t:'교육 체험',h:'<p>도로명주소, 건물번호판, 도시계획, 지적측량과 지적재조사 체험을 위한 메뉴입니다.</p><p class="muted">교육 콘텐츠는 추후 구현 예정입니다.</p>'},
 help:{t:'게임 안내',h:'<h3>도시 탐험</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 이동 · 마우스 드래그 회전 · 휠 확대/축소 · <kbd>M</kbd> 크기 전환</p><h3>건설과 관리</h3><p>왼쪽 건설·도로·시설물 메뉴에서 원하는 시설을 골라 배치합니다. 더보기에서 전광판 및 그래픽 설정을 확인할 수 있습니다.</p><h3>제작 및 출처</h3><p>GROW · 경북형 도시건설. 게임의 자체 렌더링 장면을 사용한 메인화면입니다.</p>'},
 settings:{t:'환경설정',h:()=>'<div class="setting"><label for="timeSelect">배경 시간대</label><select id="timeSelect"><option value="day">낮</option><option value="dusk">노을</option><option value="night">밤</option></select></div><div class="setting"><label for="panInput">배경 카메라 움직임</label><input id="panInput" type="checkbox" '+(pan?'checked':'')+'></div><div class="setting"><label for="qualitySelect">그래픽 품질</label><select id="qualitySelect"><option value="low">저사양 · 기본</option><option value="mid">중간</option><option value="high">높음</option><option value="ultra">최고 품질</option></select></div><p class="muted">그래픽 품질은 다음 게임 실행에 적용됩니다.</p><div class="confirm"><button class="cta" id="saveSettings">확인</button></div>'}

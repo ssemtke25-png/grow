@@ -33,12 +33,15 @@ const TRAVEL=(()=>{
  function rail(){choose({how:'rail',side:null,title:(DEMO_DC?'경북도청역':RAIL290.STN())+'에서 어디로 갈까요?',sub:'가고 싶은 시군을 눌러요',go:railTo});}
  function railTo(k){GROW.warm(k,GAME_FILES);if(DEMO_DC)return demoRail(k);const r=lineBy(sideOf(k));if(!r){toast('지금은 기차가 다니지 않아요');return;}if(PLAY.on)playEnd();const t=r.t;t.away=0;t.dir=r.dir;t.q=RAIL290.stopQ(t);t.v=0;t.wait=4.2;t.done=false;RAIL290.tidy(t);RAIL290.place(t);
   trip={k,t,vm:t.vmax,out:1};t.vmax=TRAIN297.KIND[t.kind].trip;if(!grow270.begin('rail',trains().indexOf(t),null,'way')){t.vmax=trip.vm;trip=null;return;}
-  say(GROW.viaTitle('rail',k),'창밖을 구경하다가 맵 끝에 닿으면 넘어가요',[['바로 도착하기',()=>leaveBy()],['그만두고 내리기',()=>stopTrip()]]);}
+  say(GROW.viaTitle('rail',k),'역을 떠나고 있어요 · 조금 뒤 객실 안으로 들어가요',[['객실 안으로 들어가기',()=>enterCar()],['바로 도착하기',()=>leaveBy()],['그만두고 내리기',()=>stopTrip()]]);}
  // 본보기 도청신도시 : 외곽선 기차가 남쪽 끝까지
  function demoRail(k){const i=trains().findIndex(t=>!t.closed),t=trains()[i];if(!t){toast('지금은 기차가 다니지 않아요');return;}if(PLAY.on)playEnd();t.dist=Math.max(0,(t.stationD[0]||30)-t.end);t.left=undefined;t.v=0;t.wait=4;trip={k,t,out:1,demo:1};if(!grow270.begin('rail',i,null,'way')){trip=null;return;}
-  say(GROW.viaTitle('rail',k),'창밖을 구경하다가 맵 끝에 닿으면 넘어가요',[['바로 도착하기',()=>leaveBy()],['그만두고 내리기',()=>stopTrip()]]);}
+  say(GROW.viaTitle('rail',k),'역을 떠나고 있어요 · 조금 뒤 객실 안으로 들어가요',[['객실 안으로 들어가기',()=>enterCar()],['바로 도착하기',()=>leaveBy()],['그만두고 내리기',()=>stopTrip()]]);}
  // 본보기 도청신도시로 들어올 때 : 외곽선 기차가 남쪽에서 도청역으로
  function demoIn(){const i=trains().findIndex(t=>!t.closed),t=trains()[i];if(!t||!t.stationD.length)return false;const d=Math.min(t.L-t.end-1,Math.max(t.end+1,t.stationD[0]+260));t.dist=2*(t.L-2*t.end)-(d-t.end);t.left=undefined;t.v=t.vmax*.8;t.wait=0;trip={t,out:0,demo:1};if(!grow270.begin('rail',i,null,'way')){trip=null;return false;}say(PN+'에 들어가고 있어요','경북도청역에 서면 내려요',[['바로 내리기',()=>arrived()]]);return true;}
+ // 3.5.0 : 역을 떠나 조금 가면 객실 안으로 들어가 3분 반쯤 창밖을 구경함 (79_voyage316 · 79_railcar350)
+ function enterCar(){const t=trip;if(!t||t.go||t.in||leaving)return;t.in=1;const to=GROW.place(t.k).n;VOYAGE.fade(()=>{if(trip!==t||t.go)return;t.t.v=0;t.t.wait=1e6;if(!VOYAGE.start({rail:1,k:t.k,fromK:PLACE,from:PN,to,done:leaveBy})){t.t.wait=0;t.in=2;return;}
+   say(GROW.viaTitle('rail',t.k),' ',[['바로 도착하기',()=>leaveBy()],['그만두고 내리기',()=>VOYAGE.fade(()=>{VOYAGE.stop();t.t.wait=0;stopTrip();})]]);});}
  function leaveBy(){if(!trip)return;const k=trip.k;trip.go=1;leave(k,'rail');}
  function stopTrip(){if(!trip)return;const t=trip;trip=null;hush();if(t.vm)t.t.vmax=t.vm;if(grow270.active())grow270.end();}
  function railIn(){if(DEMO_DC)return demoIn();const s=from?sideOf(from):null,r=(s&&lineBy(s))||lineBy('W');if(!r)return false;const t=r.t;t.away=0;t.dir=-r.dir;const sq=RAIL290.stopQ(t);const TK=TRAIN297.KIND[t.kind];t.q=Math.max(t.sp*2+14,sq-(t.kind==='steam'?260:430));t.v=TK.trip*.9;RAIL290.tidy(t);t.wait=0;t.done=false;t.hold=14;RAIL290.place(t);trip={t,vm:t.vmax,out:0};t.vmax=TK.trip;
@@ -92,7 +95,7 @@ const TRAVEL=(()=>{
  let hudT=0;function hud(dt){hudT-=dt;if(hudT>0)return;hudT=.4;let o=null;if(PLAY.on&&!leaving&&hero)for(const q of built)if((q.k==='cityStation'||q.k==='cityPort')&&hy(q.g.position.x-hero.position.x,q.g.position.z-hero.position.z)<19){o=q;break;}const t=o?(o.k==='cityPort'?'배 타기':'기차 타기'):'';if(rb.textContent!==t){rb.textContent=t;rb.style.display=t?'':'none';rb.onclick=t?()=>{o.k==='cityPort'?TRAVEL.ship():rail();}:null;}}
 
  // ── 8. 장면마다 · 도착 ──
- function tick(dt){hud(dt);gateTick();if(!trip)return;if(!grow270.active()){if(!trip.go&&!leaving){if(trip.out)stopTrip();else arrived();}return;}const t=trip.t;
+ function tick(dt){hud(dt);gateTick();if(!trip)return;if(trip.in===1)return;if(trip.out&&!trip.go&&!leaving&&grow270.active()){trip.sec=(trip.sec||0)+dt;if(trip.sec>14)enterCar();}if(!grow270.active()){if(!trip.go&&!leaving){if(trip.out)stopTrip();else arrived();}return;}const t=trip.t;
   if(trip.demo){if(!trip.out){if(t.wait>0&&t.wait<2.6)arrived();return;}if(!trip.go&&t.wait<=0&&t.dist%(2*(t.L-2*t.end))>t.L-2*t.end-12)leaveBy();return;}
   if(trip.out){if(!trip.go&&t.q>t.L-RAIL290.GAL-1)leaveBy();}else if(t.wait>0&&t.wait<12.4)arrived();}
  // 새 맵이면 「어떻게 시작할까요?」는 다 도착한 다음에 뜸 (65_start.js 가 busy 를 봄)
@@ -101,5 +104,5 @@ const TRAVEL=(()=>{
   let ok=false;try{ok=via==='rail'?railIn():via==='ship'?TRAVEL.shipIn&&TRAVEL.shipIn():carIn();}catch(e){console.warn('도착',e);}
   if(!ok||via!=='rail'&&via!=='ship')welcome();}
  setTimeout(()=>{if(!trip&&!TRAVEL.sailing)busy=false;},9000);
- return{myRail,via,from,sideOf,choose,leave,rail,railTo,say,hush,standAt,welcome,arrived,tick,arrive,gateClick,railClick,startLater,MIN,FERRY,get trip(){return trip;},get busy(){return busy;},get leaving(){return leaving;}};
+ return{enterCar,myRail,via,from,sideOf,choose,leave,rail,railTo,say,hush,standAt,welcome,arrived,tick,arrive,gateClick,railClick,startLater,MIN,FERRY,get trip(){return trip;},get busy(){return busy;},get leaving(){return leaving;}};
 })();

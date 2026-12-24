@@ -17,7 +17,7 @@ function ringCells(k,i0,j0,rot){const[w,d]=dims(k,rot),c=[];for(let a=0;a<w;a++)
 const touchesRoad=(cs)=>cs.some(([i,j])=>{const r=roads.get(key(i,j));return r&&!r.tn;});   // 터널 칸은 길가가 아님
 // 2.9.3 : 굽은 길은 제 칸 밖으로 조금 나가므로 그려진 차도에 셋 중 하나 넘게 걸리는 칸에는 짓지 못하게 (나무·꽃밭이 찻길 위에 서던 것) · 이미 지은 것은 그대로
 function overDrawnRoad(i,j){let n=0;for(const a of[.2,.5,.8])for(const b of[.2,.5,.8])if(RD.zone((i+a)*CS,(j+b)*CS)===2)n++;if(n<3)return false;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const r=roads.get(key(i+a,j+b));if(r&&r.tn&&!RD.open(i+a,j+b))return false;}return true;}
-function check(k,i0,j0,rot,skip){const hs=[];let bad='';
+function check(k,i0,j0,rot,skip){const hs=[];let bad='';if(typeof DOKDO!=='undefined'&&DOKDO.near(cx(i0),cz(j0)))return{bad:'독도 둘레 바다에는 지을 수 없어요',hi:0,lo:0};
   for(const[i,j]of cellsOf(k,i0,j0,rot)){const x=cx(i),z=cz(j);
     if(Math.abs(x)>HX-4||Math.abs(z)>HZ-4){bad='지도 끝이에요';break;}
     if(isWater(x,z)){bad='물 위에는 못 지어요';break;}
