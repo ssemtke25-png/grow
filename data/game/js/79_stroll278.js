@@ -69,7 +69,7 @@ const growStroll278=(()=>{
   if(LANES.lines().length)want.set('lane'+ROADGEN+':'+built.reduce((n,o)=>B[o.k].big2&&o.t>=1?n+o.uid*7+1:n,0),()=>laneArea());
   const H=built.filter(o=>o.k==='heritageWalk'&&o.t>=1);if(H.length)want.set('her'+H.length+':'+H.reduce((s,o)=>s+o.uid,0),()=>heritage(H));
   for(const[k,a]of AR)if(!want.has(k)){clear(a);AR.delete(k);}
-  for(const[k,f]of want)if(!AR.has(k)){try{const a=f();if(a)AR.set(k,a);}catch(e){console.warn('거닐기 · '+k,e);AR.set(k,{key:k,bad:1,G:[],S:[]});}}}
+  for(const[k,f]of want)if(!AR.has(k)){try{const a=f();if(a){a.key=k;AR.set(k,a);}}catch(e){console.warn('거닐기 · '+k,e);AR.set(k,{key:k,bad:1,G:[],S:[]});}}}
  // 호민지 물가 : 산책로 토막을 이어 그물로
  function shore(W){const N=[],id=new Map(),E=[],nm=[],nd=p=>{const k=Math.round(p.x*4)+','+Math.round(p.z*4);let i=id.get(k);if(i===undefined){id.set(k,i=N.length);N.push([p.x,p.z]);nm.push([p.nx||0,p.nz||0]);}return i;};for(const[a,b]of W)E.push([nd(a),nd(b)]);
   const S=[],near=(x,z)=>{let b=0,d=1e9;N.forEach((p,i)=>{const e=hy(p[0]-x,p[1]-z);if(e<d){d=e;b=i;}});return b;};for(const s of growWaterfront267.seats())for(const d of[-.3,.3])S.push(['seat',s.x-s.nz*d,s.z+s.nx*d,Math.atan2(-s.nx,-s.nz),near(s.x,s.z),'abs'+s.y]);
@@ -103,7 +103,7 @@ const growStroll278=(()=>{
   for(const o of built){const V=YARD2[o.k];if(!V||o.t<1||!o.m.userData.mini)continue;const id=o.m.userData.mini,q=MINI300.SC(id.replace('~','')),fl=id.endsWith('~')?-1:1,r=o.m.rotation.y,c=Math.cos(r),s=Math.sin(r),tf=(x,z)=>{x*=q*fl;z*=q;return[o.g.position.x+x*c+z*s,o.g.position.z-x*s+z*c];},hd=B[o.k].d*CS/2/q,[ex,ez,iz]=V.e,p1=tf(ex,hd+.2),p2=tf(ex,iz);let i=-1,bd=9;for(let n=0;n<T0;n++){const d=hy(N[n][0]-p1[0],N[n][1]-p1[1]);if(d<bd){bd=d;i=n;}}if(i<0)continue;
    const g=N.length,A2=x=>r+(fl<0?-x:x),by=o.g.position.y+o.m.position.y;p1.w=.4;p2.w=.35;N.push(p1,p2);E.push([i,g],[g,g+1]);if(!V.in)S.push(['shop',...tf(ex,ez),r+PI,g+1]);S.push(['look',...tf(ex+.4*(V.s||1),iz+.2),r+PI,g+1],['photo',...tf(ex-.9,hd+.25),A2(PI*.92),g]);for(const[k,x,z,a,y]of V.S||[])S.push([k,...tf(x,z),A2(a),g+1,y?'abs'+(by+y*q):null]);}
   const ends=N.map((p,i)=>i).filter(i=>i<T0&&E.filter(e=>(e[0]===i||e[1]===i)&&e[0]<T0&&e[1]<T0).length<2);if(!E.length)return null;
-  const ar=make('lane'+ROADGEN+':'+S.length,null,{N,E,S,cap:QUAL==='low'?20:32,wide:1.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,h,'역사문화마을');for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
+  const ar=make('lane'+ROADGEN+':'+S.length,null,{N,E,S,cap:QUAL==='low'?30:46,wide:1.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,h,'역사문화마을');for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
 
  // ── 3. 사람 ──
  const AGE=[[9,.43],[11,.46],[24,.6],[29,.6],[33,.6],[38,.6],[42,.6],[47,.6],[55,.6],[63,.58],[70,.56],[74,.55]],SAY={seat:'벤치에서 쉬어요',mat:'앉아서 쉬어요',look:'구경하고 있어요',photo:'사진을 찍어요',stretch:'기지개를 켜요',chat:'이야기하고 있어요',wave:'인사하고 있어요',sport:'신나게 운동해요'};
@@ -183,7 +183,7 @@ const growStroll278=(()=>{
   Q.setFromAxisAngle(up,a.h);M4.compose(V.set(a.x,a.y+(a.mv?Math.abs(Math.cos(a.st*6.2))*.03:0),a.z),Q,S.set(sc*1.04*k,H,sc*1.04*k));pose(r,w,M4);a.status=a.jog&&a.mv?'달리기를 해요':SAY[a.act]||'산책 중이에요';seen.push(a);if(a.res)drawn.push(a);shown++;
   if(r.dog&&!a.seated&&a.gx===undefined){a.gx=a.x;a.gz=a.z;}if(r.dog){const tx=a.x+Math.sin(a.h)*.6-Math.cos(a.h)*.42,tz=a.z+Math.cos(a.h)*.6+Math.sin(a.h)*.42,dx=tx-a.gx,dz=tz-a.gz,d=hy(dx,dz);if(d>3){a.gx=tx;a.gz=tz;}else{a.gx+=dx*.16;a.gz+=dz*.16;}if(d>.08)a.gh=turn(a.gh||0,Math.atan2(dx,dz),.3);dogAt(r,a.gx,ar.yf(a.gx,a.gz),a.gz,a.gh||a.h,a.mv?a.st*.55:0);}}
  function visitors(now,pose){const dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;clock+=dt;seen.length=0;shown=0;if(now>scanT){scanT=now+2500;if(committedRoad===RI&&!townTask)scan();}
-  boat=typeof grow270!=='undefined'?grow270.stats().boat:null;const C=controls.target,cap=QUAL==='low'?50:QUAL==='mid'?80:120,h=(gameMin/60)%24,k=(HK[Math.floor(h)]||.5)*(WEATHER.rain?.25:1),L=[];
+  boat=typeof grow270!=='undefined'?grow270.stats().boat:null;const C=controls.target,cap=QUAL==='low'?60:QUAL==='mid'?92:130,h=(gameMin/60)%24,k=(HK[Math.floor(h)]||.5)*(WEATHER.rain?.25:1),L=[];
   for(const ar of AR.values()){if(ar.bad)continue;const d=hy(ar.x-C.x,ar.z-C.z)-ar.r;if(d<120)L.push([d,ar]);else if(ar.on&&d>165)clear(ar);}L.sort((a,b)=>a[0]-b[0]);let left=cap;total=0;bn=0;const pop=now>popT;if(pop)popT=now+900;
   for(const[d,ar]of L){const n=Math.max(0,Math.min(left,Math.round(ar.big?ar.cap*k:d<75?ar.cap*.6*k:0)));if(!ar.on){if(left<=0)continue;ar.on=true;seed(ar,n);}
    for(const a of ar.G.slice())if(!a.gone)step(a,dt);

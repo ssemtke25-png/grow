@@ -101,11 +101,11 @@ const PMAX=600,pBody=new THREE.InstancedMesh(new THREE.BoxGeometry(1.15,.55,2.2)
 pBody.setColorAt(0,new THREE.Color('#ffffff'));for(const m of[pBody,pTop]){m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);}
 function parkCars(){let n=0;const Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=typeof CARS310!=='undefined'&&CARS310?new THREE.Vector3(.68,.68,.68):new THREE.Vector3(.72,.72,.72),V=new THREE.Vector3(),C=new THREE.Color();
   const lotN={hmart:12,pool:3,tv:4,parking:10,mart:6,aptH:4,aptL:3,officetel:3,hospital:6,terminal:5,mall:3,council:4,admin:2};
-  for(const o of built){const L=lotN[o.k];if(!L||o.t<1||!o.road||o.m.userData.mini)continue;const R=rng(hashStr('park'+o.uid+o.i0+','+o.j0)),[w,d]=dims(o.k,o.rot),hw=w*CS/2,hd=d*CS/2,ry=o.rot*Math.PI/2;
+  for(const o of built){const L=lotN[o.k];if(!L||o.t<1||!o.road||o.m.userData.mini)continue;const R=rng(hashStr('park'+o.uid+o.i0+','+o.j0)),[w,d]=dims(o.k,o.rot),hw=w*CS/2,hd=d*CS/2,ry=(o.k==='parking'?-1:1)*o.rot*Math.PI/2;
     const full=o.k==='parking'?1:.4+.6*((o.people&&o.people.length)?Math.min(1,o.people.length/Math.max(1,B[o.k].pop)):.7);
     for(let q=0;q<L&&n<PMAX;q++){if(R()>full)continue;let lx,lz;if(o.k==='parking'&&typeof CARS310!=='undefined'&&CARS310){if(q>4)break;lx=-2+q;lz=-.80+(R()-.5)*.12;}else if(o.k==='parking'){const c=q%5,rw=Math.floor(q/5);lx=-hw+1+c*(2*hw-2)/4;lz=-hd+1.6+rw*(2*hd-3.2);}else{lx=-hw+.9+q*1.5;lz=hd-.9;if(lx>hw-.9)continue;}
       const cs=Math.cos(ry),sn=Math.sin(ry),x=o.g.position.x+lx*cs+lz*sn,z=o.g.position.z-lx*sn+lz*cs;Q.setFromAxisAngle(UP,ry+(o.k==='parking'?0:Math.PI/2));
-      Mx.compose(V.set(x,o.g.position.y+(o.k==='parking'?(typeof CARS310!=='undefined'&&CARS310?.07:.05):.02),z),Q,S);pBody.setMatrixAt(n,Mx);pTop.setMatrixAt(n,Mx);pBody.setColorAt(n,C.set(CARC[Math.floor(R()*CARC.length)]));n++;}}
+      Mx.compose(V.set(x,o.g.position.y+o.m.position.y+(o.k==='parking'?(typeof CARS310!=='undefined'&&CARS310?.07:.05):.02),z),Q,S);pBody.setMatrixAt(n,Mx);pTop.setMatrixAt(n,Mx);pBody.setColorAt(n,C.set(CARC[Math.floor(R()*CARC.length)]));n++;}}
   pBody.count=pTop.count=n;pBody.instanceMatrix.needsUpdate=pTop.instanceMatrix.needsUpdate=true;if(pBody.instanceColor)pBody.instanceColor.needsUpdate=true;}
 
 // ════════════════════════════════════════════════════════════════
