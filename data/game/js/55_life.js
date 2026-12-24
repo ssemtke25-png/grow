@@ -49,7 +49,7 @@ let seasonDay=-1,snowing=false,snowAcc=0,snowSaid=-1,month=1;
 const FL=2500,flG=new THREE.BufferGeometry(),flA=new Float32Array(FL*3);for(let n=0;n<FL;n++){flA[n*3]=(Math.random()-.5)*180;flA[n*3+1]=Math.random()*70;flA[n*3+2]=(Math.random()-.5)*180;}
 flG.setAttribute('position',new THREE.BufferAttribute(flA,3));const flakes=new THREE.Points(flG,new THREE.PointsMaterial({color:'#ffffff',size:.35,transparent:true,opacity:.9,depthWrite:false}));flakes.visible=false;flakes.frustumCulled=false;scene.add(flakes);
 function seasonTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
-  if(d!==seasonDay){seasonDay=d;month=GD(d).m;land.material.color.set(SEASON[month]);}
+  if(d!==seasonDay){seasonDay=d;month=GD(d).m;land.material.color.set(SEASON[month]);landMonth(month);}landTick();
   const winter=month===12||month<=2;snowing=(winter&&hashN(d*13+5)%3===0)||(typeof growCity268!=='undefined'&&growCity268.snow());const override=typeof grow270!=='undefined'?grow270.visualWeather():'auto';const visualSnow=override==='snow'||(override!=='clear'&&snowing);
   if(snowing&&snowSaid!==d){snowSaid=d;news('하얀 눈이 내려요. 길 미끄러우니 조심!','❄');}
   const gm=dt*1000/DAY_MS*1440*speed;snowAcc=Math.max(0,Math.min(.6,snowAcc+(snowing?gm/240:-gm/(winter?900:120))));

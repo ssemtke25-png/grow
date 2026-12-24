@@ -51,6 +51,7 @@ function wApply(changed){if(!changed.length)return;tg.imageSmoothingEnabled=fals
   bx0=Math.max(0,bx0);by0=Math.max(0,by0);bx1=Math.min(TEX,bx1);by1=Math.min(TEX,by1);if(bx1<=bx0||by1<=by0)return;
   const ID=tg.getImageData(bx0,by0,bx1-bx0,by1-by0),d=ID.data,ww=bx1-bx0;for(let q=0;q<d.length;q+=4)if(Math.abs(d[q]-79)<=8&&Math.abs(d[q+1]-143)<=8&&Math.abs(d[q+2]-196)<=8){d[q]=79;d[q+1]=143;d[q+2]=196;}tg.putImageData(ID,bx0,by0);   // 물색은 딱 그 색으로 (물 판정이 정확한 색을 봄)
   for(let y=by0;y<by1;y++)texPix.set(d.subarray((y-by0)*ww*4,(y-by0+1)*ww*4),(y*TEX+bx0)*4);
+  landRepaint(bx0,by0,bx1,by1);
   // 땅 파기 : 바뀐 곳 둘레 꼭짓점만 다시 (10_world 와 같은 규칙)
   const m=4*k2,u0=(bx0-m)/k2,u1=(bx1+m)/k2,v0=(by0-m)/k2,v1=(by1+m)/k2,i0=Math.max(0,Math.floor(u0/(W-1)*SEG)),i1=Math.min(SEG,Math.ceil(u1/(W-1)*SEG)),j0=Math.max(0,Math.floor(v0/(W-1)*SEG)),j1=Math.min(SEG,Math.ceil(v1/(W-1)*SEG));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const kk=j*(SEG+1)+i,u=i/SEG*(W-1),v=j/SEG*(W-1);let h=GH0[kk];

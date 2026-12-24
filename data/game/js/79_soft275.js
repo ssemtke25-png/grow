@@ -276,7 +276,7 @@ gl_FragColor=vec4(vC,1.);
 }`;
  let tex1=null;   // 땅 그림 (비스듬한 면 선명하게 하기를 뺀 것)
  function fast(m){let q=FM.get(m);if(q!==undefined)return q;q=m;const L=m===land.material;
-  if(m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest&&!m.flatShading&&m.side!==T.BackSide&&!m.normalMap){const d={},mp=L?(tex1||(tex1=new T.CanvasTexture(tc))):m.map&&m.map!==growGlowTex?m.map:null;
+  if(m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest&&!m.flatShading&&m.side!==T.BackSide&&!m.normalMap){const d={},mp=L?(tex1||(tex1=new T.CanvasTexture(vc))):m.map&&m.map!==growGlowTex?m.map:null;
    if(mp){d.MAPPED=1;if(mp.encoding===T.sRGBEncoding)d.SRGB=1;if(m.emissiveMap)d.EMAP=1;}if(L)d.LAND=1;if(m===winMC)d.LIT=1;if(m===growGlowSignBatch)d.SIGNGLOW=1;if(m===VCM)d.SNOWV=1;if(m.side===T.DoubleSide&&!L)d.TWO=1;
    q=new T.ShaderMaterial({defines:d,uniforms:Object.assign({diffuse:{value:m.color},emi:{value:m.emissive.clone().multiplyScalar(m.emissiveIntensity)},map:{value:mp},dk:{value:1-m.metalness}},LU),vertexShader:VS,fragmentShader:FS,side:m.side,vertexColors:m.vertexColors,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits,depthWrite:m.depthWrite,fog:false,toneMapped:false});}
   FM.set(m,q);return q;}

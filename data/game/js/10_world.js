@@ -34,7 +34,8 @@ const TEX=2048,tc=document.createElement('canvas');tc.width=tc.height=TEX;const 
 const img=tg.createImageData(TEX,TEX),dd=img.data,sc=W/TEX,mpp=sizeX/W;
 // 1.1.0 : 얼룩 없는 밝은 잔디 (높을수록 조금 진한 초록 · 비탈은 살짝만 어둡게)
 // 2.9.2 : 점마다 hAtPix 를 다섯 번 부르던 것을 가로·세로 자리표로 미리 셈해 둠 (나오는 색은 한 점도 다르지 않음 · 여는 시간 줄임)
-(()=>{const ax=d=>{const I=new Int32Array(TEX),F=new Float64Array(TEX),G=new Float64Array(TEX);for(let x=0;x<TEX;x++){const u=Math.max(0,Math.min(W-1.001,x*sc+d)),i=Math.floor(u);I[x]=i;F[x]=u-i;G[x]=1-F[x];}return[I,F,G];};
+const LAND_NEW=typeof LANDPAINT!=='undefined'&&new URLSearchParams(location.search).get('land')!=='old';   // 2.9.9 : 보이는 땅 그림은 09_landpaint 가 따로 그림 (여기 tc 는 물 자리만 맡음) · &land=old 예전 모습
+if(LAND_NEW){tg.fillStyle='#8ca177';tg.fillRect(0,0,TEX,TEX);}else{(()=>{const ax=d=>{const I=new Int32Array(TEX),F=new Float64Array(TEX),G=new Float64Array(TEX);for(let x=0;x<TEX;x++){const u=Math.max(0,Math.min(W-1.001,x*sc+d)),i=Math.floor(u);I[x]=i;F[x]=u-i;G[x]=1-F[x];}return[I,F,G];};
   const[I0,F0,G0]=ax(0),[I1,F1,G1]=ax(1),[I2,F2,G2]=ax(-1),m2=2*mpp,R=Math.max(1,maxH-minH);
   for(let y=0,o=0;y<TEX;y++){const a0=I0[y]*W,b0=a0+W,f0=F0[y],g0=G0[y],a1=I1[y]*W,b1=a1+W,f1=F1[y],g1=G1[y],a2=I2[y]*W,b2=a2+W,f2=F2[y],g2=G2[y];
     for(let x=0;x<TEX;x++,o+=4){const i=I0[x],f=F0[x],g=G0[x],p=I1[x],pf=F1[x],pg=G1[x],q=I2[x],qf=F2[x],qg=G2[x];
@@ -43,7 +44,7 @@ const img=tg.createImageData(TEX,TEX),dd=img.data,sc=W/TEX,mpp=sizeX/W;
       const ddz=((H[a1+i]*g*g1+H[a1+i+1]*f*g1+H[b1+i]*g*f1+H[b1+i+1]*f*f1)-(H[a2+i]*g*g2+H[a2+i+1]*f*g2+H[b2+i]*g*f2+H[b2+i+1]*f*f2))/m2;
       const t=(h-minH)/R,u=Math.max(0,Math.min(1,(t-.25)/.6)),e=u*u*(3-2*u),k=Math.max(.86,1-Math.sqrt(ddx*ddx+ddz*ddz)*.5);
       dd[o]=(140-38*e)*k;dd[o+1]=(161-37*e)*k;dd[o+2]=(119-25*e)*k;dd[o+3]=255;}}})();
-tg.putImageData(img,0,0);
+tg.putImageData(img,0,0);}
 const k2=TEX/W;tg.fillStyle=tg.strokeStyle='#4f8fc4';tg.lineCap=tg.lineJoin='round';
 water.polys.forEach((p,i)=>{tg.beginPath();ringsPath(tg,[p,...water.holes[i]],k2);tg.fill('evenodd');});for(const s of SEA){tg.beginPath();ringsPath(tg,s,k2);tg.fill('evenodd');}
 for(const l of water.lines){tg.lineWidth=l.w*k2*(30/mpp);tg.beginPath();l.pts.forEach(([u,v],i)=>i?tg.lineTo(u*k2,v*k2):tg.moveTo(u*k2,v*k2));tg.stroke();}
@@ -79,7 +80,8 @@ for(let k=0;k<pos.count;k++){const i=k%(SEG+1),j=Math.floor(k/(SEG+1)),u=i/SEG*(
 if(!DC){const[u0,v0]=pixOf(DOCHEONG.lat,DOCHEONG.lon),hw=sizeX/S/2,q=2*hw/SEG,gx=u0/W*SEG,gz=v0/W*SEG,R=[];for(let j=0;j<=SEG;j++)for(let i=0;i<=SEG;i++){const d=Math.hypot(i-gx,j-gz)*q;if(d<58)R.push([j*(SEG+1)+i,d]);}
   let s=0,n=0;for(const[k,d]of R)if(d<27){s+=GH0[k];n++;}const m=s/Math.max(1,n);for(const[k,d]of R){const t=Math.max(0,Math.min(1,(56-d)/22)),f=t*t*(3-2*t),w=GH0[k]-GH[k];if(w>.4&&d>34)continue;GH0[k]+=(m-GH0[k])*f;GH[k]=GH0[k];pos.setY(k,GH[k]);}}
 geo.computeVertexNormals();
-const tex=new THREE.CanvasTexture(tc);tex.anisotropy=8;try{renderer.initTexture(tex);}catch(e){}   // 2.9.2 : 땅 그림을 미리 보내 둠 (다른 파일을 여는 동안 뒤에서 준비됨)
+const vc=LAND_NEW?document.createElement('canvas'):tc,vg=LAND_NEW?(vc.width=vc.height=TEX,vc.getContext('2d')):tg;
+const tex=new THREE.CanvasTexture(vc);tex.anisotropy=8;if(!LAND_NEW)try{renderer.initTexture(tex);}catch(e){}   // 2.9.2 : 땅 그림을 미리 보내 둠 (다른 파일을 여는 동안 뒤에서 준비됨)
 const land=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:1}));land.receiveShadow=true;scene.add(land);
 const HX=sizeX/S/2,HZ=sizeZ/S/2;
 function gAt(A,x,z){const gx=(x+HX)/(2*HX)*SEG,gz=(z+HZ)/(2*HZ)*SEG;
@@ -92,3 +94,20 @@ const fromPix=(u,v)=>[(u/W-.5)*2*HX,(v/W-.5)*2*HZ];
 const isWater=(x,z)=>{const[u,v]=toPix(x,z);return isWaterPix(u,v);};
 const cx=i=>(i+.5)*CS,cz=j=>(j+.5)*CS,key=(i,j)=>i+','+j;
 const cellOf=(x,z)=>[Math.floor(x/CS),Math.floor(z/CS)];
+// 2.9.9 : 땅 그림과 나무 자리는 다른 코어(일꾼)에서 셈하는 동안 나머지 파일을 엶 → 다 되면 붙임 (LAND_JOB · index.html 이 기다렸다 화면을 보임)
+let LP=null;const WM=LAND_NEW?(()=>{const m=new Uint8Array(TEX*TEX);for(let k=0,p=0;k<m.length;k++,p+=4)if(texPix[p]===0x4f&&texPix[p+1]===0x8f&&texPix[p+2]===0xc4)m[k]=1;return m;})():null;
+const LAND_JOB=LAND_NEW?new Promise(ok=>{const T0=performance.now(),[u,v]=pixOf(DOCHEONG.lat,DOCHEONG.lon),k0=[(u/W-.5)*2*HX,(v/W-.5)*2*HZ],t=DEMO?+(new URLSearchParams(location.search).get('t')||(window.DEMO_DATA&&DEMO_DATA.t)||0):GROW.clock()||0;
+ const o={H,W,TEX,HX,HZ,mpp,WM,GH,SEG,keep0:k0,dX:k0[0],dZ:k0[1],m:GD(Math.floor((t||480)/1440)).m},keep=(x,z)=>LANDPAINT.ss(30,46,Math.hypot(x-k0[0],z-k0[1]));
+ // 저장된 마을에서 내가 만든 물도 처음부터 넣어 셈함 (다 연 뒤에 다시 칠하지 않게)
+ try{const sv=DEMO?window.DEMO_DATA:GROW.read(PLACE),q=v=>(v/(2*HX)+.5)*TEX;if(sv&&sv.w){o.WM=WM.slice();for(const k of sv.w.split(';')){const[i,j]=k.split(',').map(Number);if(!Number.isFinite(i)||!Number.isFinite(j))continue;const x0=Math.max(0,Math.round(q(i*CS))),x1=Math.min(TEX,Math.round(q((i+1)*CS))),y0=Math.max(0,Math.round((j*CS/(2*HZ)+.5)*TEX)),y1=Math.min(TEX,Math.round(((j+1)*CS/(2*HZ)+.5)*TEX));for(let y=y0;y<y1;y++)o.WM.fill(1,y*TEX+x0,y*TEX+x1);}}}catch(e){}
+ const done=(d,A,T)=>{LP=LANDPAINT.make({...o,WM,keep},A);LP.season(o.m);vg.putImageData(new ImageData(d,TEX,TEX),0,0);const first=landWait.splice(0);for(const q of first)landMask(...q);tex.needsUpdate=true;try{renderer.initTexture(tex);}catch(e){}ok({T,ms:performance.now()-T0});};
+ const here=()=>{const L=LANDPAINT.make({...o,keep});L.season(o.m);const d=new Uint8ClampedArray(TEX*TEX*4);L.paint(d,0,0,TEX,TEX);done(d,L.arrays(),LANDPAINT.trees(L,o));};
+ try{const w=new Worker(`data/game/js/09_landpaint.js?v=${GAME_V}`);w.onmessage=e=>{w.terminate();done(e.data.d,e.data.A,e.data.T);};w.onerror=e=>{e.preventDefault&&e.preventDefault();w.terminate();here();};w.postMessage(o);}catch(e){here();}}):null;
+// 물을 만들거나 메운 자리만 다시 칠함 (땅 그림 점 자리)
+const landWait=[];function landMask(x0,y0,x1,y1){for(let y=Math.max(0,y0);y<Math.min(TEX,y1);y++)for(let x=Math.max(0,x0);x<Math.min(TEX,x1);x++){const p=(y*TEX+x)*4;WM[y*TEX+x]=texPix[p]===0x4f&&texPix[p+1]===0x8f&&texPix[p+2]===0xc4?1:0;}}
+function landRepaint(x0,y0,x1,y1){if(!LP){landWait.push([x0,y0,x1,y1]);return;}landMask(x0,y0,x1,y1);
+ const m=44,G=TEX/2,a=Math.max(0,x0-m),b=Math.max(0,y0-m),c=Math.min(TEX,x1+m),d=Math.min(TEX,y1+m),g=70;LP.dist(Math.max(0,(a>>1)-g),Math.max(0,(b>>1)-g),Math.min(G,(c>>1)+g),Math.min(G,(d>>1)+g),[a>>1,b>>1,Math.ceil(c/2),Math.ceil(d/2)]);
+ const im=vg.createImageData(c-a,d-b);LP.paint(im.data,a,b,c,d);vg.putImageData(im,a,b);tex.needsUpdate=true;}
+// 철이 바뀌면 여러 장면에 나눠 새로 칠해 둔 뒤 한 번에 바꿈
+let landSeason=null;function landMonth(m){if(!LP||!LP.season(m))return;if(typeof FOREST!=='undefined'&&FOREST)FOREST.season();landSeason={y:0,im:vg.createImageData(TEX,TEX)};}
+function landTick(){const q=landSeason;if(!q)return;const y1=Math.min(TEX,q.y+48),h=y1-q.y;LP.paint(q.im.data.subarray(q.y*TEX*4,y1*TEX*4),0,q.y,TEX,y1);q.y=y1;if(y1>=TEX){landSeason=null;vg.putImageData(q.im,0,0);tex.needsUpdate=true;}}
