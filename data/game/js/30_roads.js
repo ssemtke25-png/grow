@@ -20,7 +20,7 @@ function cellBridge(i,j){return isWater(cx(i),cz(j))||isWater(cx(i)-.8,cz(j))||i
 // 1.0.3 : 회전교차로 가운데 섬 안으로 지나가는 곧은 길 칸 = 그리지도 · 다니지도 않음 (섬은 풀밭 그대로)
 let ISL=new Set();function islandCells(){ISL=new Set();for(const R of Object.values(RR))for(const c of CV(R)){if(!c.ring)continue;const[x,z,r]=c.ring,rin=r-R.w*CS/2-.3;
     for(const[k,q]of roads){if(q.id===R.id)continue;const[i,j]=k.split(',').map(Number);if(Math.hypot(cx(i)-x,cz(j)-z)<rin)ISL.add(k);}}}
-function rebuildRoads(){islandCells();growSignUsed.clear();
+let ROADGEN=0;function rebuildRoads(){ROADGEN++;islandCells();growSignUsed.clear();
   while(roadGroup.children.length){const m=roadGroup.children.pop();m.geometry&&m.geometry.dispose();}
   indexRoads();
   if(!roads.size){for(const m of[lPole,lArm,lBulb,lGlow,lOld,lOldB])m.count=0;RD.clear();refreshAll();return;}

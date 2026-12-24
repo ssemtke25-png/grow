@@ -17,8 +17,8 @@ function rolesFor(k){const n=B[k].job,L=ROLES[k];if(!L)return Array(n).fill('직
   return [L[0][0],...items.map(x=>x[1])];}
 // 길 칸 번호 · 이웃 · 거리판(목적지에서 몇 칸) · 길 찾기
 let RI=new Map(),RC=[],NB=[],ROAD_COMPONENT=new Int32Array(0);const FIELD=new Map(),PATH=new Map(),POLY=new Map();
-function indexRoads(){RI=new Map();RC=[];for(const k of roads.keys()){if(typeof ISL!=='undefined'&&ISL.has(k))continue;RI.set(k,RC.length);RC.push(k.split(',').map(Number));}
-  NB=RC.map(([i,j])=>[[1,0],[-1,0],[0,1],[0,-1]].map(([a,b])=>RI.get(key(i+a,j+b))).filter(x=>x!==undefined));ROAD_COMPONENT=new Int32Array(RC.length).fill(-1);const queue=new Int32Array(RC.length);let component=0;
+function indexRoads(){RI=new Map();RC=[];const NK=new Map(),nk=(i,j)=>(i+8192)*16384+j+8192;for(const k of roads.keys()){if(typeof ISL!=='undefined'&&ISL.has(k))continue;const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1);RI.set(k,RC.length);NK.set(nk(i,j),RC.length);RC.push([i,j]);}
+  NB=RC.map(([i,j])=>{const o=[];let q=NK.get(nk(i+1,j));if(q!==undefined)o.push(q);q=NK.get(nk(i-1,j));if(q!==undefined)o.push(q);q=NK.get(nk(i,j+1));if(q!==undefined)o.push(q);q=NK.get(nk(i,j-1));if(q!==undefined)o.push(q);return o;});ROAD_COMPONENT=new Int32Array(RC.length).fill(-1);const queue=new Int32Array(RC.length);let component=0;
   for(let i=0;i<RC.length;i++){if(ROAD_COMPONENT[i]>=0)continue;let head=0,tail=0;queue[tail++]=i;ROAD_COMPONENT[i]=component;while(head<tail){for(const j of NB[queue[head++]])if(ROAD_COMPONENT[j]<0){ROAD_COMPONENT[j]=component;queue[tail++]=j;}}component++;}FIELD.clear();PATH.clear();POLY.clear();PATHC.clear();CVP.clear();townDirty=true;}   // 0.9.3 : 길이 바뀌면 칸 번호도 바뀌므로 칸 길 기억도 지움 (예전 칸 번호로 건물을 뚫고 가던 것)
 function fieldFor(c){let f=FIELD.get(c);if(f)return f;f=new Int32Array(RC.length).fill(-1);const q=new Int32Array(RC.length);let h=0,t=0;f[c]=0;q[t++]=c;
   while(h<t){const a=q[h++];for(const b of NB[a])if(f[b]<0){f[b]=f[a]+1;q[t++]=b;}}FIELD.set(c,f);return f;}

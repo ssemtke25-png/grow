@@ -62,12 +62,12 @@ function frontInfo(k){if(FRONT_INFO[k])return FRONT_INFO[k];const m=getModel(k);
   return FRONT_INFO[k]=best?{z:best.z+.04,x:Math.max(.35,best.x-.5),wall:1}:{z:B[k].d*CS/2-.35,x:B[k].w*CS/2-.6,wall:0};}
 // 건물번호판 : 일반용 = 위가 뾰족한 오각형 · 관공서용·국가유산용 = 네모
 // 2.9.6 : 2025년부터 바뀐 규칙 배치로 (청색 바탕 · 위에 건물번호, 아래에 도로명) · 그늘과 밤에도 읽히게 스스로 조금 밝음
-function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[k])return plateTexC[k];const H=pent?256:190,cv=document.createElement('canvas'),F='px "Malgun Gothic", "맑은 고딕", "Noto Sans CJK KR", sans-serif';cv.width=320;cv.height=H;const g=cv.getContext('2d');
+function plateTex(name,no,pent){const k=name+'|'+no+'|'+(pent?1:0);if(plateTexC[k])return plateTexC[k];const H=pent?256:190,F='px "Malgun Gothic", "맑은 고딕", "Noto Sans CJK KR", sans-serif',t=lazyTex(320,H,g=>{
   g.fillStyle='#0a56b4';g.fillRect(0,0,320,H);g.strokeStyle='#ffffff';g.lineWidth=6;g.lineJoin='round';
   if(pent){g.beginPath();g.moveTo(160,11);g.lineTo(308,79);g.lineTo(308,244);g.lineTo(12,244);g.lineTo(12,79);g.closePath();g.stroke();}else g.strokeRect(11,11,298,H-22);
   g.fillStyle='#ffffff';g.textAlign='center';g.textBaseline='middle';const fit=(t,s,w,y)=>{g.font='bold '+s+F;while(g.measureText(t).width>w&&s>14){s-=2;g.font='bold '+s+F;}g.fillText(t,160,y);};
-  fit(String(no),pent?116:92,pent?228:270,pent?108:72);fit(name,pent?70:56,272,pent?200:142);const t=new THREE.CanvasTexture(cv);t.anisotropy=4;return plateTexC[k]=t;}
-const plateMat=(name,no,pent)=>{const t=plateTex(name,no,pent);return new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.32,roughness:.5});};
+  fit(String(no),pent?116:92,pent?228:270,pent?108:72);fit(name,pent?70:56,272,pent?200:142);});t.anisotropy=4;return plateTexC[k]=t;}
+const plateMatC=new Map(),plateMat=(name,no,pent)=>{const t=plateTex(name,no,pent);let m=plateMatC.get(t);if(!m)plateMatC.set(t,m=new THREE.MeshStandardMaterial({map:t,emissiveMap:t,emissive:'#ffffff',emissiveIntensity:.32,roughness:.5}));return m;};
 // 오각형 판 (폭 1.02) : 투명하게 도려내지 않고 모양 그대로
 const PENT_GEO=(()=>{const w=1.02,V=[[-.5,-.4],[.5,-.4],[.5,.17],[0,.4],[-.5,.17]],P=[],N=[],U=[];for(let i=1;i<4;i++)for(const j of[0,i,i+1]){const[x,y]=V[j];P.push(x*w,y*w,0);N.push(0,0,1);U.push(x+.5,(y+.4)/.8);}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return g;})();
 // 번호판 자리는 모형·바라보는 쪽·크기가 같으면 늘 같으므로 한 번 찾은 것을 다시 씀 (집집마다 모형을 훑던 것 → 큰 마을 여는 시간 줄임)

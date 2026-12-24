@@ -114,6 +114,9 @@ const growLight275=(()=>{
  window.growChunkBuilt=(c,L)=>{if(c.lod){for(const L of c.lod)for(const g of L.geos)g.dispose();c.lod=null;}c.job=null;if(!ON||!c.g)return;   // 40_buildings 의 rebuildOne 이 구역을 새로 만들 때마다 불러 줌
   const mesh=c.g.children.find(m=>m.userData.cg&&m.material===VCM),rest=c.g.children.filter(m=>m.userData.cg&&m!==mesh&&m.geometry.attributes.position.count>900);
   c.job={c,g:c.g,mesh,rest,L:mesh?L.filter(o=>o.cc&&o.cc.vc.n).map(o=>({o,cc:o.cc})):[],q:0,R:[]};if(!JOBS.includes(c))JOBS.push(c);};
+ // 3.0 : 창문·그림 입힌 벽 묶음도 면 방향·색을 8비트로 (건물 덩어리는 전부터 이렇게 함 · 메모리 3분의 1)
+ function small8(mesh,g0,A,n){const g=new T.BufferGeometry();g.boundingSphere=g0.boundingSphere;for(const k in A){const a=A[k];if(k!=='normal'&&k!=='color'||a.isInterleavedBufferAttribute||a.itemSize!==3){g.setAttribute(k,a);continue;}const s=a.array,nr=k==='normal',q=nr?new Int8Array(n*4):new Uint8Array(n*4);for(let i=0;i<n;i++)for(let j=0;j<3;j++)q[i*4+j]=nr?Math.round(s[i*3+j]*127):Math.round(Math.min(1,s[i*3+j])*255);g.setAttribute(k,new T.InterleavedBufferAttribute(new T.InterleavedBuffer(q,4),3,0,true));}
+  mesh.geometry=g;g0.dispose();}
  function jobStep(c){const J=c.job;if(!J||J.g!==c.g){c.job=null;return true;}
   if(J.q<J.L.length){const V=J.L[J.q++].cc.vc;J.R.push(simplify(V.P,V.N,V.C,V.n,E_BLD));return false;}
   if(J.mesh){const mesh=J.mesh,g0=mesh.geometry,A=g0.attributes;let n=0;for(const x of J.L)n+=x.cc.vc.n;J.mesh=null;if(n!==A.position.count)return false;
@@ -126,8 +129,8 @@ const growLight275=(()=>{
    return false;}
   const mesh=J.rest.pop();if(!mesh){c.job=null;return true;}
   const g0=mesh.geometry,A=g0.attributes,n=A.position.count;if(!g0.boundingSphere)g0.computeBoundingSphere();   // 창문·빛나는 외벽 : 꼭짓점은 그대로 두고 번호표만 (창문은 하나씩 불을 켜고 끄므로)
-  const R=simplify(A.position.array,A.normal.array,A.color?A.color.array:null,n,E_BLD);if(R[SOFT_ON?6:3].length>n*.7)return false;   // 거의 안 줄면 그대로 둠
-  const geos=[g0,...R.map(L=>{const g=new T.BufferGeometry();for(const k in A)g.setAttribute(k,A[k]);g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(L):new Uint16Array(L),1));g.boundingSphere=g0.boundingSphere;return g;})];
+  const R=simplify(A.position.array,A.normal.array,A.color?A.color.array:null,n,E_BLD);small8(mesh,g0,A,n);if(R[SOFT_ON?6:3].length>n*.7)return false;   // 거의 안 줄면 그대로 둠
+  const g1=mesh.geometry,geos=[g1,...R.map(L=>{const g=new T.BufferGeometry(),B=g1.attributes;for(const k in B)g.setAttribute(k,B[k]);g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(L):new Uint16Array(L),1));g.boundingSphere=g0.boundingSphere;return g;})];
   (c.lod||(c.lod=[])).push({mesh,geos,s:g0.boundingSphere,k:0});if(SOFT_ON)mesh.userData.L275={P:A.position.array,I:geos.map(g=>g.index?g.index.array:null),E:E_BLD,cells:runs(A.position.array,null,n/3,R.map(r=>r.src))};return false;}
  function runJobs(ms){if(!JOBS.length)return;const lim=performance.now()+ms;while(JOBS.length&&performance.now()<lim){if(jobStep(JOBS[0]))JOBS.shift();}lodDirty=true;}
  let lodDirty=true;
@@ -152,7 +155,7 @@ const growLight275=(()=>{
   return n;}
  let merged=false;
  function mergeOnce(){if(merged||!window.__ready)return;merged=true;try{mergeStill(dc);
-   const tr=Rail257.trains();if(tr.length){const root=tr[0].cars[0].parent,cars=new Set();for(const t of tr)for(const c of t.cars)cars.add(c);for(const g of root.children.slice())if(g.isGroup&&!cars.has(g))mergeStill(g);}}catch(e){console.warn('붙박이 합치기',e);}}
+   const tr=Rail257.trains();if(tr.length){const root=tr[0].cars[0].parent,cars=new Set();for(const t of tr)for(const c of t.cars)cars.add(c);for(const g of root.children.slice())if(g.isGroup&&!cars.has(g)){mergeStill(g);g.userData.stay275=1;}}}catch(e){console.warn('붙박이 합치기',e);}}
 
  // ── 6. 그리기 직전에 한 번 ──
  if(ON){for(const c of chunks.values())if(c.g)growChunkBuilt(c,built.filter(o=>chunkKey(o)===c.k&&o.t>=1&&!o.dead));}

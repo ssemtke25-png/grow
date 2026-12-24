@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=2.9.9">
+<link rel="stylesheet" href="game-ui.css?v=3.0.0">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=2.9.9"></script>
+<script src="data/game/js/01_places.js?v=3.0.0"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -58,7 +58,7 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <script src="data/game/lib/three.min.js"></script>
 <script src="data/game/lib/OrbitControls.js"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=2.9.9"></script>
+<script src="data/game/js/00_data.js?v=3.0.0"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
@@ -72,6 +72,7 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   // 2.9.3 : 필요한 파일을 한꺼번에 받기 시작함 (전에는 하나 받고 다음 것을 받아 왕복 시간이 쌓였음) · 실행하는 차례는 예전과 똑같음
   const url=f=>`data/game/js/${f}.js?v=${GAME_V}`,json=(u,o)=>fetch(u,o).then(r=>r.json()),hold=p=>{p.catch(()=>{});return p;};
   for(const f of GAME_FILES){const l=document.createElement('link');l.rel='preload';l.as='script';l.href=url(f);document.head.appendChild(l);}
+  if(new URLSearchParams(location.search).get('land')!=='old')try{window.LAND_W=new Worker(url('09_landpaint'));}catch(e){}   // 3.0 : 땅 그림 일꾼을 먼저 깨워 둠 (큰 파일들을 실행하는 동안에는 새 일꾼이 시작을 못 함)
   const fonts=document.fonts?Promise.all([document.fonts.load('16px Jua','한글'),document.fonts.load('16px "Gowun Dodum"','한글')]).catch(()=>{}):null;
   const got={demo:DEMO?hold(json(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})):null,
     meta:hold(json(`data/game/${PLACE}.json`,{cache:'no-cache'})),net:fetch(`data/game/net_${PLACE}.json?v=${GAME_V}`).then(x=>x.ok?x.json():null).catch(()=>null),
@@ -85,13 +86,16 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   try{window.DEM_IMG=await got.dem;}catch(e){showErr('지형 자료를 열지 못했습니다.');return;}
   window.KIT=await got.kit;window.MINI_IMG=await got.mini;window.ROAD_IMG=await got.road;
   if(Object.values(MODELS).some(m=>m.glb)){const Ld=new THREE.GLTFLoader();for(const[k,m]of Object.entries(MODELS))if(m.glb){try{glbCache[k]=await Ld.loadAsync(m.glb);}catch(e){}}}
-  await new Promise((ok,no)=>{let left=GAME_FILES.length;for(const f of GAME_FILES){const s=document.createElement('script');s.async=false;s.src=url(f);s.onload=()=>{if(!--left)ok();};
+  const run=L=>new Promise((ok,no)=>{let left=L.length;for(const f of L){const s=document.createElement('script');s.async=false;s.src=url(f);s.onload=()=>{if(!--left)ok();};
     s.onerror=()=>{if(badFile)return;showErr(`${f}.js 파일을 못 불러왔어요`);badFile=true;no(f);};document.body.appendChild(s);}});
+  await run(GAME_FILES.slice(0,-1));if(typeof LAND_JOB!=='undefined'&&LAND_JOB)await Promise.race([LAND_JOB,new Promise(r=>setTimeout(r,1500))]);   // 다 된 땅 그림을 마을을 세우기 전에 받아 둠 (보내는 동안 마을을 세움)
+  await run(GAME_FILES.slice(-1));
   if(!window.__ready||!window.growUI252)throw new Error('게임 초기화가 끝나지 않았어요');
   if(fonts)await Promise.race([fonts,new Promise(r=>setTimeout(r,1800))]);
   if(typeof FOREST_JOB!=='undefined'&&FOREST_JOB)await Promise.race([FOREST_JOB,new Promise(r=>setTimeout(r,8000))]);   // 2.9.9 : 땅 그림이 다 될 때까지
   if(window.growUI252)growUI252.updateCounts();
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{document.body.classList.remove('booting');document.getElementById('bootScreen').remove();}));
+  const end=window.__bootEnd=()=>{window.__bootEnd=null;const b=document.getElementById('bootScreen');if(!b)return;document.body.classList.remove('booting');b.remove();};
+  if(!(typeof FOREST_JOB!=='undefined'&&FOREST_JOB))requestAnimationFrame(()=>requestAnimationFrame(end));else setTimeout(()=>window.__bootEnd&&end(),4000);
   }catch(e){if(!badFile)showErr('도시를 열지 못했어요: '+(e.message||e));}
 })();
 </script>

@@ -42,6 +42,9 @@ function wPaint(i,j){const x0=cellPx(i),y0=cellPz(j),x1=cellPx(i+1),y1=cellPz(j+
   tg.fillStyle='#4f8fc4';tg.beginPath();tg.moveTo(X0+rtl,Y0);tg.lineTo(X1-rtr,Y0);if(rtr)tg.arcTo(X1,Y0,X1,Y0+rtr,rtr);else tg.lineTo(X1,Y0);
   tg.lineTo(X1,Y1-rbr);if(rbr)tg.arcTo(X1,Y1,X1-rbr,Y1,rbr);else tg.lineTo(X1,Y1);tg.lineTo(X0+rbl,Y1);if(rbl)tg.arcTo(X0,Y1,X0,Y1-rbl,rbl);else tg.lineTo(X0,Y1);
   tg.lineTo(X0,Y0+rtl);if(rtl)tg.arcTo(X0,Y0,X0+rtl,Y0,rtl);else tg.lineTo(X0,Y0);tg.closePath();tg.fill();}
+// 3.0 : 바뀐 물 둘레(12칸)에 길도 철길도 없으면 길은 달라질 것이 없음 → 온 도시의 길을 다시 만들지 않음
+function wRoadNear(A){let i0=1e9,i1=-1e9,j0=1e9,j1=-1e9;for(const k of A){const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1);if(i<i0)i0=i;if(i>i1)i1=i;if(j<j0)j0=j;if(j>j1)j1=j;}i0-=12;i1+=12;j0-=12;j1+=12;
+  const has=M=>{for(const k of M.keys()){const c=k.indexOf(','),i=+k.slice(0,c);if(i<i0||i>i1)continue;const j=+k.slice(c+1);if(j>=j0&&j<=j1)return true;}return false;};return has(roads)||typeof RAIL290!=='undefined'&&has(RAIL290.cells);}
 // 칸 묶음을 바꾼 뒤 : 다시 칠하기 → 물 판정 자료 맞추기 → 땅 파기 → 다리·길 다시
 function wApply(changed){if(!changed.length)return;tg.imageSmoothingEnabled=false;const A=new Set();
   for(const k of changed){A.add(k);const[i,j]=k.split(',').map(Number);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=key(i+a,j+b);if(UW.has(q))A.add(q);}}
@@ -50,14 +53,14 @@ function wApply(changed){if(!changed.length)return;tg.imageSmoothingEnabled=fals
   for(const k of A)if(UW.has(k)){const[i,j]=k.split(',').map(Number);wPaint(i,j);}
   bx0=Math.max(0,bx0);by0=Math.max(0,by0);bx1=Math.min(TEX,bx1);by1=Math.min(TEX,by1);if(bx1<=bx0||by1<=by0)return;
   const ID=tg.getImageData(bx0,by0,bx1-bx0,by1-by0),d=ID.data,ww=bx1-bx0;for(let q=0;q<d.length;q+=4)if(Math.abs(d[q]-79)<=8&&Math.abs(d[q+1]-143)<=8&&Math.abs(d[q+2]-196)<=8){d[q]=79;d[q+1]=143;d[q+2]=196;}tg.putImageData(ID,bx0,by0);   // 물색은 딱 그 색으로 (물 판정이 정확한 색을 봄)
-  for(let y=by0;y<by1;y++)texPix.set(d.subarray((y-by0)*ww*4,(y-by0+1)*ww*4),(y*TEX+bx0)*4);
+  for(let y=by0,p=0;y<by1;y++)for(let x=bx0,o=y*TEX+bx0;x<bx1;x++,o++,p+=4)WM[o]=d[p]===79&&d[p+1]===143&&d[p+2]===196?1:0;
   landRepaint(bx0,by0,bx1,by1);
   // 땅 파기 : 바뀐 곳 둘레 꼭짓점만 다시 (10_world 와 같은 규칙)
   const m=4*k2,u0=(bx0-m)/k2,u1=(bx1+m)/k2,v0=(by0-m)/k2,v1=(by1+m)/k2,i0=Math.max(0,Math.floor(u0/(W-1)*SEG)),i1=Math.min(SEG,Math.ceil(u1/(W-1)*SEG)),j0=Math.max(0,Math.floor(v0/(W-1)*SEG)),j1=Math.min(SEG,Math.ceil(v1/(W-1)*SEG));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const kk=j*(SEG+1)+i,u=i/SEG*(W-1),v=j/SEG*(W-1);let h=GH0[kk];
     if(isWaterPix(u,v)){let n=0;for(const[a,b]of[[3,0],[-3,0],[0,3],[0,-3]])if(isWaterPix(u+a,v+b))n++;h-=n===4?1.2:.5;}GH[kk]=h;pos.setY(kk,h);}
   pos.needsUpdate=true;geo.computeVertexNormals();tex.needsUpdate=true;
-  if(!LOADING){rebridgeAll();rebuildRoads();if(typeof zoneDraw==='function')zoneDraw();refreshAll();}}
+  if(!LOADING){if(wRoadNear(A)){rebridgeAll();rebuildRoads();}if(typeof zoneDraw==='function')zoneDraw();refreshAll();}}
 function waterSave(){return[...UW].join(';');}
 function waterLoad(s){UW.clear();if(!s)return;const L=s.split(';').filter(Boolean);for(const k of L){wBackup(k);UW.add(k);}wApply(L);}
 // 물을 만들 수 있는 칸 : 지도 안 · 건물 아님 · 곧은 길은 다리로 (굽은 길·터널은 안 됨) · 도청 마당 아님

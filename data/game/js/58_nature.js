@@ -33,7 +33,7 @@ function weatherTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24,w=WX
 //  2. 동물 : 강아지(주민과 산책) · 고양이(가게·집 앞에서 어슬렁) · 왜가리(물 위를 날고 물가에 섬 · 경북 도새)
 // ════════════════════════════════════════════════════════════════
 const AM=(g,c)=>new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),1);
-function inst(geo,c,n){const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),n);if(!c)m.setColorAt(0,new THREE.Color('#ffffff'));m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);return m;}
+function inst(geo,c,n){const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({color:c||'#ffffff',roughness:.8}),n);if(!c)m.setColorAt(0,new THREE.Color('#ffffff'));m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=true;scene.add(m);return m;}
 // 강아지 (주민 따라 걸음 · 50_people 의 drawWalkers 에서 그림)
 const DOGMAX=200,dBody=inst(new THREE.SphereGeometry(.30,10,7).scale(.78,.78,1.28).translate(0,.32,0),null,DOGMAX),dHead=inst(new THREE.SphereGeometry(.23,10,7).translate(0,.49,.32),null,DOGMAX),
   dEar=inst(new THREE.SphereGeometry(.18,8,6).scale(1.35,.52,.42).translate(0,.69,.30),'#3a2a20',DOGMAX),dTail=inst(new THREE.BoxGeometry(.06,.06,.25).translate(0,.45,-.38).rotateX(-.5),null,DOGMAX);

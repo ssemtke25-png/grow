@@ -47,7 +47,10 @@ function signCanvas(k){const cv=document.createElement('canvas');cv.width=cv.hei
 const SIGN={juso:signCanvas('juso'),myeong:signCanvas('myeong'),jijeom:signCanvas('jijeom')};
 // 0.9 도로명판 (주소정보시설규칙 별표 2) : 한 방향용 = 가는 쪽 한쪽 끝이 뾰족 · 시작 번호와 끝 번호 / 양방향용 = 양쪽 끝이 뾰족 · 왼쪽 직전 번호 · 오른쪽 직후 번호
 //   kind 'R' (오른쪽 한 방향) · 'L' (왼쪽 한 방향) · 'B' (양방향) · a,b = 번호
-const RSC={};function roadSignTex(name,kind,a,b){const k=[name,kind,a,b].join('|');if(RSC[k])return RSC[k];const cv=document.createElement('canvas');cv.width=512;cv.height=128;const g=cv.getContext('2d');
+// 3.0 : 글씨 그림은 그래픽 쪽으로 보내는 그 순간에만 그림 — 같은 크기끼리 종이 한 장을 돌려 씀 (전에는 판 수백 장이 메모리에 계속 남아 있었음 · 보이는 모양은 그대로)
+const LAZY_CV={};function lazyTex(w,h,draw){const k=w+'x'+h,S=LAZY_CV[k]||(LAZY_CV[k]=(()=>{const cv=document.createElement('canvas');cv.width=w;cv.height=h;return{cv,g:cv.getContext('2d'),own:null};})()),t=new THREE.CanvasTexture(S.cv);
+  Object.defineProperty(t,'image',{configurable:true,get(){if(S.own!==t){S.own=t;const g=S.g;g.save();g.clearRect(0,0,w,h);draw(g);g.restore();}return S.cv;},set(){}});t.growLazy={w,h};return t;}
+const RSC={};function roadSignTex(name,kind,a,b){const k=[name,kind,a,b].join('|');if(RSC[k])return RSC[k];return RSC[k]=lazyTex(512,128,g=>{
   const L=kind==='L'||kind==='B',R=kind==='R'||kind==='B',sh=(o)=>{g.beginPath();g.moveTo(L?4+o:26+o,64);if(L){g.quadraticCurveTo(14+o,22+o,48+o,8+o);}else{g.lineTo(26+o,22+o);g.quadraticCurveTo(26+o,8+o,40+o,8+o);}
     g.lineTo(R?464-o:472-o,8+o);if(R)g.quadraticCurveTo(498-o,22+o,508-o,64);else{g.quadraticCurveTo(486-o,8+o,486-o,22+o);g.lineTo(486-o,64);}
     if(R)g.quadraticCurveTo(498-o,106-o,464-o,120-o);else{g.lineTo(486-o,106-o);g.quadraticCurveTo(486-o,120-o,472-o,120-o);}g.lineTo(L?48+o:40+o,120-o);if(L)g.quadraticCurveTo(14+o,106-o,4+o,64);else{g.quadraticCurveTo(26+o,120-o,26+o,106-o);g.lineTo(26+o,64);}g.closePath();};
@@ -55,8 +58,7 @@ const RSC={};function roadSignTex(name,kind,a,b){const k=[name,kind,a,b].join('|
   if(kind==='B'&&a==null){let fs=66;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>390&&fs>22){fs-=4;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,256,66);}   // 번호 없이 이름만
   else if(kind==='B'){let fs=58;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>270&&fs>22){fs-=4;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,256,66);g.font='bold 34px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(String(a),70,66);g.fillText(String(b),442,66);}
   else{let fs=56;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;while(g.measureText(name).width>280&&fs>22){fs-=4;g.font=`bold ${fs}px "Malgun Gothic", "맑은 고딕", sans-serif`;}g.fillText(name,R?205:307,66);
-    g.font='bold 30px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(R?`${a}→${b}`:`${b}←${a}`,R?410:102,68);}
-  return RSC[k]=new THREE.CanvasTexture(cv);}
+    g.font='bold 30px "Malgun Gothic", "맑은 고딕", sans-serif';g.fillText(R?`${a}→${b}`:`${b}←${a}`,R?410:102,68);}});}
 
 // ── 5. 꼬마 캐릭터 (임시 모양) ──
 function makeKid(k){
