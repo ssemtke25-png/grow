@@ -274,7 +274,7 @@ function posed(im,view,arm,sit){const hip=HIPY[gender][view],A=arm>0&&ARMS[gende
  ctx.save();ctx.translate(A[1][0],A[1][1]+dy);ctx.rotate(view===1?e*2.35:-e*2.75);ctx.translate(-A[1][0],-A[1][1]-dy);path();ctx.clip();ctx.drawImage(im,0,dy);ctx.restore();}
 // fake : 배 안처럼 다른 장면에서 걸을 때 {rel 보는 방향, mv 걷는지}
 window.growSpriteTick=function(dt,requested,fake){
- if(!hero||!fake&&typeof VOYAGE!=='undefined'&&VOYAGE.on)return;attach();const P=hero.position;
+ if(!hero||!fake&&(typeof VOYAGE!=='undefined'&&VOYAGE.on||typeof MYHOME!=='undefined'&&MYHOME.on))return;attach();const P=hero.position;
  if(lastHero!==hero){lastHero=hero;lastX=P.x;lastZ=P.z;active=false;brakeT=0;eased=0;animT=0;paintKey='';}
  const dx=P.x-lastX,dz=P.z-lastZ;lastX=P.x;lastZ=P.z;
  const moved=Math.hypot(dx,dz),moving=fake?fake.mv:!!(requested||PLAY.on)&&moved>Math.max(.006,dt*.10)&&moved<Math.max(8,dt*80)&&!(PLAY.on&&PLAY.car);
