@@ -221,6 +221,9 @@ c=mix(c,vec3(.92,.95,.98),snow*smoothstep(.45,.85,n.y)*.83);
 #ifdef LIT
 e*=lit;
 #endif
+#ifdef GLOW3
+e*=0.;
+#endif
 #ifdef SIGNGLOW
 e*=color;
 #endif

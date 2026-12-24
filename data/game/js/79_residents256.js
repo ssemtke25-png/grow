@@ -121,7 +121,8 @@ function classifyKind(r){
  return female?(id&2?'woman':'woman2'):(id&2?'man':'man2');
 }
 let nearN=0,midN=0;
-function reset(){nearN=midN=0;for(const L of Object.values(batches))for(const b of L)b.n=0;}
+const EXT=()=>typeof PEOPLE314!=='undefined'&&PEOPLE314;   // 3.1.4 : 새 주민이 있는 종류는 그쪽에서 그림
+function reset(){nearN=midN=0;if(EXT())PEOPLE314.reset();for(const L of Object.values(batches))for(const b of L)b.n=0;}
 function pose(r,sw,mat=_r,manual=false){
  if(typeof growSocial273!=='undefined'){const s=growSocial273.pose(r,sw,mat,manual);if(!s)return;mat=s.mat;sw=s.sw;}
  const e=mat.elements,dx=e[12]-camera.position.x,dy=e[13]-camera.position.y,dz=e[14]-camera.position.z;
@@ -129,12 +130,13 @@ function pose(r,sw,mat=_r,manual=false){
  const d2=dx*dx+dy*dy+dz*dz;let level=d2<threshold*threshold?2:d2<65*65?1:0;
  const priority=r===watch||r===sel?.res,nearCap=QUAL==='low'?24:QUAL==='mid'?48:90,midCap=QUAL==='low'?70:QUAL==='mid'?120:180;
  if(level===2&&nearN>=nearCap&&!priority)level=1;if(level===1&&midN>=midCap&&!priority)level=0;if(level===2)nearN++;else if(level===1)midN++;
- const b=batches[kindOf(r)][level];if(b.n>=MAXW)return;
+ const kd=kindOf(r);if(EXT()&&PEOPLE314.has(kd)){PEOPLE314.put(r,kd,level,mat,sw);return;}
+ const b=batches[kd][level];if(b.n>=MAXW)return;
  b.m.setMatrixAt(b.n,mat);b.stride.setX(b.n,sw);b.n++;
 }
-function finish(){for(const L of Object.values(batches))for(const b of L){b.m.count=b.n;if(b.n){b.m.instanceMatrix.needsUpdate=true;b.stride.needsUpdate=true;}}}
+function finish(){if(EXT())PEOPLE314.finish();for(const L of Object.values(batches))for(const b of L){b.m.count=b.n;if(b.n){b.m.instanceMatrix.needsUpdate=true;b.stride.needsUpdate=true;}}}
 // The original draw loop retains time, route, selection, bus, dog and umbrella handling.
 wPose=function(nd,r,sw){pose(r,sw);};
 const prev=drawWalkers;drawWalkers=function(now){reset();growSocial273.frameStart(now);prev(now);growStroll278.visitors(now,pose);if(typeof growLiving272!=='undefined')growLiving272.visitors(now,pose);growSocial273.drawCompanion(pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
-window.growResidents256={kindOf,batches,pose,reset,finish,stats:()=>{let count=0,triangles=0,calls=0,near=0;for(const L of Object.values(batches))for(let j=0;j<L.length;j++){const b=L[j];if(!b.n)continue;count+=b.n;near+=(j===2?b.n:0);calls++;triangles+=b.n*b.m.geometry.index.count/3;}return {count,near,triangles,calls};}};
+window.growResidents256={kindOf,batches,pose,reset,finish,stats:()=>{let count=0,triangles=0,calls=0,near=0;for(const L of Object.values(batches))for(let j=0;j<L.length;j++){const b=L[j];if(!b.n)continue;count+=b.n;near+=(j===2?b.n:0);calls++;triangles+=b.n*b.m.geometry.index.count/3;}if(EXT())PEOPLE314.each((n,t,j)=>{count+=n;near+=j===2?n:0;calls++;triangles+=n*t;});return {count,near,triangles,calls};}};
 })();
