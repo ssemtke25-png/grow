@@ -93,13 +93,15 @@ function demoFarm(){FARM.demoDone=1;if(window.DEMO_DATA?.planningPreview?.layout
 function farmTick(dt,now){if(DEMO_DC&&!FARM.demoDone&&built.length)demoFarm();const D=fDay();if(FARM.day<0)FARM.day=D;if(D!==FARM.day){const n=Math.min(30,D-FARM.day);for(let q=n-1;q>=0;q--)farmNewDay(D-q);FARM.day=D;}
   // 오후 5시 : 아직 목마른 밭은 일하는 농부가 물을 줌 (1칸)
   const h=(gameMin/60)%24;if(h>=17&&FARM.wDay!==D){FARM.wDay=D;for(const o of built)if(needsWater(o)&&!o.fm.w&&o.staff&&o.staff.length){o.fm.w=1;farmDraw(o);}}
-  for(const[uid,G]of FG){const s=G.userData.bub;if(s)s.position.y=G.userData.by+Math.sin(now/300)*.12;}}
+  // 3.1.2 : 작물 표시는 가까운 밭에서만 (멀어지면 작아지며 사라짐) · 건물 뒤에 있으면 가려짐 · 기차·배를 타고 있을 때는 안 보임
+  const lim=typeof grow270!=='undefined'&&grow270.active()?0:PLAY.on?20:95;for(const[uid,G]of FG){const s=G.userData.bub;if(!s)continue;const d=lim?s.getWorldPosition(BV).distanceTo(camera.position):1e9,k=Math.min(1,(lim-d)/(lim*.2));s.visible=k>.03;if(!s.visible)continue;s.scale.set(1.1*k,1.1*k,1);s.position.y=G.userData.by+Math.sin(now/300)*.12;}}
 
 // ── 그리기 ──
 const FG=new Map(),FGEO={sprout:new THREE.ConeGeometry(.09,.25,5),leaf:new THREE.SphereGeometry(.2,7,5),fruit:new THREE.SphereGeometry(.11,7,5),blade:new THREE.ConeGeometry(.05,.55,4),trunk:new THREE.CylinderGeometry(.1,.14,1,6),crown:new THREE.SphereGeometry(.8,9,7),flower:new THREE.SphereGeometry(.05,5,4)};
 const wetM=M('#5a3e28'),coverM=new THREE.MeshStandardMaterial({color:'#f4f8fb',transparent:true,opacity:.32,roughness:.3,side:THREE.DoubleSide,depthWrite:false});
 const BUBC={};function bubble(t){if(BUBC[t])return BUBC[t];const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle='#ffffff';g.beginPath();g.arc(64,58,52,0,7);g.fill();g.beginPath();g.moveTo(48,100);g.lineTo(64,124);g.lineTo(80,100);g.fill();
-  g.font='64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,62);return BUBC[t]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false});}
+  g.font='64px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,62);return BUBC[t]=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),alphaTest:.3});}
+const BV=new THREE.Vector3();
 function plotSpots(o){if(o.k==='farmland'){const L=[];for(const z of[-1.2,-.4,.4,1.2])for(const x of[-1.2,-.4,.4,1.2])L.push([x,z]);return L;}
   if(o.k==='greenhouse'){const L=[];for(const z of[-1.1,0,1.1])for(let q=0;q<6;q++)L.push([-2.3+q*.92,z]);return L;}
   if(o.k==='paddy'){const L=[];for(let a=0;a<8;a++)for(let b=0;b<8;b++)L.push([-2.3+a*.66,-2.3+b*.66]);return L;}
@@ -307,7 +309,7 @@ function ranchTick(dt,now){const h=(gameMin/60)%24,night=h<6||h>=20,rain=WX(fDay
       a.m.position.set(a.x,y,a.z);P.head.rotation.z=hr;P.head.rotation.y=hy;if(P.wl){P.wl.rotation.x=-wing;P.wr.rotation.x=wing;}}}
   for(let k=MOO.length-1;k>=0;k--){const b=MOO[k];b.t+=dt;b.s.position.y+=dt*.4;b.s.material.opacity=Math.max(0,1-b.t/1.6);if(b.t>1.6){b.s.parent&&b.s.parent.remove(b.s);MOO.splice(k,1);}}}
 const MOO=[],MOOC={};function mooBubble(G,a){const t=a.kind==='coop'?'꼬꼬':'음메~';if(!MOOC[t]){const cv=document.createElement('canvas');cv.width=160;cv.height=64;const g=cv.getContext('2d');g.fillStyle='#fff';g.beginPath();g.roundRect?g.roundRect(4,4,152,52,24):g.rect(4,4,152,52);g.fill();g.fillStyle='#4a2e12';g.font='bold 30px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,80,31);MOOC[t]=new THREE.CanvasTexture(cv);}
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:MOOC[t],transparent:true,depthTest:false}));s.scale.set(.9,.36,1);s.position.set(a.x,a.kind==='coop'?.7:1.3,a.z);s.renderOrder=6;G.add(s);MOO.push({s,t:0});}
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:MOOC[t],transparent:true}));s.scale.set(.9,.36,1);s.position.set(a.x,a.kind==='coop'?.7:1.3,a.z);s.renderOrder=6;G.add(s);MOO.push({s,t:0});}
 function ranchNewDay(D){const m=fMon(D);for(const o of built){if(!RANCHK[o.k]||!o.an||!o.an.n)continue;const a=o.an,A=ANIM[o.k];
     if(A.months){if(A.months.includes(m))a.ready=Math.min(a.n*6,a.ready+a.n);}else if(a.fed)a.ready=Math.min(a.n*6,a.ready+a.n*(a.fed>=2?2:1));a.fed=0;ranchDraw(o);}}
 function ranchBuy(o){const a=anOf(o),A=ANIM[o.k];if(a.n>=A.max)return toast(`더 들일 자리가 없어요 (최대 ${A.max})`);if(!FREE&&FARM.gold<A.price)return toast(`돈이 모자라요 · ${A.price}원`);if(!heroNear(o))return toast('마을지킴이가 가까이 가야 해요');
