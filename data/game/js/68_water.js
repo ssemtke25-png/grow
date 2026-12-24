@@ -149,8 +149,8 @@ function wPier(g,o,side){const k=o.k,[w,d]=dims(k,o.rot),[a,b]=side,ex=a*w*CS/2,
     return{end:[gx+ex+a*CS*.65,gz+ez+b*CS*.65]};}
   if(k==='wfish'){const n=Math.max(1,Math.min(2,wReach(gx+ex,gz+ez,a,b,2)));const L=run(n,.7);const px=ex+a*L,pz=ez+b*L,pl=new THREE.Group();box(pl,2,.12,2,wood,0,0,0);
     for(const[sx,sz]of[[-.9,-.9],[.9,-.9],[-.9,.9],[.9,.9]]){cyl(pl,.06,.06,1.6,wood2,sx,-.75,sz,5);cyl(pl,.04,.04,1.2,wood2,sx,.6,sz,5);}box(pl,2.2,.08,2.2,'#2f6a3f',0,1.22,0);
-    for(const[sx,sz]of[[-.5,.6],[.5,.6],[.6,-.4]]){cyl(pl,.16,.18,.45,'#3a6fa0',sx,.28,sz,8);sph(pl,.14,'#f0c9a8',sx,.6,sz);const rod=cyl(pl,.015,.015,1.6,'#333333',sx+a*.5,.75,sz+b*.5,4);rod.rotation.set(b*.9,0,-a*.9);}
-    pl.position.set(px+a*1,top,pz+b*1);g.add(pl);return{end:[gx+px+a*2.2,gz+pz+b*2.2]};}
+    // 3.1.5 : 낚시꾼은 79_lake315 가 움직이게 그림 (물 쪽을 보고 나란히)
+    pl.position.set(px+a*1,top,pz+b*1);g.add(pl);const s=[-.62,0,.62].map(q=>[gx+px+a*1.45+(b?q:0),gz+pz+b*1.45+(a?q:0)]);return{end:[gx+px+a*2.2,gz+pz+b*2.2],fish:{seats:s,y:gy+top+.06,a,b}};}
   if(k==='wfount'){const n=Math.max(1,wReach(gx+ex,gz+ez,a,b,4));const r=Math.min(n,3);const c=[gx+ex+a*CS*Math.max(1.1,r-.5),gz+ez+b*CS*Math.max(1.1,r-.5)];return{end:c,fount:c};}
   const n=Math.max(1,Math.min(k==='wleisure'?3:2,wReach(gx+ex,gz+ez,a,b,3)));const L=run(n,k==='wleisure'?1:.8);return{end:[gx+ex+a*L,gz+ez+b*L],side:[a,b]};}
 {const _mb=makeBuilt;makeBuilt=function(k,i0,j0,rot){const R=_mb(k,i0,j0,rot);if(B[k]&&B[k].shore){const o={k,i0,j0,rot},side=wSide(o);if(side){try{R.g.userData.wp=wPier(R.g,o,side);R.g.userData.wp.side=side;}catch(e){console.warn(e);}}}return R;};}
