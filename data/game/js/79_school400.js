@@ -70,7 +70,7 @@ const SCHOOL400=(()=>{
  const line=(g,x0,z0,x1,z1,w=.07,c='rgba(255,253,246,.92)')=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='butt';g.beginPath();g.moveTo(x0,z0);g.lineTo(x1,z1);g.stroke();},rrect=(g,x,z,w,h,r)=>{g.beginPath();g.moveTo(x+r,z);g.arcTo(x+w,z,x+w,z+h,r);g.arcTo(x+w,z+h,x,z+h,r);g.arcTo(x,z+h,x,z,r);g.arcTo(x,z,x+w,z,r);g.closePath();};
  // 바깥 빛 : 하늘색이 시각 따라
  const SKY=[new T.Color('#26324c'),new T.Color('#d6e8ee')],cc=new T.Color();
- function outLight(q){const h=(gameMin/60)%24,day=ez(5.6,7.4,h)*(1-ez(17.8,19.8,h));q.hemi.intensity=lerp(.34,.66,day);q.hemi.color.set(day>.5?'#ffffff':'#aebbe8');q.sun.intensity=lerp(.14,.40,day);q.uIn.set(day>.5?'#fffaf0':'#c9d2f0').multiplyScalar(lerp(.16,.32,day));cc.copy(SKY[0]).lerp(SKY[1],day);const dusk=max(0,1-abs(h-18.3)/1.1);if(dusk)cc.lerp(new T.Color('#f3c9a0'),dusk*.6);q.bg.copy(cc);const f=A.O().farM;if(f)f.color.copy(cc);}
+ function outLight(q,lo=.34){const h=(gameMin/60)%24,day=ez(5.6,7.4,h)*(1-ez(17.8,19.8,h));q.hemi.intensity=lerp(lo,.66,day);q.hemi.color.set(day>.5?'#ffffff':'#aebbe8');q.sun.intensity=lerp(.14,.40,day);q.uIn.set(day>.5?'#fffaf0':'#c9d2f0').multiplyScalar(lerp(lo>.4?.24:.16,.32,day));cc.copy(SKY[0]).lerp(SKY[1],day);const dusk=max(0,1-abs(h-18.3)/1.1);if(dusk)cc.lerp(new T.Color('#f3c9a0'),dusk*.6);q.bg.copy(cc);const f=A.O().farM;if(f)f.color.copy(cc);}
 
  // ════ 6. 놀이터 놓기 ════
  function playArea(p,x,z,k=1){const g={};const P=(id,a,b,r=0,c)=>p.put(id,x+a,z+b,r,c);

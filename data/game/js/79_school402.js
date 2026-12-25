@@ -76,12 +76,12 @@
  const vTop=n=>n*.172+.27;
 
  // ── 농구 ──
- function hoop(){const b=S().ball;let n=0,ok=0,ph='aim',t=0,g=0,res=0,zn=.18;b.own=HE;const hx=-3.9,hz=RIM[2];
-  start({k:'hoop',at:[hx+.3,hz+.4,-PI/2],off(){b.own=null;b.vx=1;b.vz=.6;b.vy=0;},tick(dt){t+=dt;hud(`슛 ${min(5,n+1)}/5 · 골 <b>${ok}</b>`);const j=ph==='shot'?max(0,sin(min(1,t/.5)*PI))*.18:0;setHE(hx,j,hz,-PI/2);if(ph==='aim'){g=.5+.5*sin(this.t*2.5);gauge(g,.62,.62+zn);const c=.42*HS;b.x=hx-c-.05;b.y=.95*HS+.06+abs(sin(this.t*2.2))*.03;b.z=hz;b.g.position.set(b.x,b.y,b.z);}else{gauge();if(ph==='shot'&&t>.18){ph='fly';t=0;const TT=.86,tx=res===1?RIM[0]:RIM[0]+(res===2?.72:-.42),ty=res===1?RIM[1]+.10:RIM[1]+(res===2?-.05:.42);b.x=hx-.30;b.y=1.42;b.z=hz;b.vx=(tx-b.x)/TT;b.vz=0;b.vy=(ty-b.y)/TT+4.5*TT;noise(.05,500,.12);}
+ function hoop(){const b=S().ball;let n=0,ok=0,ph='aim',t=0,g=0,res=0,zn=.27;b.own=HE;const hx=-3.9,hz=RIM[2];
+  start({k:'hoop',at:[hx+.3,hz+.4,-PI/2],off(){b.own=null;b.vx=1;b.vz=.6;b.vy=0;},tick(dt){t+=dt;hud(`슛 ${min(5,n+1)}/5 · 골 <b>${ok}</b>`);const j=ph==='shot'?max(0,sin(min(1,t/.5)*PI))*.18:0;setHE(hx,j,hz,-PI/2);if(ph==='aim'){g=.5+.5*sin(this.t*1.85);gauge(g,.60,.60+zn);const c=.42*HS;b.x=hx-c-.05;b.y=.95*HS+.06+abs(sin(this.t*2.2))*.03;b.z=hz;b.g.position.set(b.x,b.y,b.z);}else{gauge();if(ph==='shot'&&t>.18){ph='fly';t=0;const TT=.86,tx=res===1?RIM[0]:RIM[0]+(res===2?.72:-.42),ty=res===1?RIM[1]+.10:RIM[1]+(res===2?-.05:.42);b.x=hx-.30;b.y=1.42;b.z=hz;b.vx=(tx-b.x)/TT;b.vz=0;b.vy=(ty-b.y)/TT+4.5*TT;noise(.05,500,.12);}
      else if(ph==='fly'){b.vy-=9*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.g.position.set(b.x,b.y,b.z);b.g.rotation.z+=dt*7;if(t>=.86){n++;t=0;ph='end';if(res===1){ok++;b.vx=0;b.vz=0;b.vy=-2;noise(.22,4200,.10);big('골인!',1);wow();jing([79,84,88]);}else{b.vx=res===2?1.6:2.6;b.vz=R(-1,1);b.vy=1.4;noise(.07,320,.18);big(res===2?'조금 짧았어요':'조금 길었어요',1);}b.own=null;}}
-     else if(ph==='end'&&t>1.8){if(n>=5){stop(1);I8.gest(ok>=3?'cheer':'clap');over('hoop',ok===5?'다섯 개 모두 골인!':`${ok}개 넣었어요`,`<p>${ok>=4?'농구 선수 같아요!':ok>=2?'손끝 감각이 좋아요.':'초록 칸에 멈추면 쏙 들어가요.'}</p>`,hoop,{v:ok});}else{b.own=HE;ph='aim';t=0;zn=max(.10,zn-.012*ok);}}}},
+     else if(ph==='end'&&t>1.8){if(n>=5){stop(1);I8.gest(ok>=3?'cheer':'clap');over('hoop',ok===5?'다섯 개 모두 골인!':`${ok}개 넣었어요`,`<p>${ok>=4?'농구 선수 같아요!':ok>=2?'손끝 감각이 좋아요.':'초록 칸에 멈추면 쏙 들어가요.'}</p>`,hoop,{v:ok});}else{b.own=HE;ph='aim';t=0;zn=max(.21,zn-.006*ok);}}}},
    pose(){const u=ph==='shot'?ez(0,.22,t):ph==='fly'?1-ez(.3,.6,t):0;return{x:HE.x,y:HE.y,z:HE.z,h:-PI/2,hr:mixA([-.17,.98,.42],[-.12,1.95,.32],u),hl:mixA([.17,.98,.42],[.16,1.90,.30],u),hs:26,nod:-.10-.06*u,...(ph==='end'&&res===1?{hr:[-.5,1.85,.1],hl:[.5,1.85,.1],fx:1}:{fx:ph==='end'?7:6}),live:1};},
-   btns(){return ph==='aim'?[['슛!',()=>{if(ph!=='aim')return;res=g>=.62&&g<=.62+zn?1:g<.62?2:3;ph='shot';t=0;},1],stopB()]:[['날아가요!',()=>{}],stopB()];},cam(a,b1){A.O().yaw=lerp(A.O().yaw,.62,.05);camD(a,b1,-5.5,1.25,hz,8.2,.26);}});say('초록 칸에 왔을 때 「슛!」을 눌러요');}
+   btns(){return ph==='aim'?[['슛!',()=>{if(ph!=='aim')return;res=g>=.60&&g<=.60+zn?1:g>=.55&&g<=.65+zn&&Math.random()<.5?1:g<.60?2:3;ph='shot';t=0;},1],stopB()]:[['날아가요!',()=>{}],stopB()];},cam(a,b1){A.O().yaw=lerp(A.O().yaw,.62,.05);camD(a,b1,-5.5,1.25,hz,8.2,.26);}});say('초록 칸에 왔을 때 「슛!」을 눌러요');}
  const mixA=(a,b,u)=>a.map((v,i)=>lerp(v,b[i],u));
 
  // ── 피구 ── 날아오는 공 피하기

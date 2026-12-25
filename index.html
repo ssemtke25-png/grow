@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=5.0.0">
+<link rel="stylesheet" href="game-ui.css?v=5.1.0">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=5.0.0"></script>
+<script src="data/game/js/01_places.js?v=5.1.0"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -56,9 +56,9 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
-<script src="data/game/lib/OrbitControls.js?v=5.0.0"></script>
+<script src="data/game/lib/OrbitControls.js?v=5.1.0"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=5.0.0"></script>
+<script src="data/game/js/00_data.js?v=5.1.0"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){

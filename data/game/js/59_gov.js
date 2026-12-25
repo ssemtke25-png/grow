@@ -222,7 +222,7 @@ let fcDay=-1,fcNow=-1;function tvTick(){const hasTV=built.some(o=>o.k==='tv'&&o.
 const ZONE=new Set();let zoneMesh=null;const zoneMat=new THREE.MeshStandardMaterial({color:'#b35d58',roughness:.95,polygonOffset:true,polygonOffsetFactor:-2.5,polygonOffsetUnits:-3});
 let zoneSig='';function buildZones(){ZONE.clear();const clear=()=>{if(zoneMesh){scene.remove(zoneMesh);zoneMesh.geometry.dispose();zoneMesh=null;}zoneSig='';};
   const S=built.filter(o=>['elem','kinder','daycare'].includes(o.k)&&o.road&&o.door!=null);if(!S.length)return clear();
-  for(const o of S){const[i0,j0]=RC[o.door];for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){if(a*a+b*b>40)continue;const k=key(i0+a,j0+b),r=roads.get(k);if(r&&!r.tn&&!r.br)ZONE.add(k);}}
+  for(const o of S){const[i0,j0]=RC[o.door];for(let a=-6;a<=6;a++)for(let b=-6;b<=6;b++){if(a*a+b*b>40)continue;const k=key(i0+a,j0+b),r=roads.get(k);if(r&&!r.tn&&!r.br&&!LANES.foot(i0+a,j0+b))ZONE.add(k);}}
   const sig=ROADGEN+'|'+[...ZONE].join(';');if(zoneMesh&&sig===zoneSig)return;const g=RD.pave(ZONE),old=zoneMesh&&zoneMesh.geometry.attributes.position.array,nw=g.attributes.position.array;if(old&&old.length===nw.length&&old.every((v,i)=>v===nw[i])){g.dispose();zoneSig=sig;return;}clear();zoneSig=sig;   // 3.0 : 길도 보호구역도 그대로면 다시 만들지 않음 (집 하나 지을 때마다 새로 만들어 온 도시를 다시 그리게 하던 것)
   zoneMesh=new THREE.Mesh(g,zoneMat);zoneMesh.receiveShadow=true;scene.add(zoneMesh);}
 const inZone=(x,z)=>ZONE.has(key(...cellOf(x,z)));

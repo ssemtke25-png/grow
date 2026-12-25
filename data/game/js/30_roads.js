@@ -29,8 +29,8 @@ let ROADGEN=0;function rebuildRoads(){ROADGEN++;islandCells();growSignUsed.clear
   roadSigns(deco);gateDeco(deco);bakeDeco(deco);refreshAll();}
 // 도로명판 : 길 시작 「1→끝번호」 · 끝 「1←끝번호」 · 중간 교차로 양방향 (왼쪽 직전 번호 · 오른쪽 직후 번호) · 판은 길과 나란히, 앞뒤 두 장
 const growSignUsed=new Set();
-function roadSigns(deco){for(const id in RR){const R=RR[id];if(!R.name||!R.path||!R.path.length)continue;const w=R.w,L=R.path.length-1,NE=2*L+2,ring=CV(R).some(c=>c.ring),spots=ring?[[0,'s']]:[[0,'s'],[L,'e']];if(!L)spots.length=1;
-    if(!ring){let lastJ=-99;for(let n=3;n<L-2;n++){if(n-lastJ<8)continue;const[pi,pj]=R.path[n];let J=false;for(let a=-1;a<=w&&!J;a++)for(let c=-1;c<=w&&!J;c++){if(a>=0&&a<w&&c>=0&&c<w)continue;const q=roads.get(key(pi+a,pj+c));if(q&&q.id!==R.id&&!q.tn)J=true;}if(J){spots.push([n,'m']);lastJ=n;}}}
+function roadSigns(deco){for(const id in RR){const R=RR[id];if(!R.name||!R.path||!R.path.length)continue;const w=R.w,L=R.path.length-1,NE=2*L+2,ring=CV(R).some(c=>c.ring),spots=ring?[[0,'s']]:[[0,'s'],[L,'e']];if(!L)spots.length=1;if(/^playway/.test(R.type)&&L)spots.shift();if(/^playway/.test(R.type)&&L<5)continue;
+    if(!ring&&!/^playway/.test(R.type)){let lastJ=-99;for(let n=3;n<L-2;n++){if(n-lastJ<8)continue;const[pi,pj]=R.path[n];let J=false;for(let a=-1;a<=w&&!J;a++)for(let c=-1;c<=w&&!J;c++){if(a>=0&&a<w&&c>=0&&c<w)continue;const q=roads.get(key(pi+a,pj+c));if(q&&q.id!==R.id&&!q.tn)J=true;}if(J){spots.push([n,'m']);lastJ=n;}}}
     for(const[n,kind]of spots){const S=RD.signSite(R,n,growSignUsed);if(!S)continue;const nb=R.path[Math.min(L,n+1)],pb=R.path[Math.max(0,n-1)];let tx=S.tx,tz=S.tz;if((nb[0]-pb[0])*tx+(nb[1]-pb[1])*tz<0){tx=-tx;tz=-tz;}   // (tx,tz) : 번호가 커지는 쪽
       const sw=Math.min(3.3,Math.max(2.4,w*CS-.4)),g2=new THREE.Group(),no=2*n+2,ry0=Math.atan2(-tz,tx);cyl(g2,.09,.09,3.29,'#8a96a6',0,1.645,0,6);
       for(let side=0;side<2;side++){const back=!!side;let tex;   // 앞 : 판 오른쪽이 번호 커지는 쪽 · 뒤 : 반대

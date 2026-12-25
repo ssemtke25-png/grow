@@ -17,7 +17,7 @@ const MV=(()=>{
  let topP=0;function pop(){const r=HN[0];topP=HP[0];const p=HP[--hn],n=HN[hn];let i=0;for(;;){let c=2*i+1;if(c>=hn)break;if(c+1<hn&&HP[c+1]<HP[c])c++;if(HP[c]>=p)break;HP[i]=HP[c];HN[i]=HN[c];i=c;}HP[i]=p;HN[i]=n;return r;}
 
  // ── 2. 차 길 그물 : 길 칸을 「길 토막」(같은 길·같은 순서)으로 묶음 → 넓은 길도 점 하나라 빠름 ──
- const FAC={blvd:.72,street:1,alley:1.55,dirt:2.2,dirt2:1.9,gravel:2.2,gravel2:1.9,slab:2.4,slab2:2,cobble:2.4,cobble2:2,brick:2.2,brick2:1.8,lane:60,lane2:60};
+ const FAC={blvd:.72,street:1,alley:1.55,dirt:2.2,dirt2:1.9,gravel:2.2,gravel2:1.9,slab:2.4,slab2:2,cobble:2.4,cobble2:2,brick:2.2,brick2:1.8,lane:60,lane2:60,playway:60,playway2:60};
  let CG=null;
  function carGraph(){if(CG&&CG.road===RI)return CG;const n=RC.length,node=new Int32Array(n),ids=new Map(),rep=[],rid=[],sg=[],segs=new Map();
   for(let c=0;c<n;c++){const[i,j]=RC[c],r=roads.get(key(i,j)),R=r&&RR[r.id],k=!r?'x'+c:r.cv?'c'+c:r.id+':'+r.idx;let q=ids.get(k);

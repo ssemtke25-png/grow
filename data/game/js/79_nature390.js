@@ -24,7 +24,8 @@ const NATURE390=(()=>{
   frogs:()=>make('frogs',9,x=>{for(let k=0;k<7;k++){const ty=k%3===0?1:0,per=ty?rnd(1.5,2.2):rnd(.40,.62),g=rnd(.05,.16),run=rnd(2.5,5),at=rnd(0,9);for(let t=0;t<run;t+=per*rnd(.93,1.07))croak(x,(at+t)%9,ty,g);}}),
   cricket:()=>make('cricket',6,(x,N)=>{for(let k=0;k<3;k++){const f=[4350,4750,3950][k],per=[.92,1.31,.78][k],g=[.16,.09,.11][k],of=rnd(0,1);for(let c=0;c*per<6-.4;c++)for(let q=0;q<4;q++){const s=floor((of*per+c*per+q*.045)*SRt);for(let n=0;n<.030*SRt;n++)x[(s+n)%N]+=sin(TAU*f*n/SRt)*sin(PI*n/(.030*SRt))*g*(.6+q*.14);}}for(let n=0;n<N;n++){const t=n/SRt;x[n]+=sin(TAU*3300*t)*.030*(.5+.5*sin(TAU*t*21))*(.5+.5*sin(TAU*t/3));}}),
   cicada:()=>make('cicada',8,(x,N)=>{let a=0,b=0;for(let n=0;n<N;n++){const t=n/SRt,u=(t%2)/2,e=min(1,u*5)*min(1,(1-u)*2.4),w=Math.random()*2-1;a+=.42*(w-a);b+=.12*(a-b);x[n]=(sin(TAU*3900*t+3*sin(TAU*88*t))*.5+(a-b)*.9)*(.35+.65*abs(sin(PI*88*t)))*(.25+.75*e*(.7+.3*sin(TAU*t*5)))*.35;}}),
-  leaf:()=>make('leaf',10,(x,N)=>{let a=0,b=0;for(let n=0;n<N;n++){const t=n/N*TAU,w=Math.random()*2-1;a+=.22*(w-a);b+=.03*(a-b);x[n]=(a-b)*(.35+.30*sin(t*2)+.22*sin(t*3+1)+.13*sin(t*7+2))*1.3;}}),
+// 5.1 : 나뭇잎 바람 — 밀려왔다 빠지는 느낌(파도처럼 들림)을 없애고, 잎이 사각사각 스치는 높고 고른 소리로
+  leaf:()=>make('leaf',12,(x,N)=>{let a=0,b=0;for(let n=0;n<N;n++){const t=n/N*TAU,w=Math.random()*2-1;a+=.62*(w-a);b+=.30*(a-b);x[n]=(a-b)*(.20+.02*sin(t*2)+.02*sin(t*5+1));}for(let k=0;k<520;k++){const s=floor(Math.random()*N),d=floor(rnd(.012,.055)*SRt),g=rnd(.03,.16);let p=0;for(let n=0;n<d;n++){const w=Math.random()*2-1,h=w-p;p=w;x[(s+n)%N]+=h*.5*g*sin(PI*n/d);}}}),
   stream:()=>make('stream',7,(x,N)=>{let a=0,b=0;for(let n=0;n<N;n++){const w=Math.random()*2-1;a+=.16*(w-a);b+=.02*(a-b);x[n]=(a-b)*.32*(.8+.2*sin(n/N*TAU*5));}for(let k=0;k<330;k++){const s=floor(Math.random()*N),f=rnd(480,1500),d=rnd(.018,.055),g=rnd(.02,.11);for(let n=0;n<d*SRt*2.4;n++){const t=n/SRt;x[(s+n)%N]+=sin(TAU*(f*t+f*1.6*t*t/d*.18))*exp(-t/d*2.6)*min(1,n/30)*g;}}}),
   lake:()=>make('lake',11,(x,N)=>{let a=0,b=0;for(let n=0;n<N;n++){const t=n/N*TAU,w=Math.random()*2-1;a+=.06*(w-a);b+=.006*(a-b);x[n]=(a-b)*(.34+.30*max(0,sin(t*4))+.24*max(0,sin(t*3+2)))*2.4;}for(let k=0;k<46;k++){const s=floor(Math.random()*N),f=rnd(260,620),d=rnd(.04,.09),g=rnd(.02,.07);for(let n=0;n<d*SRt*2.4;n++){const t=n/SRt;x[(s+n)%N]+=sin(TAU*(f*t+f*t*t/d*.22))*exp(-t/d*2.4)*min(1,n/60)*g;}}}),
   sea:()=>make('sea',15,(x,N)=>{let a=0,b=0,c=0;for(let n=0;n<N;n++){const t=n/N,w=Math.random()*2-1;let e=0;for(const[s,l]of[[.02,.42],[.52,.44]]){const u=((t-s+1)%1)/l;if(u<1)e=max(e,u<.35?Math.pow(u/.35,1.6):Math.pow(1-(u-.35)/.65,1.5));}a+=(.05+.26*e)*(w-a);b+=.01*(a-b);x[n]=(a-b)*(.16+.95*e)*.85;}})};
@@ -51,7 +52,7 @@ const NATURE390=(()=>{
    S.vol=vol;S.nt=nt;S.m=m;S.h=h;S.rain=rain;S.f=F;bus.gain.setTargetAtTime(vol*1.5,AC.currentTime,.7);lp.frequency.setTargetAtTime(cut,AC.currentTime,.5);
    if(vol>.01)near(F.x,F.z);const w=wt.d<30?1-wt.d/30:0,wn=w*w,cold=m===12||m<=2;
    layer('stream',wt.k==='r'?wn*.85:0);layer('lake',wt.k==='l'?wn*.34:0);layer('sea',wt.k==='s'||voy()?max(wn,voy()?.4:0)*.62:0);
-   layer('leaf',(snow?.10:rain?.05:.13)*(cold?.8:1));
+   layer('leaf',(snow?.03:rain?.04:.11)*(cold?.35:1)*(nt?.6:1));
    layer('cricket',!rain&&m>=6&&m<=10?(nt?.36:dusk?.16:0)*(m===10?.6:1):0);
    layer('frogs',m>=4&&m<=9&&(nt||dusk||rain)&&wt.k!=='s'?(wt.d<30?.10+wn*.62:0)*(m<=8?1:.4)*(rain?1.15:1):0);
    layer('cicada',!rain&&(m===7||m===8)&&h>=8&&h<18.4?.12:0);}

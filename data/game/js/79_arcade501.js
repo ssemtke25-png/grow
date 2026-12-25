@@ -103,7 +103,7 @@
   if(abs(P.x)>HL-PR){const s=Math.sign(P.x);if(abs(P.z)<HG-PR*.55){if(abs(P.x)>HL+.01){ev('goal',s);return;}}else{P.x=s*(HL-PR);if(P.vx*s>0){ev('wall',abs(P.vx));P.vx*=-.92;P.sw=P.vz*3;}}}
   for(const m of t.M){const dx=P.x-m.x,dz=P.z-m.z,d=hypot(dx,dz);if(d<PR+MR){const nx=d>1e-5?dx/d:1,nz=d>1e-5?dz/d:0,u=(P.vx-m.vx)*nx+(P.vz-m.vz)*nz;P.x=m.x+nx*(PR+MR+.001);P.z=m.z+nz*(PR+MR+.001);if(u<0){P.vx-=1.88*u*nx;P.vz-=1.88*u*nz;const v=hypot(P.vx,P.vz),mx=4.7;if(v>mx){P.vx*=mx/v;P.vz*=mx/v;}P.sw=(nx*P.vz-nz*P.vx)*4;ev('hit',-u,m);}
     if(abs(P.z)>HW-PR)P.z=Math.sign(P.z)*(HW-PR);if(abs(P.x)>HL-PR&&abs(P.z)>HG)P.x=Math.sign(P.x)*(HL-PR);}}}
- const AI=[{n:'쉬움',sp:.95,er:.16,re:.30,who:p=>p.age<14},{n:'보통',sp:1.75,er:.08,re:.16,who:p=>p.age>=19&&p.age<60},{n:'어려움',sp:3.0,er:.03,re:.06,who:p=>p.age>=14}];
+ const AI=[{n:'쉬움',sp:.60,er:.24,re:.42,k:.74,who:p=>p.age<14},{n:'보통',sp:.95,er:.17,re:.28,k:.84,who:p=>p.age>=19&&p.age<60},{n:'어려움',sp:1.95,er:.07,re:.12,k:.96,who:p=>p.age>=14}];
  // 컴퓨터 손 : 막다가, 느린 퍽이 오면 다가가서 침
  function brain(t,i,L,dt){const m=t.M[i],P=t.P,s=i?1:-1;m.sp=L.sp;m.bt=(m.bt||0)-dt;if(m.bt>0)return;m.bt=L.re*R(.7,1.3);m.e=(m.e===undefined?0:m.e*.5)+gauss()*L.er;const my=P.x*s>.02,v=hypot(P.vx,P.vz);if(my&&(v<L.sp*1.15||P.vx*s<.35)){const a=atan2(-m.z*.0+R(-.18,.18)-P.z,-s*HL-P.x);m.tx=P.x-cos(a)*.02+(P.x*s<abs(m.x)-.02?-s*.10:s*.16);m.tz=P.z+m.e*.5;if(P.x*s>abs(m.x)+.02){m.tx=s*(HL-MR);m.tz=P.z>0?P.z-.28:P.z+.28;}}else{const pr=P.vx*s>.1?P.z+P.vz*min(1.0,(s*.98-P.x)*s/max(.3,P.vx*s)):P.z*.55;let z=pr;while(abs(z)>HW-PR)z=Math.sign(z)*(2*(HW-PR))-z;m.tx=s*(.98+(P.vx*s>1.6?.08:0));m.tz=clamp(z+m.e,-.42,.42);}}
  function hockMenu(){openCard('에어하키','<p>채를 끌어서 퍽을 쳐요. 상대 골에 먼저 5번 넣으면 이겨요!</p>',[...AI.map((l,i)=>[['꼬마와 (쉬움)','어른과 (보통)','고수와 (어려움)'][i],()=>{shut();hock({lv:i});},i===0]),['둘이서 하기',()=>{shut();hock({two:1});},1],['닫기',shut]]);}
@@ -117,7 +117,7 @@
    tick(dt){SFX.air(.011);hud(`<span>${nm[0]} <b>${sc[0]}</b></span><span>:</span><span><b>${sc[1]}</b> ${nm[1]}</span>`);tm+=dt;const w=A.O().yaw;
     // 자판 : 둘이서 할 때 오른쪽 사람은 화살표(WASD)
     if(kx||kz){const i=md.two?1:0,m=t.M[i];m.tx=clamp(m.x+kx*.28,i?MR:-HL+MR,i?HL-MR:-MR);m.tz=clamp(m.z+kz*.28,-HW+MR,HW-MR);if(ID[i]!==null)ID[i]=null;m.sp=2.8;m.kb=1;}else for(const m of t.M)if(m.kb){m.kb=0;m.tx=m.x;m.tz=m.z;}
-    if(L&&ph==='play')brain(t,1,L,dt);const n=6;for(let i=0;i<n;i++)hstep(t,dt/n,ev);
+    if(L&&ph==='play')brain(t,1,L,dt);const n=6,kd=(L?L.k:.92)*dt/n;for(let i=0;i<n;i++)hstep(t,kd,ev);   // 5.1 : 퍽이 도는 빠르기도 난이도에 맞춤
     if(ph==='cd'){P.vx=P.vz=0;const o=Math.ceil(cd);if(!op||op.at7||tm>5)cd-=dt;if(cd>0)big(String(Math.ceil(cd)),.3);if(Math.ceil(cd)!==o&&cd>0)SFX.tick();if(cd<=0){ph='play';big('시작!',.6);SFX.go();P.vz=R(-.2,.2);}}
     else if(ph==='play'){const v=hypot(P.vx,P.vz);st=v<.10?st+dt:0;if(st>3.2&&abs(P.x)<PR*1.2||st>7){st=0;P.vx=(sd=1-sd)?.5:-.5;P.vz=R(-.3,.3);}}
     else if(ph==='goal'){P.dr=min(.4,P.dr+dt*1.4);if(sc[0]>=W1||sc[1]>=W1){if(tm>1.4){done();return;}}else if(tm>1.3){face1(sv);SFX.puck(.3);ph='play';st=0;}}
@@ -133,7 +133,7 @@
  ROLE.hock=i=>(p,dt)=>{const t=HT[1];if(!t)return;const x=t.x+(i?1:-1)*(HL+.62);if(!p.at8){if(run(p,x,t.z,2.4,dt))p.at8=1;return;}p.x=x;p.z+=(t.z+t.M[i].z*.55-p.z)*min(1,dt*6);p.h=i?-PI/2:PI/2;p.y=p.up5>0?abs(sin(X().t*8))*.08:0;p.sw=p.up5>0?6+sin(X().t*12)*.4:0;p.ln=.10;if(p.up5>0)p.up5-=dt;};
  G.tick.push((X1,s,dt)=>{const t=HT[1];if(!t)return;const L=folk().filter(p=>p.at8);if(L.length<2)return;const nr=!PL()&&hypot(HE.x-t.x,HE.z-t.z)<6,P=t.P;if(P.dr){P.dr=min(.4,P.dr+dt*1.4);t.w-=dt;if(t.w<0){P.dr=0;P.x=t.sv*.4;P.z=0;P.vx=P.vz=0;}}brain(t,0,AI[1],dt);brain(t,1,AI[1],dt);for(let i=0;i<3;i++)hstep(t,dt/3,(k,a)=>{if(k==='goal'&&!P.dr){P.dr=.001;t.w=1.5;t.sv=a;const q=L.find(p=>(p.x<t.x?1:-1)===a);if(q){q.up5=1.4;q.sm=1.4;if(nr)bub(q,pick(['골인!','이겼다!','내 골이다!']));}if(nr)SFX.tune([79,84],.09,.22,.035);}else if(nr){if(k==='hit')SFX.puck(a/4.2*.16);else if(k==='wall')SFX.wall(a/4*.2);}});show(t);});
  // 지금 하고 있는 것 밖에서 시험할 때
- Object.assign(Q,{mole,claw,hock,CM:()=>CM,HT:()=>HT,MO:()=>MO});
+ Object.assign(Q,{_hk:{brain,hstep,AI},mole,claw,hock,CM:()=>CM,HT:()=>HT,MO:()=>MO});
  // ════ 오락실 등록 ════
  I8.KIND.arcade='arcade';GAMEPIN.add('arcade',{n:'오락실',c:'#d9604f',p:'M10.7 3.2a3.3 3.3 0 1 1 2.6 0V11H18a3 3 0 0 1 3 3v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5a3 3 0 0 1 3-3h4.7zM6.5 14.5v2.5h4v-2.5zM15 14.2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM18.3 14.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z'}); // 데모 마을 : 학교 가까운 길가에 하나
  Q.init=()=>{if(!DEMO_DC||!B.arcade||built.some(o=>o.k==='arcade'))return;const e=built.find(o=>o.k==='elem');if(!e)return;const x=e.g.position.x,z=e.g.position.z,a=anchorFor('arcade',x,z,0);let b=null;for(let i=-14;i<=14;i++)for(let j=-14;j<=14;j++)for(let r=0;r<4;r++){const X0=a[0]+i,Z0=a[1]+j;if(!touchesRoad(frontCells('arcade',X0,Z0,r)))continue;const q=check('arcade',X0,Z0,r);if(q.bad)continue;const d=i*i+j*j+(q.hi-q.lo)*4;if(!b||d<b.d)b={d,X0,Z0,r};}if(b){const l=LOADING;LOADING=true;try{addBuilt('arcade',b.X0,b.Z0,b.r,false);}finally{LOADING=l;}}};
