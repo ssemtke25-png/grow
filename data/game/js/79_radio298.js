@@ -5,9 +5,10 @@
 // ════════════════════════════════════════════════════════════════
 const RADIO=(()=>{
  const CH=[{k:'heal',n:'잔잔한 음악',s:'음악'},{k:'classic',n:'클래식',s:'클래식'},{k:'news',n:'마을 소식',s:'소식'},{k:'orgel',n:'오르골',s:'오르골'}];
- const S={on:false,ch:0,vol:.7,auto:true,used:false,cap:true};try{const o=JSON.parse(localStorage.getItem('grow_radio')||'{}');for(const k of['ch','vol','auto','used'])if(typeof o[k]===typeof S[k])S[k]=o[k];}catch(e){}
+ const S={on:false,ch:0,vol:.7,auto:false,used:false,cap:true};   // 3.9.0 : 라디오는 단추를 켤 때만 (타면 저절로 켜기는 라디오 창에서 고를 수 있음)
+ try{const o=JSON.parse(localStorage.getItem('grow_radio')||'{}');for(const k of['ch','vol','used'])if(typeof o[k]===typeof S[k])S[k]=o[k];S.auto=o.auto390===true;}catch(e){}
  S.ch=Math.max(0,Math.min(3,S.ch|0));S.vol=Math.max(0,Math.min(1,S.vol));
- const keep=()=>{try{localStorage.setItem('grow_radio',JSON.stringify({ch:S.ch,vol:S.vol,auto:S.auto,used:S.used}));}catch(e){}};
+ const keep=()=>{try{localStorage.setItem('grow_radio',JSON.stringify({ch:S.ch,vol:S.vol,auto390:S.auto,used:S.used}));}catch(e){}};
  let C=null,bus,duck,D=null,loading=null,P=null,rode=false,hist=[],shift=0;
  const REL={p:.35,h:.9,g:.8,b:1.2,f:.22,d:.24,s:.7,k:.1,c:.1,t:.1},ATT={s:.16,f:.02,d:.03},AMP={p:1,h:.95,g:.95,b:.9,f:.95,d:.9,s:.8,k:.9,c:.5,t:.5},level=()=>2*Math.pow(S.vol,1.5);
 
@@ -48,7 +49,7 @@ const RADIO=(()=>{
  function rideTick(){const r=riding();if(r===was)return;was=r;if(r){rideBtn();if(S.used&&S.auto&&!S.on){rode=true;on({auto:1}).then(()=>{if(S.on&&rode)toast('📻 '+CH[S.ch].n+'을 틀었어요'.replace('을',josa(CH[S.ch].n,'을','를')));});}}else if(rode&&S.on&&!TRAVEL.leaving){rode=false;off(2.2);}draw();}
  setInterval(()=>{rideTick();const s=!!sea();if(s!==wasSea){wasSea=s;arrive.length=0;if(S.on&&CH[S.ch].k==='news'){talkStop();if(C&&D)talkStart();}draw();}},500);
  addEventListener('pagehide',()=>{try{if(S.on)sessionStorage.setItem('grow_radio_go',JSON.stringify({t:Date.now(),ch:S.ch,rode,song:P&&P.s.id,at:P&&C?Math.max(0,C.currentTime-P.t0):0}));else sessionStorage.removeItem('grow_radio_go');}catch(e){}});
- function resume(){let o=null;try{o=JSON.parse(sessionStorage.getItem('grow_radio_go')||'null');sessionStorage.removeItem('grow_radio_go');}catch(e){}if(!o||Date.now()-o.t>90000)return;S.ch=o.ch|0;rode=!!o.rode;was=rode;const r=rode;on({auto:1,song:o.song,at:o.at});rode=r;}
+ function resume(){let o=null;try{o=JSON.parse(sessionStorage.getItem('grow_radio_go')||'null');sessionStorage.removeItem('grow_radio_go');}catch(e){}if(!o||Date.now()-o.t>90000||o.rode&&!S.auto)return;S.ch=o.ch|0;rode=!!o.rode;was=rode;const r=rode;on({auto:1,song:o.song,at:o.at});rode=r;}
 
  // ── 5. 마을 소식 : 게임에서 일어난 일을 읽어 줌 (목소리가 없으면 자막만) ──
  const josa=(w,a,b)=>{const c=(w||'').replace(/[^가-힣0-9]/g,'').slice(-1),n=c.charCodeAt(0);return /[0-9]/.test(c)?('013678'.includes(c)?a:b):n>=0xac00&&(n-0xac00)%28?a:b;};

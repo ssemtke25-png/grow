@@ -66,9 +66,9 @@ const INSIDE380=(()=>{
   return{fl:[p],hi:'마트에 왔어요! 카트를 밀고 물건을 골라 보세요',cart:1,pay:1};};
  F.conv=(R)=>{const W=9,D=6.5,p=Plan(W,D,R,{door:.6,w:W_(R,['w0','w1','w7','w9']),f:W_(R,['f4','f5']),win:{f:[2.8],r:[1.4]}});
   p.back(-1.9,['fr_drink','fr_open','fr_drink']);p.put('counter',-W/2+1.75,-.75,3);const c=p.it[p.it.length-1];p.top(c,'reg',.38,-.02);p.top(c,'gd_candy',-.45,0);p.post(-W/2+.95,-.8,PI/2);
-  p.left(-D/2+.1,['breadrack',.1,'hotbar']);p.left(.95,['magrack']);p.put('g_snack',.5,-.95);p.put('g_ramen',2.5,-.95);p.over(.5,-.95,'과자').over(2.5,-.95,'라면');
+  p.left(-D/2+.1,['breadrack',.1,'hotbar']);p.left(.95,['magrack']);p.put('g_snack',-.28,-.95);p.put('g_ramen',1.72,-.95);p.over(-.28,-.95,'과자').over(1.72,-.95,'라면');
   p.right(-D/2+1.3,['g_life']);const t=p.table(3.4,1.9,2);p.top(t,'gd_ramen',0,0);const m=p.put('drawer',-W/2+.35,2.4,3);p.top(m,'micro',0,0);p.put('fr_ice',-1.6,1.6);p.put('mat1',.6,D/2-1.0);
-  p.spot(.5,0).spot(2.5,0).spot(-1,-1.9,PI).spot(1.4,-2,PI).spot(3.2,-.1,PI/2);p.sign('b',1.2,2.32,'시원한 음료',{c:'#5b9fc4'});return{fl:[p],hi:'편의점이에요. 간식을 골라 볼까요?',cart:1,pay:1};};
+  p.spot(-.28,0).spot(1.72,0).spot(-1,-1.9,PI).spot(1.1,-2,PI).spot(3.2,-.1,PI/2);p.sign('b',1.2,2.32,'시원한 음료',{c:'#5b9fc4'});return{fl:[p],hi:'편의점이에요. 간식을 골라 볼까요?',cart:1,pay:1};};
  F.cafe=(R,o)=>{const han=/^h/.test(o.k),big=o.k==='shoreCafe',W=big?12:9.5,D=big?8:7,p=Plan(W,D,R,{han,w:han?W_(R,['w11','w10']):W_(R,['w0','w3','w5','w8','w9','w2','w10']),f:han?'f2':W_(R,['f0','f1','f3','f4','f2']),win:{f:[.8,W/2-1.6],l:[1.2],r:[0,...(big?[2.4]:[])]},crowd:big?5:3});
   const v=floor(R()*2);const c=p.cash(-W/2+2.9,-D/2+1.55);p.put('cakecase',-W/2+4.75,-D/2+1.42);const k=p.put('counter',-W/2+2.2,-D/2+.3);p.top(k,'coffeem',0,0);p.put('cup',-W/2+.75,-D/2+.32);p.wall('menub','b',-W/2+4.4,1.85);p.post(-W/2+3.9,-D/2+.85,0);
   if(v){p.table(-W/2+2.0,1.0,2);p.table(.6,.4,2);p.table(W/2-2.0,1.6,2);p.put('sofa',W/2-.55,-D/2+2.0,1);p.put('low',W/2-1.75,-D/2+2.0);if(big){p.table(2.2,-1.2,2);p.table(-.6,2.4,2);}}

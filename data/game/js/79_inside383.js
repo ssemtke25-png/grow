@@ -8,7 +8,16 @@
  reg('waterc',()=>['물 마시기',()=>{noise(.35,700,.12);say(pick(['꼴깍꼴깍, 시원해요!','물 한 잔 마셨더니 힘이 나요.']));}]);
  reg('micro',()=>['데우기',()=>{beep(1400,.08,.06);setTimeout(()=>{beep(1700,.35,.06);say('띵! 따끈따끈하게 데워졌어요');},1800);say('위이잉~ 돌아가고 있어요');}]);
  reg('salonc',q=>['머리하기',()=>{const S=A.seats().filter(g=>g.q===q&&!A.seatUsed(g));if(S.length&&!(HE.sit&&HE.sit.q===q))A.sit(q,S[0].i);const X=I8.X;let n=0;const t=setInterval(()=>{if(I8.X!==X||n++>5){clearInterval(t);if(I8.X===X){jing([79,83,86,91]);say(pick(['짜잔! 머리가 찰랑찰랑해요.','우와, 정말 잘 어울려요!','새 머리로 산책하러 가요!']));}return;}noise(.05,5200,.14);setTimeout(()=>noise(.05,4600,.12),130);},520);say('사각사각, 머리를 예쁘게 다듬어요');}]);
- reg('salonm',()=>['거울 보기',wardrobe]);reg('washc',()=>null);
+ reg('salonm',()=>['거울 보기',wardrobe]);
+ // 3.9.0 : 머리 색을 골라 진짜로 물들임 (자리에 앉으면 미용사가 사각사각)
+ const H3=()=>typeof HERO320!=='undefined'&&HERO320.ready&&HERO320.useIn,HN=['원래 색','검정','밤색','갈색','금발','보라','분홍','청록'];
+ function dye1(q){if(!H3()){say('머리 색을 준비하고 있어요. 잠시 뒤 다시 와 주세요');return;}const cs=['#6b443a',...HERO320.HAIR.slice(1)],b=el('div','in-quiz');for(let i=0;i<HN.length;i++){const c=btn(b,'',()=>{shut();paint1(q,i);});c.append(Object.assign(el('i'),{style:`display:block;width:44px;height:44px;border-radius:50%;margin:0 auto 5px;background:${cs[i]}`}),document.createTextNode(HN[i]));}openCard('무슨 색으로 물들일까요?',b,[['다음에 할래요',shut]]);}
+ function paint1(q,i){const S=A.seats().filter(g=>g.q===q&&!A.seatUsed(g));if(S.length&&!(HE.sit&&HE.sit.q===q))A.sit(q,S[0].i);const X=I8.X;say('조물조물, 머리에 색을 입혀요');let n=0;const c=X.vis.find(p=>p.staff);if(c)c.sm=3;const t=setInterval(()=>{if(I8.X!==X){clearInterval(t);return;}noise(.12,n%2?1900:1500,.08);if(++n===6){HERO320.S[growGender()].hair=i;HERO320.save();HERO320.refresh();}if(n>8){clearInterval(t);jing([79,83,86,91]);I8.gest('twirl');say(i?`짜잔! ${HN[i]} 머리가 됐어요. 정말 잘 어울려요!`:'원래 머리 색으로 돌아왔어요!');}},430);}
+ {const f=I8.ACTS.salonc;reg('salonc',q=>[f(q),['머리 물들이기',()=>dye1(q)]]);}
+ reg('washc',q=>['머리 감기',()=>{const S=A.seats().filter(g=>g.q===q&&!A.seatUsed(g));if(S.length&&!(HE.sit&&HE.sit.q===q))A.sit(q,S[0].i);noise(1.4,1400,.10);I8.play({d:3.2,f:t=>({nod:-.30,fx:4,tilt:sin(t*7)*.03})});say('쏴아~ 보글보글, 시원하게 머리를 감아요');setTimeout(()=>{if(I8.X){jing([84,88]);say('뽀송뽀송해졌어요!');}},3300);}]);
+ // 시식 : 이쑤시개로 콕 집어 맛보기
+ const taste=(id,t)=>['맛보기',()=>{const X=I8.X;if(X.bite)return;const m=I8.HM('taste',g=>{});m.visible=false;X.bite={e:{id,e:0,k:'fork',at:[-.06,1.02,.84]},t:0,k:'fork',free:1,done:()=>say(pick(t))};}];
+ reg('st_deli',()=>taste('gd_cutlet',['음, 짭조름하고 맛있어요!','엄마한테 사다 드려야겠어요.','한 조각 더 먹고 싶어요!']));reg('hotbar',()=>taste('gd_tteok',['호호, 따끈하고 쫄깃해요!','매콤달콤 맛있어요!']));reg('breadtable breadwall',()=>taste('gd_slice',['폭신폭신, 버터 향이 나요!','겉은 바삭, 속은 촉촉해요.']));
  reg('manneq',()=>['옷 입어 보기',wardrobe]);reg('clothes',()=>['옷 입어 보기',wardrobe]);reg('hanrack',()=>['한복 입어 보기',wardrobe]);reg('mirror',()=>['거울 보기',wardrobe]);
  reg('shoes',()=>['신발 신어 보기',()=>{[0,1,2,3].forEach(i=>setTimeout(()=>noise(.05,i%2?700:900,.16),i*190));say(pick(['또각또각, 발이 편해요!','폴짝! 잘 뛰어질 것 같아요.','딱 맞아요!']));}]);
  reg('cosm',()=>['향수 뿌려 보기',()=>{noise(.22,6500,.08);say(pick(['칙! 꽃향기가 나요.','은은한 비누 향이에요.','귤 향기가 상큼해요!']));}]);
@@ -46,20 +55,21 @@
  const FACT=['도로명주소는 길 이름과 건물번호로 되어 있어요.','길이 시작하는 곳에서 20미터마다 번호를 매겨요. 건물번호 24면 시작한 곳에서 약 240미터예요.','길 왼쪽 건물은 홀수, 오른쪽 건물은 짝수 번호예요.','폭이 40미터 이상인 아주 넓은 길에는 「대로」를 붙여요.','「로」보다 작은 길에는 「길」을 붙여요.','파란 오각형 판은 집과 가게, 네모난 판은 관공서의 번호판이에요.','산이나 바닷가처럼 건물이 없는 곳에는 노란 국가지점번호판이 있어요.','119에 도로명주소를 말하면 더 빨리 찾아와요.'];
  function fact(){openCard('도로명주소 이야기',`<p>${pick(FACT)}</p>`,[['하나 더',fact],['고마워요',shut,1]]);}
  const TALE=[['꼬마 번호판의 여행','나는 파란 번호판이에요. 어느 집에 붙을까 두근두근했지요. 드디어 내 자리를 찾았어요. 이제 길을 찾는 친구들을 매일 만나요!'],['호수에 사는 잉어','호민지 깊은 곳에 금빛 잉어가 살아요. 보름달이 뜨면 물 위로 폴짝! 달빛을 한 모금 마신답니다.'],['길을 잃은 고양이','고양이는 집을 잃었어요. 그때 도로명판이 말했어요. 「번호가 작아지는 쪽으로 가 봐.」 고양이는 무사히 집에 왔답니다.'],['바다로 간 드론','작은 드론이 독도까지 날아갔어요. 갈매기가 물었죠. 「넌 누구니?」 「나는 하늘에서 지도를 그리는 화가야!」'],['빵 굽는 할아버지','새벽 네 시, 할아버지는 반죽을 깨워요. 「잘 잤니?」 빵은 부풀어 오르며 대답하지요. 뽀얗게, 아주 뽀얗게.']];
- const read=()=>{const t=pick(TALE);noise(.10,2600,.08);openCard(t[0],`<p>${t[1]}</p>`,[['다른 책',read],['도로명주소 책',fact],['다 읽었어요',shut,1]]);};
+ const book1=()=>I8.play({d:999,till:()=>!I8.card,off:'book',f:(t,u,d)=>{const g=I8.HM('book',g=>{for(const s of[-1,1]){const m=A.box3(g,I8.plainM(s<0?'#e98a63':'#e98a63'),s*.072,0,0,.145,.012,.19);m.rotation.z=s*.24;const p=A.box3(g,I8.plainM('#fffaf0'),s*.070,.012,0,.132,.012,.176);p.rotation.z=s*.24;}}),v=V(0,.98,.72);d.world(v);g.position.copy(v);g.quaternion.setFromRotationMatrix(d.mat).multiply(BQ);return{hr:[-.24,.95,.66],hl:[.24,.95,.66],nod:.20,turn:sin(t*.9)*.05,fx:floor(t/3)%4===3?1:6};}}),BQ=new T.Quaternion().setFromAxisAngle(V(1,0,0),.75);
+ const read=()=>{const t=pick(TALE);setTimeout(book1,60);noise(.10,2600,.08);openCard(t[0],`<p>${t[1]}</p>`,[['다른 책',read],['도로명주소 책',fact],['다 읽었어요',shut,1]]);};
  reg('bookw bookt magrack libsh readt shelf cube books',()=>['책 읽기',read]);
  reg('podium bboard',()=>I8.KIND[I8.X.o.k]==='council'?['한마디 하기',speech]:['수업 듣기',quiz]);
  function speech(){const t=pick(['우리 동네에 꽃길을 만들어요!','놀이터에 미끄럼틀을 더 놓아요!','길마다 예쁜 이름을 붙여요!','모두 사이좋게 지내요!']);jing([72,76,79]);say(`「${t}」 모두가 손뼉을 쳐요`);I8.X.vis.forEach(p=>p.sm=3);}
  for(const k of['school','seowon']){const f=F[k];F[k]=(R,o)=>{const m=f(R,o);m.more=(X,L)=>{if(HE.sit)L.unshift(['수업 듣기',quiz,1]);};return m;};}
  const QZ=[['건물번호 24는 길의 어느 쪽에 있을까요?',['오른쪽 (짝수)','왼쪽 (홀수)'],0],['건물번호 37은 길의 어느 쪽에 있을까요?',['오른쪽 (짝수)','왼쪽 (홀수)'],1],['번호가 1 커지면 얼마나 더 갔을까요?',['약 1미터','약 10미터','약 100미터'],1],['가장 넓은 길에 붙는 이름은?',['길','로','대로'],2],['파란 네모 번호판은 어디에 붙을까요?',['관공서','우리 집','나무'],0],['독도가 있는 도는?',['경상북도','제주도','강원도'],0],['호민지에 사는 물고기는?',['고래','붕어','상어'],1]];
- function quiz(){let k=0,ok=0;const L=QZ.slice().sort(()=>Math.random()-.5).slice(0,3);const go=()=>{if(k>=L.length){jing(ok===3?[72,76,79,84,88]:[72,76]);openCard('수업 끝!',`<p>${L.length}문제 가운데 ${ok}개 맞혔어요</p><p>${ok===3?'참 잘했어요!':'다음에는 더 잘할 수 있어요.'}</p>`,[['다시 하기',quiz],['좋아요',shut,1]]);if(ok===3)try{growSocial273.earn('quiz','school',2);}catch(e){}return;}const q=L[k];openCard(`문제 ${k+1}`,`<p>${q[0]}</p>`,q[1].map((t,i)=>[t,()=>{const y=i===q[2];if(y){ok++;jing([84,88]);}else beep(380,.16,.07,'sine');say(y?'딩동댕! 맞았어요':`아쉬워요. 정답은 「${q[1][q[2]]}」`);k++;go();}]));};go();}
+ function quiz(){let k=0,ok=0;const L=QZ.slice().sort(()=>Math.random()-.5).slice(0,3);const go=()=>{if(k>=L.length){I8.gest(ok===3?'cheer':'clap');jing(ok===3?[72,76,79,84,88]:[72,76]);openCard('수업 끝!',`<p>${L.length}문제 가운데 ${ok}개 맞혔어요</p><p>${ok===3?'참 잘했어요!':'다음에는 더 잘할 수 있어요.'}</p>`,[['다시 하기',quiz],['좋아요',shut,1]]);if(ok===3)try{growSocial273.earn('quiz','school',2);}catch(e){}return;}const q=L[k];openCard(`문제 ${k+1}`,`<p>${q[0]}</p>`,q[1].map((t,i)=>[t,()=>{const y=i===q[2];if(y){ok++;jing([84,88]);I8.gest('raise');}else beep(380,.16,.07,'sine');say(y?'딩동댕! 맞았어요':`아쉬워요. 정답은 「${q[1][q[2]]}」`);k++;go();}]));};go();}
  reg('lockers',()=>['사물함 열기',()=>{noise(.09,1300,.16);say(pick(['달칵! 공책과 색연필이 들어 있어요.','달칵! 누가 넣어 둔 젤리가 있어요.','달칵! 비어 있어요.']));}]);reg('toyshelf',()=>['장난감 꺼내기',()=>{jing([84,79,88],110);say(pick(['공룡이 크아앙!','블록으로 높은 탑을 쌓았어요.','인형이랑 소꿉놀이를 했어요.']));}]);
  // ── 박물관 · 공장 · 농장 · 공방 ──
  const MUS={gcase1:['청자','푸른빛이 도는 그릇이에요. 고려 시대 사람들이 정성껏 빚었어요.'],gcase2:['금관','반짝이는 금관이에요. 신라의 옛 무덤에서 이런 금관이 여럿 나왔어요. 경주에 가면 볼 수 있어요.'],gcase3:['옛 그릇','아주 먼 옛날 사람들이 흙으로 빚어 쓰던 그릇이에요.'],dino:['공룡 뼈','아주아주 먼 옛날에 살던 공룡의 뼈 모형이에요. 의성에는 공룡 발자국 화석이 남아 있어요.']};
  reg('gcase1 gcase2 gcase3 dino',q=>['설명 보기',()=>openCard(MUS[q.id][0],`<p>${MUS[q.id][1]}</p>`,[['고마워요',shut,1]])]);
  reg('gearm',()=>['톱니 돌리기',()=>{for(let i=0;i<8;i++)setTimeout(()=>noise(.04,i%2?800:1100,.14),i*110);say('덜컹덜컹, 톱니가 맞물려 돌아가요');}]);reg('robarm',()=>['로봇에게 인사',()=>{[0,1,2,3].forEach(i=>setTimeout(()=>beep(600+Math.random()*900,.07,.05),i*95));say('삐릿삐릿! 로봇 팔이 손을 흔들어요');}]);reg('convey',()=>['벨트 켜고 끄기',()=>{const X=I8.X;X.cv=!X.cv;noise(.3,300,.14);say(X.cv?'벨트가 멈췄어요':'벨트가 다시 움직여요');}]);reg('server',()=>['불빛 보기',()=>say('깜빡깜빡, 컴퓨터가 생각하고 있어요')]);
  reg('plantbed',()=>['딸기 따기',()=>{const X=I8.X;X.sb=(X.sb||0)+1;noise(.05,2400,.12);if(X.sb%5===0){X.got.push('gd_straw');I8.pop('gd_straw');X.mk=(X.mk||0)+1;jing();say('바구니가 가득 찼어요! 딸기 한 바구니!');}else say(`톡! 딸기를 땄어요 (${X.sb%5}/5)`);}]);
- reg('potwheel',()=>['물레 돌리기',()=>{const X=I8.X;X.pw=(X.pw||0)+1;noise(.5,260,.12);if(X.pw>=4){X.pw=0;gift('gd_celadon','pot'+floor(X.t/30),'빙글빙글… 푸른 꽃병이 완성됐어요!','조금 있다가 또 만들어 봐요');}else say(['','흙을 가운데에 턱! 놓았어요.','빙글빙글, 가운데를 눌러요.','조심조심, 옆을 세워 올려요.'][X.pw]);}]);
+ reg('potwheel',()=>['물레 돌리기',()=>{const X=I8.X;X.pw=(X.pw||0)+1;noise(.5,260,.12);if(X.pw>=4){X.pw=0;setTimeout(()=>I8.gest('cheer'),80);gift('gd_celadon','pot'+floor(X.t/30),'빙글빙글… 푸른 꽃병이 완성됐어요!','조금 있다가 또 만들어 봐요');}else say(['','흙을 가운데에 턱! 놓았어요.','빙글빙글, 가운데를 눌러요.','조심조심, 옆을 세워 올려요.'][X.pw]);}]);
  reg('gama',()=>['가마솥 열기',()=>{noise(.5,900,.10);say('모락모락, 구수한 밥 냄새가 나요');}]);reg('stovebig',()=>['요리 구경하기',()=>{noise(.8,3400,.10);say('지글지글, 맛있는 냄새!');}]);
  // ── 호텔 · 공연장 · 방송국 ──
  reg('frontd',()=>['방 열쇠 받기',()=>{jing([88,84]);say(I8.KIND[I8.X.o.k]==='hotel'?'땡! 방은 승강기를 타고 올라가세요':'땡! 사무실은 승강기를 타고 올라가세요');}]);reg('luggage',()=>['가방 싣기',()=>{noise(.10,500,.2);say('영차! 가방을 실었어요');}]);
@@ -83,7 +93,8 @@
  function radio1(X){if(X&&X.ro){X.ro=0;try{RADIO.on();}catch(e){}}}
  function big(X){X.big=1;const d=el('div','in-big'),v=video();v.controls=true;d.append(v);btn(d,'돌아가기',()=>{v.controls=false;d.remove();X.big=0;},'m');A.hud.append(d);if(v.paused)v.play().catch(()=>{});for(const k of['pointerdown','pointerup','click'])d.addEventListener(k,e=>e.stopPropagation());}
  reg('cseat',q=>{const X=I8.X;return X.m.movie&&HE.sit?null:null;});
- reg('popcorn',()=>null);
+ reg('popcorn',()=>{const X=I8.X;return[X.corn?'팝콘 더 받기':'팝콘 받기',()=>{X.corn=1;X.ct=0;for(let i=0;i<9;i++)setTimeout(()=>noise(.03,1800+Math.random()*1800,.13),i*rnd1(60,120));jing([84,88]);X.mk=(X.mk||0)+1;say('톡톡톡! 팝콘이 가득 찼어요. 자리에 앉으면 먹을 수 있어요');}];});
+ const rnd1=(a,b)=>a+(b-a)*Math.random();
 
  // ════ 도로명주소 배달 놀이 ════ 가게 주인이 부탁하면 주소만 보고 찾아감 (물건은 도착한 집 문 앞에서 전해 줌)
  const KEYQ='grow_deli1';let done1=0;try{done1=+localStorage.getItem(KEYQ)||0;}catch(e){}
