@@ -15,7 +15,7 @@ const MYHOME=(()=>{
  const home=()=>{const m=own1();if(!m)return null;const y=o=>o.k===m.k&&o.i0===m.i&&o.j0===m.j&&o.t>=.99;if(HO&&y(HO)&&(hn++%40||built.includes(HO)))return HO;return HO=built.find(y)||null;};
  // ── 자료 ──
  let D=null,BIN=null,RB=null,loading=null;const TX={},RT={};
- const tex=(im,rep)=>{const t=new T.Texture(im);t.flipY=false;t.anisotropy=SOFT_GL?1:4;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t;},opt={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'};
+ const tex=(im,rep)=>{const t=new T.Texture(im);t.flipY=false;t.anisotropy=SOFT_GL?1:4;if(SOFT_GL)t.minFilter=T.LinearMipmapNearestFilter;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true;return t;},opt={imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'};
  function load(){if(loading)return loading;const g=(f,k)=>fetch(U(f)).then(r=>{if(!r.ok)throw f;return r[k]();});
   loading=Promise.all([g('furn.json','json'),g('furn.bin','arrayBuffer'),g('rooms.bin','arrayBuffer')]).then(async([d,b,r])=>{BIN=b;RB=r;for(let i=0;i<d.n;i++)TX[i]=tex(await createImageBitmap(await g(`f${i}.jpg`,'blob'),opt));for(const k in d.i)if(d.i[k].mv)d.i[k+'#mv']={g:d.i[k].mv,s:d.i[k].s,c:'집'};D=d;}).catch(e=>{loading=null;throw e;});return loading;}
  // 3.8.0 : 가게 가구와 물건 (in.json 표 · x0.jpg/x0.bin … 장마다 하나 · 쓰는 장만 받음)
@@ -86,7 +86,9 @@ const MYHOME=(()=>{
   O.ceil=[];for(const x of(w>=11?[-w/4,w/4]:[w*.1]))O.ceil.push(x);
   roomEnd();}
  // 그림자 · 가구
- function roomEnd(){SHM=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({map:canvasTex(64,64,g=>{const im=g.createImageData(64,64);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const a=max(0,abs(x-31.5)-20)/12,b=max(0,abs(y-31.5)-20)/12,k=max(0,1-hypot(a,b)),i=(y*64+x)*4;im.data[i]=62;im.data[i+1]=36;im.data[i+2]=20;im.data[i+3]=255*.42*k*k*(3-2*k);}g.putImageData(im,0,0);}),transparent:true,depthWrite:false}),220);SHM.frustumCulled=false;SHM.renderOrder=2;O.root.add(SHM);
+ // 5.0.0 : 가속이 없는 PC 에서는 바닥과 벽을 맨 나중에 그림 → 가구에 가린 자리를 두 번 칠하지 않음 (보이는 것은 같음)
+ const lateBg=()=>{if(SOFT_GL&&O.root)O.root.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.material&&!o.material.transparent&&o.material.map&&o.material.map.wrapS===T.RepeatWrapping)o.renderOrder=2;});};
+ function roomEnd(){lateBg();SHM=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-PI/2),new T.MeshBasicMaterial({map:canvasTex(64,64,g=>{const im=g.createImageData(64,64);for(let y=0;y<64;y++)for(let x=0;x<64;x++){const a=max(0,abs(x-31.5)-20)/12,b=max(0,abs(y-31.5)-20)/12,k=max(0,1-hypot(a,b)),i=(y*64+x)*4;im.data[i]=62;im.data[i+1]=36;im.data[i+2]=20;im.data[i+3]=255*.42*k*k*(3-2*k);}g.putImageData(im,0,0);}),transparent:true,depthWrite:false}),220);SHM.frustumCulled=false;SHM.renderOrder=2;O.root.add(SHM);
   HAL=new T.Group();O.root.add(HAL);furn();if(VS&&VS.build)VS.build(API,fl);}
  const CUR=['#f2b8a8','#a9cfe0','#f2dba0','#b9d8ae','#cdbbe8','#fffaf0'],RAILC=['#c98f5e','#f3eadb','#8f6038'];
  // 가구 전체 다시 모으기 (들고 있는 것은 빼고)

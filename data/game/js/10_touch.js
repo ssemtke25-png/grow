@@ -11,7 +11,7 @@ const TOUCH=(()=>{
  const flush=()=>{if(!H)return;const h=H;H=null;clone('pointerdown',h.e);};
  const mid=()=>{const[a,b]=[...P.values()];return{d:Math.max(20,hyp(a.x-b.x,a.y-b.y)),x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
  const stop=e=>e.stopImmediatePropagation();
- addEventListener('pointerdown',e=>{if(e._r||e.pointerType!=='touch')return;set();if(e.target!==canvas)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+ addEventListener('pointerdown',e=>{if(e._r||e.pointerType!=='touch')return;set();if(e.target!==canvas||TOUCH.raw&&TOUCH.raw(e))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(P.size===1){stop(e);H={e};return;}
   stop(e);if(P.size===2&&(H||G||!busy())){H=null;G=mid();G.m=1;}},{capture:true});
  // 길 긋기·구역 칠하기를 이미 시작했으면 둘째 손가락은 못 본 척
@@ -26,7 +26,7 @@ const TOUCH=(()=>{
  // 조이스틱 값 (가운데 떨림은 0)
  const joy=()=>{if(typeof jx==='undefined')return[0,0];const l=hyp(jx,jy);return l<.24?[0,0]:[jx,jy];};
  // 조이스틱이 보일 곳 : 도시·주민 되어 보기는 원래대로 · 배와 기차 안, 우리 집(꾸미기 말고), 보트 운전
- let was='';function tick(){if(!on)return;const md=typeof mode!=='undefined'&&!!mode,cat=typeof openCat!=='undefined'&&!!openCat;if(md!==tick.m||cat!==tick.c){tick.m=md;tick.c=cat;document.body.classList.toggle('tmode',md);document.body.classList.toggle('tcat',cat);}const V=typeof VOYAGE!=='undefined'&&VOYAGE.walk,M=typeof MYHOME!=='undefined'&&MYHOME.walk,B=typeof grow270!=='undefined'&&grow270.steers&&grow270.steers(),k=V?'v':M?'m':B?'b':'';if(k!==was){was=k;const c=document.body.classList;c.toggle('tjoy',!!k);c.toggle('tjoy-b',k==='b');}
+ let was='';function tick(){if(!on)return;const md=typeof mode!=='undefined'&&!!mode,cat=typeof openCat!=='undefined'&&!!openCat;if(md!==tick.m||cat!==tick.c){tick.m=md;tick.c=cat;document.body.classList.toggle('tmode',md);document.body.classList.toggle('tcat',cat);}const V=typeof VOYAGE!=='undefined'&&VOYAGE.walk,M=typeof MYHOME!=='undefined'&&MYHOME.walk&&!document.body.classList.contains('arcplay'),B=typeof grow270!=='undefined'&&grow270.steers&&grow270.steers(),k=V?'v':M?'m':B?'b':'';if(k!==was){was=k;const c=document.body.classList;c.toggle('tjoy',!!k);c.toggle('tjoy-b',k==='b');}
   if(k==='b'){const b=document.getElementById('grow270travel'),J=document.getElementById('joy'),h=b&&!b.hidden?Math.round(innerHeight-b.getBoundingClientRect().top+14):40;if(J.style.bottom!==h+'px')J.style.bottom=h+'px';}else if(document.getElementById('joy').style.bottom)document.getElementById('joy').style.bottom='';}
  // 탭 화면 : 위쪽 단추가 넘치면 덜 급한 것부터 접음 · 단추는 손가락에 맞게 크게
  const css=document.createElement('style');css.textContent=`canvas{touch-action:none}body.touch{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}body.touch input,body.touch textarea{-webkit-user-select:text;user-select:text}
@@ -42,5 +42,5 @@ body.touch.tjoy-b>#joy#joy#joy#joy#joy#joy#joy#joy#joy#joy{bottom:150px}`;docume
  function fit(){const b=document.body,T=document.getElementById('top');if(!T)return;const L=['fit1','fit2','fit3','fit4','fit5'];b.classList.remove(...L);if(!on)return;for(const c of L){if(T.scrollWidth<=T.clientWidth+1)break;b.classList.add(c);}}
  say.push(()=>{fit();setTimeout(fit,2500);setInterval(fit,6000);});addEventListener('resize',()=>setTimeout(fit,60));
  if(matchMedia('(pointer:coarse)').matches)set();
- return{t,joy,tick,fit,set,onSet(f){say.push(f);if(on)f();},get on(){return on;}};
+ return{raw:null,t,joy,tick,fit,set,onSet(f){say.push(f);if(on)f();},get on(){return on;}};
 })();

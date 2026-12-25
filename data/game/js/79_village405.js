@@ -8,12 +8,13 @@ const VILLAGE405=(()=>{
  let sv=0;function save1(){if(sv)return;sv=setTimeout(()=>{sv=0;try{localStorage.setItem(KEY,JSON.stringify(M));}catch(e){}},1500);}
  const day=()=>floor(gameMin/1440),bat=s=>{const c=s.charCodeAt(s.length-1)-0xAC00;return c>=0&&c<11172&&c%28>0;},jo=(s,a,b)=>s+(bat(s)?a:b);
  // k : deli 배달 · fish 낚시 · play 놀이 · trip 여행 · shop 가게 · dokdo
- function note(k,o={}){const d=day(),l=M.d[0];if(l&&l.k===k&&l.n===o.n&&l.d===d&&k!=='deli'){if(o.cm>l.cm)l.cm=o.cm;save1();return;}M.d.unshift({k,d,...o});if(M.d.length>40)M.d.length=40;save1();}
+ function note(k,o={}){const d=day(),l=M.d[0];if(l&&l.k===k&&l.n===o.n&&l.d===d&&k!=='deli'&&!o.rid){if(o.cm>l.cm)l.cm=o.cm;save1();return;}M.d.unshift({k,d,...o});if(M.d.length>40)M.d.length=40;save1();}
  const when=q=>{const n=day()-q.d;return n===0?'아까':n===1?'어제':n>1&&n<8?'며칠 전에':'지난번에';},kid=r=>r.age<13;
- const vb=n=>/그네|시소|미끄럼틀|목마|뺑뺑이/.test(n)?'타는':n==='모래성'?'쌓는':n==='정글짐'?'오르는':n==='수업'?'듣는':'하는';
+ const vb=n=>/그네|시소|미끄럼틀|목마|뺑뺑이/.test(n)?'타는':n==='모래성'?'쌓는':n==='정글짐'?'오르는':n==='수업'?'듣는':/잡기|뽑기|까기/.test(n)?'하는':'하는';
  const P=r=>M.p[r.id];
  // 그 사람에게 있었던 일
- function mine(r){const q=M.d.find(q=>q.k==='deli'&&q.rid===r.id);if(!q)return null;const w=when(q),n=q.n||'물건';return pick(kid(r)?[`${w} 배달 고마웠어요!`,`${w} ${jo(n,'을','를')} 갖다줬죠? 최고!`]:[`${w} 배달 고마웠어요!`,`${w} 받은 ${n}, 정말 잘 쓰고 있어요!`]);}
+ function mine(r){const g=M.d.find(q=>q.k==='play'&&q.rid===r.id&&q.w!==undefined);if(g&&random()<.6){const w=when(g),k=kid(r);return g.w?pick(k?[`${w} ${g.n} 졌지만 재밌었어! 또 하자!`,`다음엔 ${g.n} 내가 이길 거야!`]:[`${w} ${g.n} 정말 잘하시던데요!`,`${g.n} 한 판 더 해요. 이번엔 안 질 거예요!`]):pick(k?[`${w} 내가 ${g.n} 이겼지? 헤헤!`,`${g.n} 또 하자! 살살 해 줄게!`]:[`${w} ${g.n} 재밌었지요?`,`${g.n} 언제든 또 도전하세요!`]);}
+  const q=M.d.find(q=>q.k==='deli'&&q.rid===r.id);if(!q)return null;const w=when(q),n=q.n||'물건';return pick(kid(r)?[`${w} 배달 고마웠어요!`,`${w} ${jo(n,'을','를')} 갖다줬죠? 최고!`]:[`${w} 배달 고마웠어요!`,`${w} 받은 ${n}, 정말 잘 쓰고 있어요!`]);}
  // 마을에 퍼진 소문
  function news1(r){const L=M.d.filter((q,i)=>i<14&&q.k!=='deli');if(!L.length)return null;const q=L[min(L.length-1,floor(random()*random()*L.length))],w=when(q),n=q.n,k=kid(r);
   if(q.k==='fish')return pick(k?[`${w} 진짜 ${jo(n,'을','를')} 잡았어요?`,`${n} ${q.cm}cm래! 엄청 크다!`]:[`${w} ${q.cm}cm ${jo(n,'을','를')} 잡으셨다면서요?`,`${n} 이야기 들었어요. 대단해요!`]);
@@ -27,8 +28,8 @@ const VILLAGE405=(()=>{
   if(h<10&&h>=5)L.push('좋은 아침이에요!');else if(h>=18&&h<21)L.push('좋은 저녁이에요!','저녁은 드셨어요?');else if(h>=21||h<5)L.push(k?'졸려요… 안녕!':'늦었어요. 조심히 들어가세요!');
   if(p&&p.n>0)L.push(...(k?[HERO+'다! 또 만났다!','안녕! 보고 싶었어요!']:['또 만났네요, 반가워요!',HERO+'님, 안녕하세요!','오늘도 마을을 돌아보시네요!']));else L.push(...(k?['우와, '+HERO+'다!','안녕하세요!']:['안녕하세요, '+HERO+'님!','처음 뵙네요. 반가워요!']));return pick(L);}
  // 내 이야기를 먼저, 없으면 인사
- function line(r){const p=P(r),a=mine(r);if(a&&(!p||p.th!==M.d.find(q=>q.k==='deli'&&q.rid===r.id).d||random()<.35))return[a,1];if(random()<(p?.55:.35)){const b=news1(r);if(b)return[b,0];}return[hi(r),0];}
- function met(r,th){const p=M.p[r.id]||(M.p[r.id]={n:0});p.n++;p.d=day();if(th)p.th=(M.d.find(q=>q.k==='deli'&&q.rid===r.id)||{}).d;const K=Object.keys(M.p);if(K.length>240)for(const k of K.sort((a,b)=>(M.p[a].d||0)-(M.p[b].d||0)).slice(0,60))delete M.p[k];save1();}
+ function line(r){const p=P(r),a=mine(r);if(a&&(!p||p.th!==(M.d.find(q=>q.rid===r.id)||{}).d||random()<.35))return[a,1];if(random()<(p?.55:.35)){const b=news1(r);if(b)return[b,0];}return[hi(r),0];}
+ function met(r,th){const p=M.p[r.id]||(M.p[r.id]={n:0});p.n++;p.d=day();if(th)p.th=(M.d.find(q=>q.rid===r.id)||{}).d;const K=Object.keys(M.p);if(K.length>240)for(const k of K.sort((a,b)=>(M.p[a].d||0)-(M.p[b].d||0)).slice(0,60))delete M.p[k];save1();}
  // ── 가까이 온 주민이 알아봄 ──
  let nx=0,wv=0,ck=0;const last=new Map();
  const quiet=()=>MYHOME.on||grow270.active()||VOYAGE.on||PLAY.on&&PLAY.car||!hero||!hero.visible||document.body.classList.contains('fish330')||document.body.classList.contains('grow271-hide');
