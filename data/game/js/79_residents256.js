@@ -122,14 +122,15 @@ function classifyKind(r){
 }
 let nearN=0,midN=0;
 const EXT=()=>typeof PEOPLE314!=='undefined'&&PEOPLE314;   // 3.1.4 : 새 주민이 있는 종류는 그쪽에서 그림
-function reset(){nearN=midN=0;if(EXT())PEOPLE314.reset();for(const L of Object.values(batches))for(const b of L)b.n=0;}
+const FW=new T.Vector3();   // 4.0.0 : 등 뒤에 있는 사람은 간단히, 코앞에 온 사람은 언제나 자세히
+function reset(){nearN=midN=0;camera.getWorldDirection(FW);if(EXT())PEOPLE314.reset();for(const L of Object.values(batches))for(const b of L)b.n=0;}
 function pose(r,sw,mat=_r,manual=false){
  if(typeof growSocial273!=='undefined'){const s=growSocial273.pose(r,sw,mat,manual);if(!s)return;mat=s.mat;sw=s.sw;}
  const e=mat.elements,dx=e[12]-camera.position.x,dy=e[13]-camera.position.y,dz=e[14]-camera.position.z;
  const threshold=QUAL==='low'?20:QUAL==='mid'?34:50;
- const d2=dx*dx+dy*dy+dz*dz;let level=d2<threshold*threshold?2:d2<65*65?1:0;
+ const d2=dx*dx+dy*dy+dz*dz;let level=d2<threshold*threshold?2:d2<65*65?1:0;if(level&&dx*FW.x+dy*FW.y+dz*FW.z<-2.5)level=0;
  const priority=r===watch||r===sel?.res,nearCap=QUAL==='low'?24:QUAL==='mid'?48:90,midCap=QUAL==='low'?70:QUAL==='mid'?120:180;
- if(level===2&&nearN>=nearCap&&!priority)level=1;if(level===1&&midN>=midCap&&!priority)level=0;if(level===2)nearN++;else if(level===1)midN++;
+ if(level===2&&nearN>=nearCap&&!priority&&d2>225)level=1;if(level===1&&midN>=midCap&&!priority)level=0;if(level===2)nearN++;else if(level===1)midN++;
  const kd=kindOf(r);if(EXT()&&PEOPLE314.has(kd)){PEOPLE314.put(r,kd,level,mat,sw);return;}
  const b=batches[kd][level];if(b.n>=MAXW)return;
  b.m.setMatrixAt(b.n,mat);b.stride.setX(b.n,sw);b.n++;

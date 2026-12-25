@@ -276,11 +276,12 @@ const MV=(()=>{
  // 횡단보도 앞 줄서기 : 두 줄로 서로 겹치지 않게 (먼저 온 사람이 앞)
  function lineUp(W,c){const m=c.m,p=(m.wq||(m.wq=[[],[]])),e=(qx-m.x)+1.37*(qz-m.z)>0?1:0,L=p[e];let k=0;for(;k<12;k++){const o=L[k];if(!o||o===W||o.sq!==L||o.qi!==k||!WALK.has(o))break;}L[k]=W;W.sq=L;W.qi=k;}
  function stepWalk(W,dt,md){const v=W.v;W.mv=0;W.cool-=dt;if(W.ps>0){W.ps-=dt;if(W.ps<=0){W.face=null;W.act='';}return;}
-  const T=W.T;let sp=W.sp,c=v.cr[W.ci];if(c&&W.s>c.b-.02){c=v.cr[++W.ci];W.on=0;}let end=c&&!W.on?c.a:1e9;if(c&&!W.on&&c.a-W.s<2.6){if(!mayCross(W,c.m,md)){if(!W.sq){pos(v,c.a,1);lineUp(W,c);}end=max(W.s,c.a-(W.qi>>1)*.5);if(W.s>=end-.01){W.wt+=dt;W.act='wait';return;}}else if(W.act==='wait')W.act='';}
+  const T=W.T;let sp=W.sp*(WEATHER.rain&&noUmb(W.r)?1.75:1),c=v.cr[W.ci];if(c&&W.s>c.b-.02){c=v.cr[++W.ci];W.on=0;}let end=c&&!W.on?c.a:1e9;if(c&&!W.on&&c.a-W.s<2.6){if(!mayCross(W,c.m,md)){if(!W.sq){pos(v,c.a,1);lineUp(W,c);}end=max(W.s,c.a-(W.qi>>1)*.5);if(W.s>=end-.01){W.wt+=dt;W.act='wait';return;}}else if(W.act==='wait')W.act='';}
   if(c&&(W.on||W.s>=c.a-.01)){if(!W.on){W.on=1;W.wt=0;W.act='';W.sq=null;}sp*=1.55;c.m.pn=(c.m.pn||0)+1;}
   let d=sp*dt;if(c&&!W.on&&W.s<end)d=min(d,end-W.s);W.s+=d;W.mv=1;pos(v,W.s,W.n);W.n=qn;W.dx=qa;W.dz=qb;
   if(W.cool<0&&!W.on&&W.s>3&&v.len-W.s>4&&!(c&&c.a-W.s<1.5)){W.cool=26+50*Math.random();if(T.gs)return;if(Math.random()<.5&&!/출근|등교|퇴근/.test(T.why)){const q=shopBy(qx,qz,qa,qb);if(q){W.ps=6+Math.random()*12;W.face=q;W.act='look';}}
    else{const o=near(qx,qz,1.5,o=>o.ped&&o.r&&o!==W&&!o.on&&o.ps<=0&&o.mv);if(o&&o.r){const t=7+Math.random()*8;W.ps=t;o.ps=t;W.face={x:o.x,z:o.z};o.face={x:W.x,z:W.z};W.act=o.act='chat';o.cool=60;const n=performance.now();if(n>sayT&&typeof growSocial273!=='undefined'&&growSocial273.greet){sayT=n+4000;growSocial273.greet(W.r,o.r);}}}}}
+ const noUmb=r=>r.R<.3&&r.age<60;   // 4.0.0 : 우산을 깜빡한 사람은 비가 오면 뛰어감
  function walkers(now,md,dG,wet){let on=0;const cap=WCAP[QUAL]||100,VC=controls.target,VR=max(70,min(300,camera.position.distanceTo(VC)*1.8)),w0=watch,s0=sel0(),t=performance.now();
   // 가까운 사람부터 (이미 보이는 사람은 조금 더 멀리까지 남김)
   if(t>wantT||!wRank||abs(md-wantM)>1.5){wantT=t+450;wantM=md;const L=[];for(const r of RUN){const T=r.run;if(!T||T.car||T.bus||T.st!==1)continue;let x,z;if(T.W){x=T.W.x;z=T.W.z;}else{const A=(T.a||r.home).doorPt,Z=T.to.doorPt;if(!A||!Z)continue;const f=max(0,min(1,(md-T.t)/T.dur));x=A[0]+(Z[0]-A[0])*f;z=A[1]+(Z[1]-A[1])*f;}const d=hy(x-VC.x,z-VC.z)*(T.W?.86:1);if(d<VR||r===w0||r===s0)L.push([r===w0||r===s0?-1:d,T]);}L.sort((a,b)=>a[0]-b[0]);wRank=new Set();for(let i=0;i<L.length&&i<cap;i++)wRank.add(L[i][1]);}
@@ -290,9 +291,9 @@ const MV=(()=>{
   for(const W of WALK){const T=W.T,v=W.v,r=W.r;if(W.dead||T.W!==W){WALK.delete(W);continue;}if(W.s>=v.len-.02){if(T.hold&&!W.held){W.held=1;W.ps=T.hold;W.act='bus';W.cool=99;}else if(!(W.ps>0))W.fin=1;}
    const keep=wRank.has(T)||T.st!==1;if(!keep){W.k-=.12;if(W.k<=0){WALK.delete(W);T.W=null;T.t=md-W.s/v.len*T.dur;continue;}}else if(W.k<1)W.k=min(1,W.k+.12);
    pos(v,W.s,W.n);const a=qa,b=qb,e=min(1,W.s,v.len-W.s),og=W.sq?(W.qi&1?.22:-.22):W.off;W.o=W.o==null?og:W.o+(og-W.o)*min(1,dG*2.2);const x=W.x=qx-b*W.o*e,z=W.z=qz+a*W.o*e,y=surfY(x,z);W.y=W.y&&abs(W.y-y)<.6?W.y+(y-W.y)*.5:y;const th=W.face?Math.atan2(W.face.x-x,W.face.z-z):Math.atan2(a,b);let q=th-W.h;q=Math.atan2(Math.sin(q),Math.cos(q));W.h+=q*rs;
-   if(PED.length<400)PED.push(W);if(nd>=MAXW-1)continue;const go2=W.mv,dist=W.s+W.ph,sw=go2?Math.sin(dist*5)*.6:0,sc=r.sc*W.k*LANES.k(x,z),door=min(1,.55+.45*min(W.s,v.len-W.s)/.8);
+   if(PED.length<400)PED.push(W);if(nd>=MAXW-1)continue;const go2=W.mv,dist=W.s+W.ph,nu=wet&&noUmb(r),sw=go2?Math.sin(dist*(nu?3.6:5))*(nu?.95:.6):0,sc=r.sc*W.k*LANES.k(x,z),door=min(1,.55+.45*min(W.s,v.len-W.s)/.8);
    _q.setFromAxisAngle(UP,W.h);_r.compose(_v.set(x,W.y+(go2?abs(Math.cos(dist*5))*.04:0),z),_q,_s.set(sc*1.04*door,sc*1.34*door,sc*1.04*door));wPose(nd,r,W.act==='chat'?4+Math.sin(now*.011)*.35:sw);
-   if(wet){part(wUmb,nd,0,2.2,0);part(wStick,nd,0,1.75,0);wUmb.setColorAt(nd,_c.set(UMB[fl(r.R*UMB.length)]));}
+   if(wet){part(wUmb,nd,0,nu?-50:2.2,0);part(wStick,nd,0,nu?-50:1.75,0);wUmb.setColorAt(nd,_c.set(UMB[fl(r.R*UMB.length)]));}
    if(r.dog&&W.s>1&&W.s<v.len-1){const x2=x-a*.75+b*.3,z2=z-b*.75-a*.3;dogAt(r,x2,surfY(x2,z2),z2,Math.atan2(a,b),W.s);}
    drawn.push(W);if(r===s0){mark.position.set(x,W.y+2.2*r.sc*1.52+.45+Math.sin(now/250)*.1,z);mark.visible=true;}nd++;}
   return[on,nd];}

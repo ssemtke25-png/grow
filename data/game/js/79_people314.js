@@ -7,7 +7,7 @@ const PEOPLE314=(()=>{if(new URLSearchParams(location.search).get('people')==='o
  const TOP=['#ee8f94','#f4b27c','#f2d078','#acd6a4','#6fb393','#97d8c6','#7fc4e2','#a3caee','#6f8fc8','#a98fd8','#cdb9ea','#f3a8bc','#f4e9d6','#fbf8f2','#c9a27a'],BOT=['#4b556e','#5d7ba6','#7d99c2','#9a8468','#6a6058','#47485a','#cbb590','#647d6c'],HAIR=['#2a2425','#33241f','#3a2822','#4a2f24','#5c3a2b','#6b4230'],GRAY=['#a7a5b8','#c9c5cc','#e2dee0'];
  let D=null,BIN=null,TX=null,ready=false;const KIND={},ADD={man2:'man',man:'man2',woman2:'woman',woman:'woman2'};
  const SW=`vec3 sw314(vec3 p,float a){float c=cos(a),s=sin(a);return vec3(p.x,c*p.y-s*p.z,s*p.y+c*p.z);}
- float an314(vec2 l,float t){return t>3.4?(l.y>.8&&l.x<-.1?-2.55+(t-4.)*1.15:0.):t>2.?(l.y>0.&&l.y<.8?-1.35:0.):t*l.x;}\n`,
+ float an314(vec2 l,float t){if(t>5.5){bool up=l.y>.8,lg=l.y>0.&&l.y<.8;return t>8.5?(up?-2.6+(t-9.)*.9:lg?-1.35:0.):t>7.?(up&&l.x<-.1?-2.75+(t-8.)*.5:lg?-1.35:0.):(up?-2.6+(t-6.)*.9:0.);}return t>3.4?(l.y>.8&&l.x<-.1?-2.55+(t-4.)*1.15:0.):t>2.?(l.y>0.&&l.y<.8?-1.35:0.):t*l.x;}\n`,
   LM=`vec2 limb314(float f){float p=mod(f,8.);return p<.5||p>4.5?vec2(0.):p<1.5?vec2(.72,${ARM}):p<2.5?vec2(-.72,${ARM}):p<3.5?vec2(-1.,${LEG}):vec2(1.,${LEG});}\n`;
  // 재질 : 그림 × (자리마다 사람 색). 자리·법선은 받은 숫자 그대로(정수) 보내서 메모리를 아낌
  function mat(lv,wrap,X){const m=lv<0?new T.MeshLambertMaterial({vertexColors:true}):new T.MeshLambertMaterial({map:lv?X.t:TX.far});const nx=lv?1:D.nx;m.onBeforeCompile=s=>{if(lv>=0)s.uniforms.maskMap={value:lv?X.m:TX.farM};

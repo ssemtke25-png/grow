@@ -17,7 +17,7 @@ function dayLight(){const h=(typeof grow270!=='undefined'&&grow270.visualHour()!
   if(moon.visible){moon.position.set(controls.target.x+Math.cos(ma)*1500,controls.target.y+Math.max(.05,up)*900+40,controls.target.z-700);}
   moonL.position.set(controls.target.x+Math.cos(ma)*300,controls.target.y+300,controls.target.z-150);moonL.target.position.copy(controls.target);
   const night=t<.35;if(night!==lastNight){lastNight=night;winM.emissive.set(night?'#d9b45a':'#000000');winM.emissiveIntensity=night?.7:0;
-    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');oldBulbM.emissive.setRGB(night?.62:0,night?.40:0,night?.12:0);winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;if(typeof growFacadeNight==='function')growFacadeNight(night);
+    lampBulbM.emissive.set(night?'#ffe9a0':'#000000');oldBulbM.emissive.setRGB(night?.62:0,night?.40:0,night?.12:0);winMC.emissive.copy(winM.emissive);winMC.emissiveIntensity=winM.emissiveIntensity;if(typeof growFacadeNight==='function')growFacadeNight(night);Rail257.night(night);
     for(const o of built){const bl=o.m&&o.m.userData.bulb;if(bl)bl.material.emissive.set(night?'#ffe9a0':'#000000');}}
   const d=Math.floor(gameMin/1440),G=GD(d),hh=Math.floor(h),mm=Math.floor(gameMin%60/10)*10,ck=`${d}|${hh}|${mm}`;if(ck!==clockK){clockK=ck;
   clockEl.innerHTML=`📅 ${G.y}.${G.m}.${G.dd}(${'일월화수목금토'[G.dow]}) <small>${G.n}일째</small> ${hh<12?'오전':'오후'} ${(hh%12)||12}:${String(mm).padStart(2,'0')}`;}}

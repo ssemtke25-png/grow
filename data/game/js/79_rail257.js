@@ -1,7 +1,8 @@
 // Demo-only railway preview; no changes to saved city or road geometry.
 const Rail257=(()=>{
  const root=new THREE.Group(), mats=new Map(), cube=new THREE.BoxGeometry(1,1,1), trains=[], batches=new Map();let started=false;const audit=[],cuts=[],sites=[];window.rail259Audit=audit;
- function mat(c,glow=false){const k=c+':'+glow;if(!mats.has(k))mats.set(k,(c===0x080808?new THREE.MeshBasicMaterial({color:c,toneMapped:false}):new THREE.MeshStandardMaterial({color:c,roughness:.75,emissive:glow?c:0,emissiveIntensity:glow?.65:0})));return mats.get(k);}
+ function mat(c,glow=false){const k=c+':'+glow;if(!mats.has(k))mats.set(k,(c===0x080808?new THREE.MeshBasicMaterial({color:c,toneMapped:false}):new THREE.MeshStandardMaterial({color:c,roughness:.75,emissive:glow?c:0,emissiveIntensity:glow?NG:0})));return mats.get(k);}
+ let NG=0;function night(on){NG=on?.65:0;for(const[k,m]of mats)if(k.endsWith(':true')&&m.emissive)m.emissiveIntensity=NG;}
  function block(g,x,y,z,w,h,d,c,glow=false){const m=new THREE.Mesh(cube,mat(c,glow));m.position.set(x,y,z);m.scale.set(w,h,d);g.add(m);return m;}
  function batch(x,y,z,w,h,d,c,angle=0,pitch=0){const o=new THREE.Object3D();o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(pitch,angle,0,'YXZ');o.updateMatrix();if(!batches.has(c))batches.set(c,[]);batches.get(c).push(o.matrix.clone());}
  function flush(){for(const [c,L] of batches){const m=new THREE.InstancedMesh(cube,mat(c),L.length);L.forEach((v,i)=>m.setMatrixAt(i,v));m.instanceMatrix.needsUpdate=true;root.add(m);}batches.clear();}
@@ -62,7 +63,7 @@ const Rail257=(()=>{
  route([[-350,sz],[sx,sz],[30,sz],[115,10],[115,210],[35,250],[sx,250],[-350,250],[-400,170],[-400,0]],true,0x328c69,[[sx,sz,'경북도청역 · 순환선'],[-400,145,'서부역'],[-409,26,'서부간선역'],[-350,250,'주거단지역'],[sx,250,'남부환승역'],[115,210,'호민지역'],[115,10,'동부역']]);
  route([[sx,-HZ+5],[sx,-200],[sx,sz],[sx,70],[sx,250],[sx,HZ-5]],false,0x426eac,[[sx,sz,'경북도청역 · 외곽선'],[sx,250,'남부환승역 · 외곽선']],6);rebuildRoads();piers();flush();refreshAll();}
  function tick(dt){if(!started)return;for(const t of trains)TRAIN297.run(t,dt*speed,s=>t.path.getPointAt(t.closed?((s%t.L+t.L)%t.L)/t.L:Math.max(0,Math.min(1,s/t.L))));}
- return {init,tick,station,trains:()=>typeof RAIL290!=='undefined'?trains.concat(RAIL290.trains()):trains,sites:()=>sites.slice()};
+ return {init,night,tick,station,trains:()=>typeof RAIL290!=='undefined'?trains.concat(RAIL290.trains()):trains,sites:()=>sites.slice()};
 })();
 
 // 2.9.7 : 철길 놓기 두 가지 (놓는 도구는 60_tools.js · 모양과 기차는 79_rail290.js)

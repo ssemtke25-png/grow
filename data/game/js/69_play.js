@@ -87,8 +87,10 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
     P.y=surfY(P.x,P.z);playCarM.position.copy(P);playCarM.rotation.y=PLAY.h;}
   else{const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x),mv=Math.min(1,Math.hypot(f,t));
     if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv*PLAY.k;
-      const nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,rc=roads.get(key(...cellOf(nx,nz)));
-      if(growSocial273.safe(nx,nz)){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast(isWater(nx,nz)?'물이라 못 건너요':'벽이라 못 지나가요');}
+      let nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,ok=growSocial273.safe(nx,nz);
+      // 4.0.0 : 막히면 멈추지 않고 벽이나 난간을 따라 미끄러지듯 감
+      if(!ok){const a0=Math.atan2(dir.x,dir.z);for(const e of[.3,-.3,.6,-.6,.9,-.9,1.2,-1.2,1.45,-1.45]){const v=sp*dt*Math.max(.35,Math.cos(e)),x=P.x+Math.sin(a0+e)*v,z=P.z+Math.cos(a0+e)*v;if(growSocial273.safe(x,z)&&growSocial273.safe(P.x+Math.sin(a0+e)*.3,P.z+Math.cos(a0+e)*.3)){nx=x;nz=z;ok=true;break;}}}
+      if(ok){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast(isWater(nx,nz)?'물이라 못 건너요':'벽이라 못 지나가요');}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-PLAY.h;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.h+=da*Math.min(1,dt*10);PLAY.walkT+=dt*9*mv;}
     else PLAY.walkT+=(Math.round(PLAY.walkT/Math.PI)*Math.PI-PLAY.walkT)*Math.min(1,dt*10);
     hero.rotation.y=PLAY.h;if(U.legs){const sw=Math.sin(PLAY.walkT)*.6;U.legs[0].rotation.x=sw;U.legs[1].rotation.x=-sw;U.arms[0].rotation.x=-sw*.7;if(!U.arms[1].userData.hold)U.arms[1].rotation.x=sw*.7;hero.rotation.x=0;U.head.rotation.x=0;}

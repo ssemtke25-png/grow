@@ -13,7 +13,7 @@ const HERO320=(()=>{
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},G=()=>growGender(),cur=()=>S[G()];
  // 3.4.0 : 옷장에서 갈아입지 않았으면 예전 그림 주인공을 그대로 씀 (갈아입었을 때만 3D)
  // 3.9.0 : 어디서 3D 로 보일지 — 1 건물 안에서만(처음 값) · 2 어디서나 · 0 갈아입었을 때만
- let M3=1;try{const v=localStorage.getItem('grow_hero3d');if(v!==null)M3=+v;}catch(e){}
+ let M3=2;try{const v=localStorage.getItem('grow_hero3d');if(v!==null)M3=+v;}catch(e){}
  const plain=(g=G())=>Object.keys(DEF[g]).every(k=>(S[g][k]||'')===(DEF[g][k]||'')),HS=.86;
  let KD=null,KB=null,KP=null;   // 새 모형 자료
  let D=null,BIN=null,PIC=null,ready=false,want='',made='',busy=false,NOW=null;const IMG=new Map(),dolls=new Set();
@@ -83,7 +83,7 @@ const HERO320=(()=>{
     if(o.sit){lr=ll=o.sit>1?-1.52:-1.40;if(K.skirt)lr=ll=o.sit>1?-1.36:-1.15;ar=al=-.50;br=bl=.75;if(K.hold){ar=-.34;br=.4;}lean=0;y=0;}
     if(o.jump){const j=sin(PI*max(0,min(1,o.jump)));al=-1.9*j;ar=K.hold?-.5*j:-1.9*j;lr=-.45*j;ll=.35*j;fast=1;}
     if(o.arm>0){const u=o.arm<.36?o.arm/.36:o.arm<.44?1:o.arm<.6?1-(o.arm-.44)/.16*.45:.55*(1-(o.arm-.6)/.4),e=u*u*(3-2*u);if(K.hold)al=-2.5*e;else ar=-2.5*e;fast=1;}
-    if(o.ar!==undefined){ar=o.ar;al=o.al;br=bl=.12;fast=1;}if(o.bend!==undefined)br=bl=o.bend;if(o.lie){lr=ll=ar=al=0;br=bl=0;lean=0;fast=1;}
+    if(o.lr!==undefined){lr=o.lr;ll=o.ll;fast=1;}if(o.ar!==undefined){ar=o.ar;al=o.al;br=bl=.12;fast=1;}if(o.bend!==undefined)br=bl=o.bend;if(o.lie){lr=ll=ar=al=0;br=bl=0;lean=0;fast=1;}
     // 부드럽게 이어서
     const e1=fast||d.ez>.02?1:min(1,dt*9);d.ar+=(ar-d.ar)*e1;d.al+=(al-d.al)*e1;d.lr+=(lr-d.lr)*(o.sit?1:e1);d.ll+=(ll-d.ll)*(o.sit?1:e1);
     const U=un.uA.value;let hands=[o.hr,o.hl];if(o.wave)hands=[o.hr,[.62+sin(d.t*8)*.09,1.62-abs(sin(d.t*8))*.03,.16]];
@@ -105,7 +105,7 @@ const HERO320=(()=>{
  let city=null,lx=0,lz=0,lh=null;const HGT=6.45/2.385;
  {const f=window.growSpriteTick;window.growSpriteTick=function(dt,req,fake){if(!ready||!hero||!renderer3()||plain()&&M3<2){if(city&&city.m)city.m.visible=false;const q=hero&&!(typeof VOYAGE!=='undefined'&&VOYAGE.on||typeof MYHOME!=='undefined'&&MYHOME.on)&&growHeroSprite();if(q&&!q.visible)q.visible=true;return f(dt,req,fake);}if(city&&city.m)city.m.visible=true;if(fake)return;const inn=typeof VOYAGE!=='undefined'&&VOYAGE.on||typeof MYHOME!=='undefined'&&MYHOME.on;if(inn)return;const sp=growHeroSprite();if(sp.visible)sp.visible=false;if(!city)city=doll(hero,null);if(city.m.parent!==hero)city.to(hero);
    const p=hero.position;if(lh!==hero){lh=hero;lx=p.x;lz=p.z;}const mvd=Math.hypot(p.x-lx,p.z-lz);lx=p.x;lz=p.z;const mv=!!(req||PLAY.on)&&mvd>max(.006,dt*.10)&&mvd<max(8,dt*80)&&!(PLAY.on&&PLAY.car),j=!!hero.userData.jump&&!PLAY.on;
-   hero.userData.growPose={view:'front',moving:mv,stride:sin(city.ph)*city.ez,jumping:j,brake:0};city.pose(dt,{s:HGT,mv,sp:PLAY.on?10.5:11.5,jump:j?hero.userData.jump-1:0,live:PLAY.on});};}
+   hero.userData.growPose={view:'front',moving:mv,stride:sin(city.ph)*city.ez,jumping:j,brake:0};city.pose(dt,{s:HGT,mv,sp:PLAY.on?10.5:11.5,jump:j?hero.userData.jump-1:0,live:PLAY.on,wave:!mv&&!j&&typeof VILLAGE405!=='undefined'&&VILLAGE405.waving});};}
  const renderer3=()=>D&&NOW;
  // ── 받기 ──
  const get=(f,k)=>fetch(U(f)).then(r=>{if(!r.ok)throw f;return r[k]();});
