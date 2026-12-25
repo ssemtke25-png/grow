@@ -47,7 +47,9 @@ function fireTick(now){const d=Math.floor(gameMin/1440);
 const SEASON={1:'#e9edf2',2:'#eef0f0',3:'#fbfdf6',4:'#ffffff',5:'#f4fff0',6:'#eefceb',7:'#ecfbe8',8:'#f1fbe8',9:'#fff7e6',10:'#ffe6c2',11:'#f3e2c8',12:'#e9edf2'};
 let seasonDay=-1,snowing=false,snowAcc=0,snowSaid=-1,month=1;
 const FL=2500,flG=new THREE.BufferGeometry(),flA=new Float32Array(FL*3);for(let n=0;n<FL;n++){flA[n*3]=(Math.random()-.5)*180;flA[n*3+1]=Math.random()*70;flA[n*3+2]=(Math.random()-.5)*180;}
-flG.setAttribute('position',new THREE.BufferAttribute(flA,3));const flakes=new THREE.Points(flG,new THREE.PointsMaterial({color:'#ffffff',size:.35,transparent:true,opacity:.9,depthWrite:false}));flakes.visible=false;flakes.frustumCulled=false;scene.add(flakes);
+flG.setAttribute('position',new THREE.BufferAttribute(flA,3));// 3.8.0 : 눈송이를 네모에서 동그랗고 부드러운 모양으로
+const flTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),q=g.createRadialGradient(16,16,2,16,16,15);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.55,'rgba(255,255,255,.85)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,32,32);return new THREE.CanvasTexture(c);})();
+const flakes=new THREE.Points(flG,(m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n gl_PointSize=min(gl_PointSize*1.35,13.);');};return m;})(new THREE.PointsMaterial({color:'#ffffff',map:flTex,size:.35,transparent:true,opacity:.95,depthWrite:false})));flakes.visible=false;flakes.frustumCulled=false;scene.add(flakes);
 function seasonTick(dt){const d=Math.floor(gameMin/1440),h=(gameMin/60)%24;
   if(d!==seasonDay){seasonDay=d;month=GD(d).m;land.material.color.set(SEASON[month]);landMonth(month);}landTick();
   const winter=month===12||month<=2;snowing=(winter&&hashN(d*13+5)%3===0)||(typeof growCity268!=='undefined'&&growCity268.snow());const override=typeof grow270!=='undefined'?grow270.visualWeather():'auto';const visualSnow=override==='snow'||(override!=='clear'&&snowing);

@@ -53,7 +53,9 @@ function skyTick(dt){const h=(gameMin/60)%24,c=camera.position;sky.position.copy
 //  3. 물 반짝임 : 강·호민지 위에 햇빛이 반짝반짝 (카메라 둘레만)
 // ════════════════════════════════════════════════════════════════
 let WATERPTS=null;const SPN=900,spG=new THREE.BufferGeometry(),spA=new Float32Array(SPN*3),spC=new Float32Array(SPN*3);spG.setAttribute('position',new THREE.BufferAttribute(spA,3));spG.setAttribute('color',new THREE.BufferAttribute(spC,3));
-const spark=new THREE.Points(spG,new THREE.PointsMaterial({size:1.1,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));spark.frustumCulled=false;scene.add(spark);let spT=99,spN=0;
+// 3.8.0 : 네모 점 대신 네 갈래 별빛 · 물가에 바짝 다가가도 커다란 네모가 되지 않게 크기를 묶음
+const spTex=(()=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d'),im=g.createImageData(32,32);for(let y=0;y<32;y++)for(let x=0;x<32;x++){const a=Math.abs(x-15.5)/15.5,b=Math.abs(y-15.5)/15.5,r=Math.hypot(a,b),v=Math.max(0,1-r)*Math.min(1,.022/(a*b+.012)*.55)+Math.max(0,1-r*3.2);const i=(y*32+x)*4;im.data[i]=im.data[i+1]=im.data[i+2]=255;im.data[i+3]=Math.min(255,v*255);}g.putImageData(im,0,0);return new THREE.CanvasTexture(c);})();
+const spark=new THREE.Points(spG,(m=>{m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n gl_PointSize=min(gl_PointSize*1.5,15.);');};return m;})(new THREE.PointsMaterial({size:1.1,map:spTex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})));spark.frustumCulled=false;scene.add(spark);let spT=99,spN=0;
 function sparkTick(dt,now){if(!WATERPTS){WATERPTS=[];for(let x=-HX+10;x<HX-10;x+=4)for(let z=-HZ+10;z<HZ-10;z+=4)if(isWater(x,z))WATERPTS.push([x,z]);}
   spT+=dt;const c=controls.target;if(spT>3){spT=0;const near=WATERPTS.filter(p=>Math.abs(p[0]-c.x)<220&&Math.abs(p[1]-c.z)<220);spN=0;
     for(let n=0;n<SPN&&near.length;n++){const p=near[(hashN(n*17+Math.floor(now/3000))>>>0)%near.length];spA[n*3]=p[0]+((n*37)%40)/10-2;spA[n*3+1]=groundAt(p[0],p[1])+.25;spA[n*3+2]=p[1]+((n*53)%40)/10-2;spN++;}spG.attributes.position.needsUpdate=true;spG.setDrawRange(0,spN);}

@@ -61,7 +61,7 @@ const ITEM=c=>CROPS[c]||PRODS[c];
 const PRODS={egg:{n:'달걀',ic:'🥚',sell:3},milk:{n:'우유',ic:'🥛',sell:8},honey:{n:'꿀',ic:'🍯',sell:12}};
 const farmG=new THREE.Group();scene.add(farmG);
 const fmOf=o=>o.fm||(o.fm={c:null,age:0,w:0,ripe:false,hy:-1});
-const fDay=()=>Math.floor(gameMin/1440),fMon=d=>GD(d).m,fYear=d=>Math.floor(d/84);
+const fDay=()=>Math.floor(gameMin/1440),fMon=d=>GD(d).m,fYear=d=>GD(d).y-2027;
 const isFarm=o=>o&&FARMK[o.k];
 function canPlant(o,c){const C=CROPS[c],m=fMon(fDay());
   if(o.k==='paddy')return C.paddy?(C.m.includes(m)?'':`${C.m.join('·')}월에 심어요`):'논에는 벼만 심어요';
