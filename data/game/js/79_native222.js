@@ -259,7 +259,7 @@ const poseData=[
 ];
 function clipPoly(im,poly){ctx.save();ctx.beginPath();poly.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.drawImage(im,0,0);ctx.restore();}
 let lastHero=null,lastX=0,lastZ=0,animT=0,active=false,brakeT=0,eased=0;
-window.growHeroTex=tex;
+window.growHeroTex=tex;window.growPaint={ctx,tex,gender:()=>gender,own(){paintKey='370';},mine:()=>paintKey==='370'};
 // 3.1.10 : 위에서 비스듬히 볼 때 그림 주인공의 머리가 뒷벽에 파묻히지 않게, 똑바로 서 있는 것처럼 앞뒤를 셈함
 window.growHeroTex=tex;window.growGender=v=>{if(v!==undefined&&v!==gender){control.onclick();paintKey='';}return gender;};window.growHeroSprite=()=>{attach();return sprite;};
 // 3.1.10 : 위에서 비스듬히 볼 때 그림 주인공의 머리가 뒷벽에 파묻히지 않게, 똑바로 서 있는 것처럼 앞뒤를 셈함

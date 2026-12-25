@@ -59,9 +59,9 @@ function dynamic(o){
  else {for(let i=0;i<3;i++){const q=new T.Group();b(q,palette[i],0,.16,0,.6,.25,.85);b(q,'#fcebd2',0,.34,.19,.51,.23,.23);for(const z of [-.25,.25])b(q,'#364a54',0,.05,z,.66,.12,.12);mergeModel(q);root.add(q);objs.push(q);}}
  return {root,objs,o};
 }
-let sync=0;const oldFx=fxFrame;fxFrame=function(dt,now){oldFx(dt,now);if(now>=sync){sync=now+500;const live=new Set();for(const o of built){if(!['ferrisPark','carouselPark','coasterPark'].includes(o.k)||o.t<1||camera.position.distanceToSquared(o.g.position)>210*210)continue;live.add(o.uid);if(!active.has(o.uid))active.set(o.uid,dynamic(o));}for(const [id,a] of active)if(!live.has(id)){scene.remove(a.root);a.root.traverse(m=>{if(m.isMesh&&m.material===VCM)m.geometry.dispose();});active.delete(id);}}
+let sync=0;const oldFx=fxFrame;fxFrame=function(dt,now){oldFx(dt,now);if(now>=sync){sync=now+500;const live=new Set();for(const o of built){if(!['ferrisPark','carouselPark','coasterPark'].includes(o.k)||o.t<1||o.m.userData.mini||camera.position.distanceToSquared(o.g.position)>210*210)continue;live.add(o.uid);if(!active.has(o.uid))active.set(o.uid,dynamic(o));}for(const [id,a] of active)if(!live.has(id)){scene.remove(a.root);a.root.traverse(m=>{if(m.isMesh&&m.material===VCM)m.geometry.dispose();});active.delete(id);}}
  const t=now*.001;for(const {o,root,objs} of active.values()){root.visible=camera.position.distanceToSquared(o.g.position)<215*215; if(!root.visible)continue;for(let i=0;i<objs.length;i++){const m=objs[i];if(o.k==='ferrisPark'){const a=t*.17+i*Math.PI*2/objs.length;m.position.set(4.7*Math.cos(a),6.4+4.7*Math.sin(a)-.32,-.6);}
  else if(o.k==='carouselPark'){const a=t*.50+i*Math.PI*2/objs.length;m.position.set(2.35*Math.cos(a),Math.sin(t*2.2+i)*.10,-.25+2.35*Math.sin(a));m.rotation.y=-a-Math.PI/2;}
  else{const u=((t*.035-i*.021)%1+1)%1,p=curve.getPoint(u),v=curve.getTangent(u);m.position.copy(p);m.rotation.y=Math.atan2(v.x,v.z);}}}};
-window.growRide255={active:()=>active.size};
+window.growRide255={curve,active:()=>active.size};
 })();

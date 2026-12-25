@@ -197,5 +197,5 @@ function wFxTick(dt,now){dt=Math.max(0,Math.min(.1,dt));wSync-=dt;if(wSync>1)wSy
       if(b.tail){const bx=b.x-Math.sin(b.h)*2.4,bz=b.z-Math.cos(b.h)*2.4;b.tail.visible=open;b.tail.position.set(bx,groundAt(bx,bz)+.05,bz);b.tail.rotation.y=b.h;}}
     if(F.jets){const on=open||(h>=19&&h<22);for(let q=0;q<F.jets.jets.length;q++){const j=F.jets.jets[q],s=on?(q?.9:1.8)*(.8+.2*Math.sin(now/3000+q*.9)):.01;j.scale.set(1,s,1);}   // 물줄기 : 6초쯤에 한 번 천천히 오르내림
       if(night&&on){const c=new THREE.Color().setHSL((now/20000)%1,.7,.5);F.jets.JM.emissive.copy(c);F.jets.JM.emissiveIntensity=.8;}else F.jets.JM.emissive.set('#000000');}
-    if(F.pool){const su=mo>=6&&mo<=8;F.pool.material.color.set(su?'#5fb8e8':'#c9c4b6');}}}
+    if(F.pool){const su=mo>=6&&mo<=8;F.pool.material.color.set(su?'#5fb8e8':'#c9c4b6');F.pool.visible=su||!F.o.m||!F.o.m.userData.mini;}}}
 {const _fx=fxFrame;fxFrame=function(dt,now){_fx(dt,now);try{wFxTick(dt,now);}catch(e){console.warn(e);}};}
