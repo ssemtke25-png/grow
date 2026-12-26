@@ -87,7 +87,7 @@
    m.tick=(X,dt)=>{if(A.fl()!==1)return;X.vt=(X.vt||0)+dt;if(X.play&&!HE.sit&&!X.big){pause(X);return;}if(X.play&&VD&&VD.readyState>=2&&X.vt>.05){X.vt=0;VT.x.drawImage(VD,0,0,960,412);VT.needsUpdate=true;}};
    m.more=(X,L)=>{if(A.fl()!==1)return;if(!X.play&&HE.sit)L.unshift(['영화 보기',()=>play(X),1]);else if(X.play){L.unshift(['크게 보기',()=>big(X),1],['그만 보기',()=>pause(X)]);}else if(!HE.sit&&!X.ht){X.ht=1;say('자리에 앉으면 영화를 볼 수 있어요');}};
    m.closed=X=>{if(VD)VD.pause();radio1(X);};return m;};}
- function still(){const x=VT.x,g=x.createLinearGradient(0,0,0,412);g.addColorStop(0,'#16324f');g.addColorStop(.6,'#3f7f8f');g.addColorStop(1,'#7fb58a');x.fillStyle=g;x.fillRect(0,0,960,412);x.fillStyle='#fff6dc';x.textAlign='center';x.font='92px Jua,JuaFull,sans-serif';x.fillText('그로우',480,210);x.font='34px Jua,JuaFull,sans-serif';x.fillText('작은 마을 이야기 · 곧 시작해요',480,272);VT.needsUpdate=true;}
+ function still(){const x=VT.x,g=x.createLinearGradient(0,0,0,412);g.addColorStop(0,'#16324f');g.addColorStop(.6,'#3f7f8f');g.addColorStop(1,'#7fb58a');x.fillStyle=g;x.fillRect(0,0,960,412);x.fillStyle='#fff6dc';x.textAlign='center';x.font='92px Jua,JuaFull,sans-serif';x.fillText('그로우',480,210);x.font='34px Jua,JuaFull,sans-serif';x.fillText('빈 땅이 마을이 되기까지 · 곧 시작해요',480,272);VT.needsUpdate=true;}
  function play(X){const v=video();if(v.ended||v.currentTime>v.duration-.3)v.currentTime=0;try{v.volume=typeof SND!=='undefined'&&!SND?0:.8;}catch(e){}const p=v.play();X.play=1;if(typeof RADIO!=='undefined'&&RADIO.S.on){RADIO.off();X.ro=1;}if(p)p.catch(e=>{X.play=0;say('영화를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요');});say('쉿, 영화가 시작돼요');}
  function pause(X){if(VD)VD.pause();X.play=0;radio1(X);}
  function radio1(X){if(X&&X.ro){X.ro=0;try{RADIO.on();}catch(e){}}}
