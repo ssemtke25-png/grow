@@ -92,7 +92,7 @@ const growSoft275=(()=>{
  function plane(P,I,a,b){const n=b-a,o=new Float32Array(n*4);for(let t=0;t<n;t++){const q=(t+a)*3,i=(I?I[q]:q)*3,j=(I?I[q+1]:q+1)*3,k=(I?I[q+2]:q+2)*3,ax=P[i],ay=P[i+1],az=P[i+2],ux=P[j]-ax,uy=P[j+1]-ay,uz=P[j+2]-az,vx=P[k]-ax,vy=P[k+1]-ay,vz=P[k+2]-az;
    let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.hypot(x,y,z),e=t*4;if(l>1e-12){x/=l;y/=l;z/=l;o[e]=x;o[e+1]=y;o[e+2]=z;o[e+3]=x*ax+y*ay+z*az-.002;}else o[e+3]=1;}return o;}
  function rec(o){const g=o.geometry,A=g.attributes,P=A.position.array;let L=o.userData.L275;if(L&&L.P===P)return L;const I=g.index?g.index.array:null,n=Math.floor((I?I.length:P.length/3)/3);L={P,I:[I],E:[],cells:null};   // 길·바닥은 겹겹이 얇게 깔려 있어 줄이면 뒤섞임 → 모양은 그대로 두고 묶음만
-  L.cells=growLight275.runs(P,I,n);o.userData.L275=L;return L;}
+  L.cells=growLight275.runs(P,I,n,[],o.material.userData.hf700?4.6:16);o.userData.L275=L;return L;}
  let plMem=0,plGen=0;   // 기억해 둔 양이 약 48MB 를 넘으면 지금 쓰는 것만 남김
  function emit(L,c,k,x,y,z,two){const[a,b]=c.rng[k],n=b-a,I=L.I[k];if(!n)return;if(two){room(n*3);const D=DI.array;let w=dw;if(I)for(let q=a*3;q<b*3;q++)D[w++]=I[q];else for(let q=a*3;q<b*3;q++)D[w++]=q;dw=w;return;}if(c.k!==k){const m=c.pls||(c.pls=[]);if(!m[k]){if(plMem>1.2e7){plMem=0;plGen++;}m[k]=plane(L.P,I,a,b);plMem+=n*4;}c.pl=m[k];c.k=k;}if(c.gen!==plGen){c.gen=plGen;c.pls=[];c.pls[k]=c.pl;}const A=c.pl;room(n*3);const D=DI.array;let w=dw;
   if(I)for(let t=0,e=0,q=a*3;t<n;t++,e+=4,q+=3){if(A[e]*x+A[e+1]*y+A[e+2]*z>A[e+3]){D[w]=I[q];D[w+1]=I[q+1];D[w+2]=I[q+2];w+=3;}}
@@ -105,9 +105,10 @@ const growSoft275=(()=>{
  function faces(mtOf,maxT,tol,hide){dw=0;faceN++;const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,out=[],tp=tol*growLight275.pxs,oc=OC.ready;let nAll=0,nHid=0;
   const one=(o,mt=mtOf(o.material))=>{const g=o.geometry;let p=PX.get(o);if(p&&p.pa!==g.attributes.position){pxFree(p);p=null;}if(!p){const M=o.matrixWorld,id=M.equals(ID4);p={m:[],pa:g.attributes.position,id,inv:id?null:M.clone().invert(),ms:id?1:M.getMaxScaleOnAxis(),f:0};PX.set(o,p);}p.f=faceN;for(const m of p.m)m.visible=false;
    if(!g.boundingSphere)g.computeBoundingSphere();ss.copy(g.boundingSphere);if(!p.id)ss.applyMatrix4(o.matrixWorld);let cutp=0;for(let i=0;i<6;i++){const d=pl[i].distanceToPoint(ss.center);if(d<-ss.radius)return;if(d<ss.radius)cutp|=1<<i;}
-   const q=rec(o),E=q.E,two=o.material.side===T.DoubleSide;let x=cx,y=cy,z=cz,k=0,s=dw;if(!p.id){vv.set(cx,cy,cz).applyMatrix4(p.inv);x=vv.x;y=vv.y;z=vv.z;}
+   const q=rec(o),E=q.E,H7=o.material.userData.hf700&&window.growHole700&&growHole700.length?growHole700:null,two=o.material.side===T.DoubleSide;let x=cx,y=cy,z=cz,k=0,s=dw;if(!p.id){vv.set(cx,cy,cz).applyMatrix4(p.inv);x=vv.x;y=vv.y;z=vv.z;}
    const close=()=>{if(dw===s)return;const m=pxItem(o,p,k++);m.geometry.setDrawRange(s,dw-s);m.visible=true;m.material=mt;m.userData.d=o.userData.far||Math.max(.5,ss.center.distanceTo(vv.set(cx,cy,cz))-ss.radius);out.push(m);s=dw;};
-   for(const c of q.cells){let X=c.x,Y=c.y,Z=c.z,r=c.r*p.ms;if(!p.id){vv.set(X,Y,Z).applyMatrix4(o.matrixWorld);X=vv.x;Y=vv.y;Z=vv.z;}if(cutp){let no=false;for(let i=0;i<6;i++)if(cutp&1<<i){const N=pl[i].normal;if(N.x*X+N.y*Y+N.z*Z+pl[i].constant<-r){no=true;break;}}if(no)continue;}
+   for(const c of q.cells){let X=c.x,Y=c.y,Z=c.z,r=c.r*p.ms;if(H7){let no=false;for(const h of H7)if(Math.abs(X-h.x)<.9&&Math.abs(Z-h.z)<.9){no=true;break;}if(no)continue;}   // 7.0.0 : 최고급 모형이 대신 그려지는 집
+if(!p.id){vv.set(X,Y,Z).applyMatrix4(o.matrixWorld);X=vv.x;Y=vv.y;Z=vv.z;}if(cutp){let no=false;for(let i=0;i<6;i++)if(cutp&1<<i){const N=pl[i].normal;if(N.x*X+N.y*Y+N.z*Z+pl[i].constant<-r){no=true;break;}}if(no)continue;}
     let l=0;if(E.length){const e=tp*Math.max(.5,Math.sqrt((X-cx)**2+(Y-cy)**2+(Z-cz)**2)-r)/p.ms;while(l<E.length&&E[l]<=e)l++;}
     if(oc){const n=c.rng[l][1]-c.rng[l][0];nAll+=n;if(p.id?hid(X,Y,Z,c.hx,c.hy,c.hz):hid(X,Y,Z,r,r,r)){nHid+=n;continue;}}
     emit(q,c,l,x,y,z,two);if(dw-s>=maxT*3)close();}

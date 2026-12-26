@@ -141,7 +141,7 @@ const growLight275=(()=>{
   const g0=mesh.geometry,A=g0.attributes,n=A.position.count;if(!g0.boundingSphere)g0.computeBoundingSphere();   // 창문·빛나는 외벽 : 꼭짓점은 그대로 두고 번호표만 (창문은 하나씩 불을 켜고 끄므로)
   const R=mesh.material.userData.mini310?dropSmall(A.position.array,n,E_BLD):simplify(A.position.array,A.normal.array,A.color?A.color.array:null,n,E_BLD);small8(mesh,g0,A,n);if(R[SOFT_ON?6:3].length>n*.7)return false;   // 거의 안 줄면 그대로 둠
   const g1=mesh.geometry,geos=[g1,...R.map(L=>{const g=new T.BufferGeometry(),B=g1.attributes;for(const k in B)g.setAttribute(k,B[k]);g.setIndex(new T.BufferAttribute(n>65535?new Uint32Array(L):new Uint16Array(L),1));g.boundingSphere=g0.boundingSphere;return g;})];
-  (c.lod||(c.lod=[])).push({mesh,geos,s:g0.boundingSphere,k:0});if(SOFT_ON)mesh.userData.L275={P:A.position.array,I:geos.map(g=>g.index?g.index.array:null),E:E_BLD,cells:runs(A.position.array,null,n/3,R.map(r=>r.src))};return false;}
+  (c.lod||(c.lod=[])).push({mesh,geos,s:g0.boundingSphere,k:0});if(SOFT_ON)mesh.userData.L275={P:A.position.array,I:geos.map(g=>g.index?g.index.array:null),E:E_BLD,cells:runs(A.position.array,null,n/3,R.map(r=>r.src),mesh.material.userData.hf700?4.6:16)};return false;}
  function runJobs(ms){if(!JOBS.length)return;const lim=performance.now()+ms;while(JOBS.length&&performance.now()<lim){if(jobStep(JOBS[0]))JOBS.shift();}lodDirty=true;}
  let lodDirty=true;
  function pickLod(tol){for(const c of chunks.values()){if(!c.lod)continue;for(const L of c.lod){const s=L.s,e=tol*Math.max(.5,Math.hypot(s.center.x-cx0,s.center.y-cy0,s.center.z-cz0)-s.radius)*pxs;let k=0;while(k<E_BLD.length&&E_BLD[k]<=e)k++;
