@@ -36,7 +36,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:GROW.read(PLACE);
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-setQuality(QUAL);load();ensureGate();JOIN290.run();RAIL290.ensure();SHIP.init();growCity268.init();grow270.init();if(DEMO_DC)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();growHeritage274.init();if(typeof ARCADE500!=='undefined')ARCADE500.init();if(typeof ALLEY510!=="undefined")ALLEY510.init();refreshAll();rebuildChunks();grow270.snowSetup();growSocial273.init();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();JOIN290.run();RAIL290.ensure();SHIP.init();growCity268.init();grow270.init();if(DEMO_DC)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();growHeritage274.init();if(typeof ARCADE500!=='undefined')ARCADE500.init();if(typeof ALLEY510!=="undefined")ALLEY510.init();if(typeof CAMP600!=="undefined")CAMP600.init();if(typeof FLY610!=='undefined'&&FLY610)FLY610.init();refreshAll();rebuildChunks();grow270.snowSetup();growSocial273.init();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -91,7 +91,7 @@ save=DIAG.wrap("save",save);
     let jy2=0;if(U.jump){U.jump+=dt*3;const t=U.jump-1;jy2=Math.sin(Math.min(1,t)*Math.PI)*2;if(t>1)U.jump=0;}
     const[hi,hj]=cellOf(hero.position.x,hero.position.z),hr=roads.get(key(hi,hj));
     let base=hr&&(!hr.tn||RD.open(hi,hj))?roadY(hi,hj,hero.position.x,hero.position.z)+.04:groundAt(hero.position.x,hero.position.z);
-    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest')base=Math.max(base,park.g.position.y+park.m.position.y+.26);base=Math.max(base,growWaterfront267.walkHeight(hero.position.x,hero.position.z),growCity268.surface(hero.position.x,hero.position.z),growHeritage274.height(hero.position.x,hero.position.z));
+    const park=occ.get(key(hi,hj));if(park?.k==='millenniumForest'){const fy=typeof GREEN520!=='undefined'&&GREEN520?GREEN520.forestY(park,hero.position.x,hero.position.z):null;base=Math.max(base,fy??park.g.position.y+park.m.position.y+.26);}base=Math.max(base,growWaterfront267.walkHeight(hero.position.x,hero.position.z),growCity268.surface(hero.position.x,hero.position.z),growHeritage274.height(hero.position.x,hero.position.z));
     {const dk=dokdoH(hero.position.x,hero.position.z);if(dk!=null)base=dk;}   // 독도 언덕
     const ny=base+Math.abs(Math.sin(walkT))*.2+jy2;
     if(follow){const dxp=hero.position.x-controls.target.x,dzp=hero.position.z-controls.target.z,dyp=(base+jy2+3-controls.target.y)*Math.min(1,dt*8);controls.target.x+=dxp;controls.target.y+=dyp;controls.target.z+=dzp;camera.position.x+=dxp;camera.position.y+=dyp;camera.position.z+=dzp;}

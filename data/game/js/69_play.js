@@ -105,6 +105,6 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
 // 지금 자리 : 가까운 건물 주소 「○○로 12 앞」 · 길 위면 「○○로」 · 새 길에 들어서면 알림
 function playHud(){const P=hero.position,[i,j]=cellOf(P.x,P.z),r=roads.get(key(i,j)),R=r&&RR[r.id];let txt='',best=null,bd=1e9;
   for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const o=occ.get(key(i+a,j+b));if(!o||!o.road||B[o.k].deco)continue;const ad=addressOf(o);if(!ad||!ad.road||!ad.road.name)continue;const d=Math.hypot(cx(i+a)-P.x,cz(j+b)-P.z);if(d<bd){bd=d;best=ad;}}
-  if(best)txt=`${best.road.name} ${best.no} 앞`;else if(R&&R.name)txt=R.name;else if(r)txt='이름 없는 길';else if(DOKDO.at(P.x,P.z))txt=P.x-DOKDO.CX>1.8?'독도이사부길':'독도안용복길';else txt='길 밖';
+  if(best)txt=`${best.road.name} ${best.no} 앞`;else if(R&&R.name)txt=R.name;else if(r)txt='이름 없는 길';else if(DOKDO.at(P.x,P.z))txt=P.x-DOKDO.CX>1.8?'독도이사부길':'독도안용복길';else txt=typeof FLY610!=='undefined'&&FLY610?'국가지점번호 '+FLY610.code(P.x,P.z):'길 밖';
   document.getElementById('phWhere').textContent='📍 '+txt;const nm=R&&R.name||'';if(nm&&nm!==PLAY.road){PLAY.road=nm;toast(`${nm}에 들어왔어요`);}}
 {const _fx=fxFrame;fxFrame=function(dt,now){_fx(dt,now);try{playTick(dt);}catch(e){console.warn(e);}if(cvPadMat){cvPadMat.color.copy(roadMatB.color);cvPadMat.emissive.copy(roadMatB.emissive);cvPadMat.roughness=roadMatB.roughness;}};}

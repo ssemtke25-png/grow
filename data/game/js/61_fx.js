@@ -41,7 +41,7 @@ sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 const CLN=36,cloud=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,7),new THREE.MeshStandardMaterial({color:'#ffffff',roughness:1,emissive:'#ffffff',emissiveIntensity:.25,transparent:true,opacity:.92,depthWrite:false}),CLN*4);
 cloud.frustumCulled=false;scene.add(cloud);const CLD=[];for(let n=0;n<CLN;n++)CLD.push({x:(hashN(n*7)%2400)-1200,z:(hashN(n*13)%2400)-1200,y:200+hashN(n*3)%90,s:14+hashN(n*5)%22});
 const SUNSET=new THREE.Color('#ff9a52');const _cm=new THREE.Matrix4(),_cq=new THREE.Quaternion(),_cv=new THREE.Vector3(),_cs=new THREE.Vector3();
-function skyTick(dt){const h=(gameMin/60)%24,c=camera.position;sky.position.copy(c);
+function skyTick(dt){const vh=typeof grow270!=='undefined'?grow270.visualHour():null,h=vh!=null?vh:(gameMin/60)%24,c=camera.position;sky.position.copy(c);
   const hor=scene.background;skyU.hor.value.copy(hor);skyU.top.value.copy(hor).lerp(new THREE.Color(h>=6.5&&h<18.5?'#4a8fd6':'#0d1630'),.55);if(WEATHER.k>.05)skyU.top.value.lerp(new THREE.Color('#8a94a0'),WEATHER.k*.8);
   const ev=h>=16.5&&h<19.8?1-Math.abs(h-18.2)/1.7:h>=5&&h<7.8?1-Math.abs(h-6.3)/1.6:0;skyU.gk.value=Math.max(0,ev)*(1-WEATHER.k);sun.color.set('#fff6e0').lerp(SUNSET,skyU.gk.value*.85);hemi.color.lerp(SUNSET,skyU.gk.value*.25);const a=(h-6)/12*Math.PI;skyU.sd.value.set(Math.cos(a)*.9,Math.max(.02,Math.sin(a)*.6),-.4);
   const day=h<5||h>=20?0:h<7?(h-5)/2:h<18?1:(20-h)/2;cloud.material.color.setRGB(.35+.65*day,.38+.62*day,.45+.55*day);cloud.material.emissive.copy(cloud.material.color).multiplyScalar(day*.6+.1);cloud.material.opacity=.92-.25*(1-day)+(WEATHER.k*.08);

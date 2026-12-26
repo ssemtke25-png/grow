@@ -138,6 +138,6 @@ function pose(r,sw,mat=_r,manual=false){
 function finish(){if(EXT())PEOPLE314.finish();for(const L of Object.values(batches))for(const b of L){b.m.count=b.n;if(b.n){b.m.instanceMatrix.needsUpdate=true;b.stride.needsUpdate=true;}}}
 // The original draw loop retains time, route, selection, bus, dog and umbrella handling.
 wPose=function(nd,r,sw){pose(r,sw);};
-const prev=drawWalkers;drawWalkers=function(now){reset();growSocial273.frameStart(now);prev(now);growStroll278.visitors(now,pose);if(typeof growLiving272!=='undefined')growLiving272.visitors(now,pose);growSocial273.drawCompanion(pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
+const prev=drawWalkers;drawWalkers=function(now){reset();growSocial273.frameStart(now);prev(now);growStroll278.visitors(now,pose);if(typeof growLiving272!=='undefined')growLiving272.visitors(now,pose);growSocial273.drawCompanion(pose);if(typeof LAKE315!=='undefined'&&LAKE315&&LAKE315.step)LAKE315.step(now,pose);if(window.growBoatKid)growBoatKid(pose);dogsDone();for(const m of [wLeg,wBody,wHead,wHair])m.count=0;finish();};
 window.growResidents256={kindOf,batches,pose,reset,finish,stats:()=>{let count=0,triangles=0,calls=0,near=0;for(const L of Object.values(batches))for(let j=0;j<L.length;j++){const b=L[j];if(!b.n)continue;count+=b.n;near+=(j===2?b.n:0);calls++;triangles+=b.n*b.m.geometry.index.count/3;}if(EXT())PEOPLE314.each((n,t,j)=>{count+=n;near+=j===2?n:0;calls++;triangles+=n*t;});return {count,near,triangles,calls};}};
 })();

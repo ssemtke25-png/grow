@@ -130,16 +130,20 @@ const RAIL290=(()=>{
 
  // ── 6. 타는 곳 : 두 노선 양쪽 승강장 · 비 가림 지붕 · 역 이름판 (역 건물은 cityStation) ──
  const RT=[['#35606b','#a9cdd0'],['#7d4a38','#dcae90'],['#3d5576','#a9bdd8'],['#4c6a4d','#b3cda6'],['#6d5a3c','#dcc79a'],['#4a5560','#b9c4cc']],TONE=()=>RT[max(0,GROW.list.indexOf(GP))%RT.length],STN=()=>(DC?'경북도청':GP.s)+'역';
- function platforms(){const h=PLAN.ax==='h',b=PLAN.b,[tx,tz]=PLAN.t,ux=h?[1,0]:[0,1],uw=h?[0,b]:[b,0],F=frame([tx,H0,tz],ux,uw),B0=bag(tx,tz),bx=(u,y,w,lu,hh,lw,c,o)=>box3(B0,F,ux,uw,u,y,w,lu,hh,lw,typeof c==='string'?col(c):c,o||{}),[T1,T2]=TONE(),R=col(T1),GL=col('#a9c9ce'),FL=col('#ddd5c4'),PST=col('#eee7d8');
+ const cos5=Math.cos,sin5=Math.sin;function platforms(){const h=PLAN.ax==='h',b=PLAN.b,[tx,tz]=PLAN.t,ux=h?[1,0]:[0,1],uw=h?[0,b]:[b,0],F=frame([tx,H0,tz],ux,uw),B0=bag(tx,tz),bx=(u,y,w,lu,hh,lw,c,o)=>box3(B0,F,ux,uw,u,y,w,lu,hh,lw,typeof c==='string'?col(c):c,o||{}),[T1,T2]=TONE(),R=col(T1),GL=col('#a9c9ce'),FL=col('#ddd5c4'),PST=col('#eee7d8');
   bx(0,-.46,0,2*ST.half-20,.32,.86,CON2);
   for(const e of[1,-1]){bx(0,.12,e*6.1,64,1,3.9,CON,{top:FL,bot:1});bx(0,.635,e*4.32,64,.03,.24,'#f6f2e6');bx(0,.637,e*4.86,63,.03,.24,'#e6bd4b');
    for(const[u,l]of e<0?[[0,64]]:[[-23.2,17.6],[23.2,17.6]]){bx(u,1.2,e*7.94,l,1.1,.1,GL);bx(u,1.8,e*7.94,l,.12,.2,PST);}
+   if(typeof STATION520!=='undefined'&&STATION520){   // 5.2.0 : 새 지붕 · 긴 의자 · 이름판
+    const cg=new T.Group(),an=Math.atan2(-uw[1]*e,uw[0]*e);for(const u of[-18,-6,6,18]){const p=F(u,.62,e*6.35);cg.add(GREEN520.bag([['stCan',p[0],p[1],p[2],an,1]],'stn3'));const L0=(lx,ly,lz)=>[p[0]+lx*cos5(an)+lz*sin5(an),p[1]+ly,p[2]-lx*sin5(an)+lz*cos5(an)],q=L0(.64,1.80,-5.05);STATION520.plate(cg,STN(),1.5,.46,q[0],q[1],q[2],an-PI/2,'#fffaf0','#24506b');}{const d=STATION520.deck(3.9,64),c=F(0,.628,e*6.1);d.position.set(...c);d.rotation.y=an;d.receiveShadow=true;cg.add(d);}root.add(cg);
+   }else{
    bx(0,4.5,e*6.05,46,.22,4.5,PST,{top:R,bot:1});for(let u=-21;u<=21;u+=7)bx(u,2.5,e*6.7,.24,3.8,.24,PST);
    for(const u of[-17.5,-3.5,3.5,17.5]){bx(u,1.02,e*7.05,2.3,.13,.62,'#a8793f');bx(u,1.36,e*7.33,2.3,.4,.1,'#a8793f');for(const q of[-.9,.9])bx(u+q,.8,e*7.05,.12,.36,.5,'#5d656c');}
    for(const u of[-10.5,10.5]){const p=F(u,2.35,e*6.95),q=F(u,2.35,e*7.06),ry=Math.atan2(-uw[0]*e,-uw[1]*e);txtPlane(root,STN(),3.7,.98,'#ffffff','#2b3a42',p[0],p[1],p[2],ry);bx(u,2.35,e*7.12,3.9,1.16,.1,R);bx(u-1.6,1.4,e*7.12,.1,1.6,.1,'#7d868c');bx(u+1.6,1.4,e*7.12,.1,1.6,.1,'#7d868c');}
+   }
    for(const u of[-29.5,29.5]){bx(u,2.4,e*7.5,.14,3.6,.14,'#6d767c');bx(u,4.2,e*7,.2,.14,1.2,'#6d767c');bx(u,4.06,e*6.6,.34,.12,.5,'#fff3cf');}}
   // 선로 위를 덮는 둥근 지붕 세 조각 (사이로 기차가 보임)
-  for(const u0 of[-9.4,0,9.4]){const n=12,rx=8.5,ry=3.9,y0=4.6,p=(k,u,d)=>{const a=PI*k/n;return F(u,y0+Math.sin(a)*(ry-d),-Math.cos(a)*(rx-d));};for(let k=0;k<n;k++){const a=PI*(k+.5)/n,o=[-Math.cos(a)*uw[0],Math.sin(a)*1.6,-Math.cos(a)*uw[1]],L1=u0-2.7,L2=u0+2.7,c=k%4===1||k%4===2?R:PST;quad(B0,p(k,L1,0),p(k+1,L1,0),p(k+1,L2,0),p(k,L2,0),c,o);quad(B0,p(k,L1,.26),p(k+1,L1,.26),p(k+1,L2,.26),p(k,L2,.26),PST,o.map(v=>-v));for(const[l,s]of[[L1,-1],[L2,1]])quad(B0,p(k,l,0),p(k+1,l,0),p(k+1,l,.26),p(k,l,.26),PST,[ux[0]*s,0,ux[1]*s]);}}
+  const NEW5=typeof STATION520!=='undefined'&&STATION520;for(const u0 of[-9.4,0,9.4]){const n=12,rx=8.5,ry=3.9,y0=4.6,p=(k,u,d)=>{const a=PI*k/n;return F(u,y0+Math.sin(a)*(ry-d),-Math.cos(a)*(rx-d));};for(let k=0;k<n;k++){const a=PI*(k+.5)/n,o=[-Math.cos(a)*uw[0],Math.sin(a)*1.6,-Math.cos(a)*uw[1]],L1=u0-2.7,L2=u0+2.7,c=NEW5?(k===0||k===n-1||k%3===0?col('#5b6d7e'):col('#c3dade')):k%4===1||k%4===2?R:PST;quad(B0,p(k,L1,0),p(k+1,L1,0),p(k+1,L2,0),p(k,L2,0),c,o);quad(B0,p(k,L1,.26),p(k+1,L1,.26),p(k+1,L2,.26),p(k,L2,.26),PST,o.map(v=>-v));for(const[l,s]of[[L1,-1],[L2,1]])quad(B0,p(k,l,0),p(k+1,l,0),p(k+1,l,.26),p(k,l,.26),PST,[ux[0]*s,0,ux[1]*s]);}}
   // 건너편 승강장으로 오르내리는 탑
   for(const u of[-27,27]){const c=F(u,0,-9.7),g=groundAt(c[0],c[2]),q=roads.get(key(...cellOf(c[0],c[2])));if(q||isWater(c[0],c[2])||occ.has(key(...cellOf(c[0],c[2]))))continue;const lo=g-H0-.6;bx(u,(3.4+lo)/2,-9.5,3,3.4-lo,3,GL);for(const x of[-1.5,1.5])for(const z of[-1.5,1.5])bx(u+x,(3.5+lo)/2,-9.5+z,.26,3.5-lo,.26,PST);bx(u,3.6,-9.5,3.6,.26,3.6,R);for(let y=lo+3;y<3;y+=3)bx(u,y,-9.5,3.1,.16,3.1,PST);}}
 
@@ -180,7 +184,8 @@ const RAIL290=(()=>{
  // ── 8. 역 건물 (허물 수 없음) · 역앞길 ──
  B.cityStation={cat:'fix',n:'기차역',ic:'🚉',w:ST.bw,d:ST.bd,job:14,svc:22,lv:0,fix:1};SVC_KIND.cityStation='교통';
  MAKE.cityStation=()=>stationHall(PLAN?H0-(PLAN.b0==null?H0-5.6:PLAN.b0):5.6);
- function stationHall(lv){const g=new T.Group(),[T1,T2]=TONE(),stone='#f2ebdd',cap='#dccfb6',H=max(5.6,lv)+4.1,nm=STN();
+ function stationHall(lv){if(typeof STATION520!=='undefined'&&STATION520){const g=STATION520.city(lv,STN());box(g,20,.4,1.2,'#ddd5c4',0,lv+.42,-9.6);return g;}
+  const g=new T.Group(),[T1,T2]=TONE(),stone='#f2ebdd',cap='#dccfb6',H=max(5.6,lv)+4.1,nm=STN();
   box(g,28,.34,20,'#d3c9b7',0,.17,0);box(g,27.4,.06,7.6,'#e3dac8',0,.37,5.9);
   // 본채 : 앞뒤 유리 + 돌 기둥 · 승강장 높이에서 뒤로 이어짐
   box(g,20.4,H,9.6,stone,0,H/2+.3,-4.6);hallGlass(g,16.6,H-2.1,0,.7,.26,3,8,'#f6f1e6');for(const e of[-1,1]){box(g,1.5,H+.3,10.1,cap,e*9.9,H/2+.4,-4.6);hallGlass(g,6.4,2.6,e*10.72,H-4.2,-4.6,1,4,'#f6f1e6',e*PI/2);}

@@ -293,7 +293,7 @@ gl_FragColor=vec4(vC,1.);
 }`;
  let landAn=tex.anisotropy=1;   // 땅 그림은 한 장을 같이 씀 · 비스듬한 면 선명하게 하기만 그때그때 켜고 끔 (3.0 : 전에는 같은 그림을 두 번 보내 두었음)
  function landSharp(n){if(landAn===n)return;landAn=tex.anisotropy=n;const w=renderer.properties.get(tex).__webglTexture;if(!w)return;const e=renderer.extensions.get('EXT_texture_filter_anisotropic');if(!e)return;renderer.state.activeTexture();renderer.state.bindTexture(gl.TEXTURE_2D,w);gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(n,renderer.capabilities.getMaxAnisotropy()));}
- function fast(m){let q=FM.get(m);if(q!==undefined)return q;q=m;const L=m===land.material;
+ function fast(m){let q=FM.get(m);if(q!==undefined)return q;q=m;const L=m===land.material||!!m.userData.land520;
   if(m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest&&!m.flatShading&&m.side!==T.BackSide&&!m.normalMap){const d={},mp=L?tex:m.map&&m.map!==growGlowTex?m.map:null;
    if(mp){d.MAPPED=1;if(mp.encoding===T.sRGBEncoding)d.SRGB=1;if(m.userData.glow310)d.GLOW3=1;else if(m.emissiveMap)d.EMAP=1;}if(L)d.LAND=1;if(m===winMC)d.LIT=1;if(m===growGlowSignBatch)d.SIGNGLOW=1;if(m===VCM)d.SNOWV=1;if(m.side===T.DoubleSide&&!L)d.TWO=1;
    q=new T.ShaderMaterial({defines:d,uniforms:Object.assign({diffuse:{value:m.color},emi:{value:m.emissive.clone().multiplyScalar(m.emissiveIntensity)},map:{value:mp},gmap:{value:m.userData.glow310?m.emissiveMap:null},dk:{value:1-m.metalness}},LU),vertexShader:VS,fragmentShader:FS,side:m.side,vertexColors:m.vertexColors,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits,depthWrite:m.depthWrite,fog:false,toneMapped:false});}

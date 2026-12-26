@@ -91,7 +91,7 @@ function applyTier(o){if(!B[o.k].pop)return;const t=o.hap>=82?2:o.hap>=66?1:0;if
 // ════════════════════════════════════════════════════════════════
 const has=(k,n=1)=>built.filter(o=>(Array.isArray(k)?k.includes(o.k):o.k===k)&&o.road&&o.t>=1).length>=n;
 function roadStat(){const L=Object.values(RR).filter(R=>R.path&&R.path.length);const named=L.filter(R=>R.name).length;let tot=0,ad=0;
-  for(const o of built){if(B[o.k].deco||B[o.k].land||!o.road)continue;tot++;const a=addressOf(o);if(a&&a.road&&a.road.name)ad++;}return{roads:L.length,named,unnamed:L.filter(R=>!R.name),tot,ad,pct:tot?Math.round(ad/tot*100):0};}
+  for(const o of built){if(B[o.k].deco||B[o.k].wild||B[o.k].land||!o.road)continue;tot++;const a=addressOf(o);if(a&&a.road&&a.road.name)ad++;}return{roads:L.length,named,unnamed:L.filter(R=>!R.name),tot,ad,pct:tot?Math.round(ad/tot*100):0};}
 function workRate(){const W=RES.filter(r=>r.kind==='work');return W.length?W.filter(r=>r.work).length/W.length:0;}
 const FUNK=['park','parkS','field','forest','pond','play','tennis','jokgu'];
 function tasksFor(lv){const rs=roadStat(),T=[];const add=(t,ok)=>T.push({t,ok:!!ok});

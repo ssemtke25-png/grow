@@ -123,7 +123,7 @@ function wSide(o){const[w,d]=dims(o.k,o.rot),S=[[0,-1],[1,0],[0,1],[-1,0]];let b
   for(const[a,b]of S){let n=0;const L=a?Array.from({length:d},(_,e)=>[a>0?o.i0+w:o.i0-1,o.j0+e]):Array.from({length:w},(_,e)=>[o.i0+e,b>0?o.j0+d:o.j0-1]);
     for(const[i,j]of L)if(isWater(cx(i),cz(j)))n++;if(n>bn){bn=n;best=[a,b];}}return best;}
 function wReach(x,z,a,b,max){let n=0;for(;n<max;n++){const px=x+a*CS*(n+.6),pz=z+b*CS*(n+.6);if(!isWater(px,pz))break;}return n;}
-function wPier(g,o,side){const k=o.k,[w,d]=dims(k,o.rot),[a,b]=side,ex=a*w*CS/2,ez=b*d*CS/2,gy=g.position.y,top=.32;
+function wPier(g,o,side){if(typeof LAKE520!=='undefined'&&LAKE520){const r=LAKE520.pier(g,o,side);if(r)return r;}const k=o.k,[w,d]=dims(k,o.rot),[a,b]=side,ex=a*w*CS/2,ez=b*d*CS/2,gy=g.position.y,top=.32;
   const gx=g.position.x,gz=g.position.z,run=(len,wd,off=0)=>{const L=len*CS,m=new THREE.Group();box(m,a?L:wd,.1,a?wd:L,wood,0,0,0);const n=Math.max(2,Math.round(L/1.2));
     for(let q=0;q<=n;q++){const t=-L/2+L*q/n;for(const s of[-1,1]){const px=a?t:s*wd/2*.9,pz=a?s*wd/2*.9:t;cyl(m,.05,.05,1.6,wood2,px,-.75,pz,5);}}
     for(const s of[-1,1]){const r=box(m,a?L:.04,.04,a?.04:L,wRail,a?0:s*wd/2,.38,a?s*wd/2:0);r.castShadow=false;}

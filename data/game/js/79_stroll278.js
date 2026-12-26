@@ -62,7 +62,7 @@ const growStroll278=(()=>{
  // 모형 바닥 높이 재기 (정자처럼 단이 있는 곳)
  function rayY(o){const m=o.m,rc=new T.Raycaster(),memo=new Map();return(x,z,d)=>{const k=Math.round(x*4)+','+Math.round(z*4);let v=memo.get(k);if(v===undefined){rc.set(new T.Vector3(x,o.g.position.y+9,z),new T.Vector3(0,-1,0));const g=new T.Group(),c=getModel(o.k);c.position.copy(o.g.position);c.position.y+=m.position.y;c.rotation.y=-o.rot*PI/2;g.add(c);g.updateMatrixWorld(true);const h=rc.intersectObject(g,true).filter(h=>h.point.y<o.g.position.y+m.position.y+1.1)[0];v=h?h.point.y+.02:d;memo.set(k,v);}return v;};}
  function scan(){const want=new Map();
-  for(const o of built){if(o.t<1||!o.g)continue;if(o.k==='millenniumForest')want.set('o'+o.uid,()=>{const b=o.g.position.y+o.m.position.y+.265;return make('o'+o.uid,o,forestL||(forestL=forest()),toWorld(o),-o.rot*PI/2,()=>b,'천년숲');});
+  for(const o of built){if(o.t<1||!o.g)continue;if(o.k==='millenniumForest')want.set('o'+o.uid,()=>{const b=o.g.position.y+o.m.position.y+.265,GF=typeof GREEN520!=='undefined'?GREEN520:null;return make('o'+o.uid,o,forestL||(forestL=forest()),toWorld(o),-o.rot*PI/2,(x,z)=>GF?GF.forestY(o,x,z)??b:b,'천년숲');});
    else if(LAY[o.k])want.set('o'+o.uid,()=>{const L=LAY[o.k],b=o.g.position.y+o.m.position.y+L.h,y=L.ray?rayY(o):null;return make('o'+o.uid,o,L,toWorld(o),-o.rot*PI/2,y?(x,z)=>y(x,z,b):()=>b,B[o.k].n);});}
   if(typeof growCity268!=='undefined')want.set('gov',()=>make('gov',null,plazaL||(plazaL=plaza()),(x,z)=>[dX+x,dZ+z],0,(x,z)=>{const y=growCity268.surface(x,z);return Number.isFinite(y)?y+.02:groundAt(x,z)+.03;},HN+' 광장'));
   const W=typeof growWaterfront267!=='undefined'?growWaterfront267.rawSegments():[];if(W.length)want.set('shore'+W.length+':'+Math.round(W[0][0].x*10),()=>shore(W));

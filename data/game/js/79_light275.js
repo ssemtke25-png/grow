@@ -81,7 +81,7 @@ const growLight275=(()=>{
  function look(){camera.updateMatrixWorld();const a=camera.matrixWorld.elements,b=camera.projectionMatrix.elements;let mv=lastCam[32]!==innerHeight;const far=Math.max(1,Math.min(400,camera.position.distanceTo(controls.target)))*1.5e-4;
   for(let i=0;i<16&&!mv;i++)if(Math.abs(lastCam[i]-a[i])>(i>11?far:1.5e-4)||Math.abs(lastCam[16+i]-b[i])>2e-5*Math.max(1,Math.abs(b[i])))mv=true;   // 0.15 픽셀보다 작은 흔들림(스르르 멈출 때)은 멈춘 것으로 봄
   if(mv){for(let i=0;i<16;i++){lastCam[i]=a[i];lastCam[16+i]=b[i];}lastCam[32]=innerHeight;}
-  camMoved=mv;cx0=a[12];cy0=a[13];cz0=a[14];pxs=2/(b[5]*Math.max(1,innerHeight*renderer.getPixelRatio()));
+  camMoved=mv;cx0=a[12];cy0=a[13];cz0=a[14];pxs=2/(b[5]*Math.max(1,innerHeight*renderer.getPixelRatio()))*(window.growLod610||1);
   fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));}
 
  // ── 2. 차 : 화면 안에 있는 차만 · 거리마다 가벼운 모형 ──

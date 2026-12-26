@@ -53,7 +53,7 @@ function showInfo(s){sel=s;info.style.display='block';iA.innerHTML='';if(!mode)p
     const bj=document.getElementById('rJ');if(bj)bj.onclick=()=>{const o=r.work||r.school;showInfo(o);lookAtPos(o.g.position.x,o.g.position.y,o.g.position.z);};
     showRing(0,0,0);return;}
   const o=s,b=B[o.k];iT.textContent=`${b.ic} ${b.n}`;let h='';
-  const ad=addressOf(o);h+=row('주소',ad?`${ad.name} ${ad.no}`:'—');
+  const ad=addressOf(o);h+=b.wild&&typeof FLY610!=='undefined'&&FLY610?row('국가지점번호',FLY610.code(o.g.position.x,o.g.position.z)):row('주소',ad?`${ad.name} ${ad.no}`:'—');
   if(!b.deco&&!o.road)h+=`<div class="warn">길이 없어요 · 길에 붙여 주세요</div>`;
   if(b.pop){const n=o.people?o.people.length:0;h+=row('사는 사람',o.road?(o.noGate?'0명 (바깥길과 안 이어짐)':`${n}명${n<b.pop?` / ${b.pop}명`:''}`):'0명 (길이 없어 비어 있음)')+row('만족도',o.road?`${o.hap}점`:'-')+(o.road&&o.got&&o.got.length?row('누리는 서비스',o.got.join('·')):'');
     if(o.road){const miss=[];const all={};for(const k in SVC_KIND)if(B[k]&&!all[SVC_KIND[k]])all[SVC_KIND[k]]=B[k].n;for(const kd in all)if(!(o.got||[]).includes(kd))miss.push(`${all[kd]}`);   // 0.7.4 : 무엇이 불만인지

@@ -30,7 +30,7 @@ const growWaterfront267=(()=>{
  const railMat=M(rail), poleMat=M('#5b7671'), reflectorMat=new T.MeshBasicMaterial({map:growLampTex,color:'#ffd7a0',transparent:true,depthWrite:false,opacity:0,side:T.DoubleSide});
  const capMat=new T.MeshStandardMaterial({color:'#fff1cd',emissive:'#ffcf87',emissiveIntensity:0}),edgeLight=new T.MeshStandardMaterial({color:'#ead2a1',emissive:'#ffbb65',emissiveIntensity:0,roughness:.8});
  const poolMat=new T.MeshBasicMaterial({map:growLampTex,color:'#ffd99d',transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});let poolMesh=null;
- let segments=[],seats=[],bins=new Map(),lastSig='',ready=false,base=false,WALKS=[],wid=0,reflector=null,placed=0,lanterns=0,stats={};
+ let segments=[],seats=[],bins=new Map(),lastSig='',ready=false,base=false,WALKS=[],wid=0,reflector=null,placed=0,lanterns=0,stats={},lotus=[];
  const dist=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z), lerp=(p,q,t)=>({x:p.x+(q.x-p.x)*t,z:p.z+(q.z-p.z)*t});
  function contour(){const poly=water.polys[2];if(!poly||poly.length<12)return[];let p=poly.map(([u,v])=>{const[x,z]=fromPix(u,v);return{x,z};});
  if(dist(p[0],p[p.length-1])<.01)p.pop();const area=p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a.x*b.z-a.z*b.x;},0);if(area<0)p.reverse();
@@ -82,10 +82,22 @@ const growWaterfront267=(()=>{
  function rebuild(){
  for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();}reflector=null;segments=[];seats=[];bins=new Map();lanterns=0;
  const points=base?contour():[],SRC=[];if(base)SRC.push({nodes:relax(route(points))});for(const w of WALKS)SRC.push(w);const nodes=SRC.flatMap(s=>s.nodes),P=[],E=[],posts=[],bars=[],poles=[],heads=[],tops=[],rests=[],ref=[],pools=[],trunks=[],leaves=[],flowers=[],flowers2=[],shrubs=[],edgeLegs=[],edgeBars=[];
+ const G5=typeof GREEN520!=='undefined'&&GREEN520,NT=[],TE=[],LO=[],AN=(x,z)=>Math.atan2(-z,x);
  let run=0,len=0,links=0;for(const W0 of SRC){run=0;const nodes=W0.nodes,l0=len;for(let i=0;i<nodes.length;i++){const a=nodes[i],c=nodes[(i+1)%nodes.length];if(!a||!c||dist(a,c)>4.8||Math.abs(ground(a)-ground(c))>1.05){run=0;continue;}
  const mid={...lerp(a,c,.5),nx:(a.nx+c.nx)/2,nz:(a.nz+c.nz)/2};if(!open2(mid)){run=0;continue;}
  const l=dist(a,c);len+=l;segments.push([a,c]);const bk=key(...cellOf(mid.x,mid.z));for(let di=-2;di<=2;di++)for(let dj=-2;dj<=2;dj++){const [bi,bj]=cellOf(mid.x,mid.z),k=key(bi+di,bj+dj);if(!bins.has(k))bins.set(k,[]);bins.get(k).push([a,c,W0]);}
  rim(E,a,c,1.82,2.04,.16);strip(P,a,c,1.85,.15,len);
+ if(G5){   // 5.2.0 : 새 난간·등·의자·꽃상자·나무 · 물가에는 갈대와 연꽃
+  const p=edge(a,-1.89,.15),q=edge(c,-1.89,.15),L1=Math.hypot(q[0]-p[0],q[2]-p[2])||1;NT.push(['wfRail',(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,AN(q[0]-p[0],q[2]-p[2]),1,1,L1/2,(q[1]-p[1])/L1]);
+  const wt=(d,h,m)=>{const x=a.x+a.nx*d,z=a.z+a.nz*d;return free(x,z)&&free(x+a.nx*.8,z+a.nz*.8)&&free(x-a.nz*.7,z+a.nx*.7)&&!nodes.some(p=>p&&dist(p,{x,z})<m)?[x,groundAt(x,z)+h,z]:null;},R=n=>((run*7919+n*104729)%997)/997;
+  if(run%7===2){const[x,y,z]=edge(a,1.80,.14),g=AN(-a.nx,-a.nz);NT.push(['wfLamp',x,y,z,g,.84]);heads.push({p:[x-a.nx*.336,y+2.13,z-a.nz*.336],s:[.155,.17,.155]});lanterns++;pools.push({p:edge(a,.48,.177),s:[2.5,1,3.8],rot:Math.atan2(-a.nz,a.nx)});
+   const q=a.shore,rx=q.x-q.nx*4.7,rz=q.z-q.nz*4.7;if([2.5,4.7,6.9].every(d=>isWater(q.x-q.nx*d,q.z-q.nz*d)))ref.push({p:[rx,groundAt(rx,rz)+.07,rz],s:[1.05,1,4.1],rot:Math.atan2(q.nx,q.nz)});}
+  if(run%11===5){const[x,y,z]=edge(a,1.45,.14);NT.push(['wfBench',x,y-.02,z,Math.atan2(-a.nx,-a.nz),.8]);seats.push({x,z,y:y+.425,nx:a.nx,nz:a.nz});}
+  if(run%7===5){const t=wt(3.25,-.03,2.7);if(t)TE.push([['trWillow','trCherry','trMaple','trCherry','trOak'][Math.floor(run/7)%5],...t,R(1)*6.28,.78+R(2)*.24]);}
+  if(run%14===8||run%14===2){const t=wt(2.55,-.01,2.3);if(t)NT.push([run%14===8?'wfPlant':'fsBush',...t,Math.atan2(a.nx,a.nz),run%14===8?1:.85]);}
+  if(run%7===0){const t=wt(2.5,-.01,2.25);if(t)NT.push(['fsFlower',...t,R(3)*6.28,1.35]);}
+  const h=a.shore,wa=(d,e)=>{const x=h.x-h.nx*d-h.nz*e,z=h.z-h.nz*d+h.nx*e;return isWater(x,z)&&isWater(x-h.nx,z-h.nz)?[x,groundAt(x,z)+.02,z]:null;};if(run%4===1){const t=wa(.75+R(4)*.5,R(5)-.5);if(t)NT.push(['wfReed',...t,R(6)*6.28,.8+R(7)*.45]);}if(run%23===9||run%23===11){const t=wa(2.6+R(8)*1.2,R(9)-.5);if(t)LO.push(['wfLotus',...t,R(10)*6.28,1.1+R(11)*.4]);}
+  run++;continue;}
  if(run%2===0){const p=edge(a,-1.89,.62);posts.push({p,s:[.10,.95,.10]});}
  for(const h of [.57,.99])bars.push(beam(edge(a,-1.89,h),edge(c,-1.89,h),.075,.075));edgeBars.push(beam(edge(a,-1.89,.995),edge(c,-1.89,.995),.085,.065));
  if(run%5===2){const p=edge(a,1.84,.14),[x,y,z]=p;poles.push({p:[x,y+.82,z],s:[.075,1.64,.075]});heads.push({p:[x,y+1.74,z],s:[.34,.31,.34]});tops.push({p:[x,y+1.93,z],s:[.43,.09,.43]});lanterns++;const q0=edge(a,.48,.177);pools.push({p:q0,s:[2.5,1,3.8],rot:Math.atan2(-a.nz,a.nx)});
@@ -103,6 +115,7 @@ const growWaterfront267=(()=>{
  for(let j=0;j<=Math.ceil(l);j++){const q={...lerp(a,p,j/Math.ceil(l)),nx,nz};if(![-.68,0,.68].every(h=>{const X=q.x+nx*h,Z=q.z+nz*h,k=key(...cellOf(X,Z));return !isWater(X,Z)&&!roads.has(k)&&(!occ.has(k)||occ.get(k)===o);})){ok=false;break;}parts.push(q);}
  if(!ok)continue;for(let j=1;j<parts.length;j++){rim(E,parts[j-1],parts[j],.62,.82,.16);strip(P,parts[j-1],parts[j],.65,.15,j);}links++;break;}}
  makeSurface(E,eMat);makeSurface(P,pMat);batch(new T.BoxGeometry(1,1,1),railMat,posts.concat(bars));batch(new T.CylinderGeometry(1,1,1,7),poleMat,poles);batch(new T.BoxGeometry(1,1,1),capMat,heads);batch(new T.BoxGeometry(1,1,1),railMat,tops);batch(new T.BoxGeometry(1,1,1),M(wood),rests);batch(new T.BoxGeometry(1,1,1),edgeLight,edgeBars);batch(new T.CylinderGeometry(1,1,1,6),M('#9e7c56'),trunks);batch(new T.SphereGeometry(1,9,6),M('#7eaa76'),leaves);batch(new T.SphereGeometry(1,7,5),M('#f29a9a'),flowers);batch(new T.SphereGeometry(1,7,5),M('#fff0b8'),flowers2);batch(new T.SphereGeometry(1,8,5),M('#6f9f62'),shrubs);batch(new T.BoxGeometry(1,1,1),railMat,edgeLegs);
+ lotus=[];if(G5){for(const m of[...G5.bags(NT,'nat'),...G5.bags(TE,'tree')])root.add(m);lotus=G5.bags(LO,'nat');for(const m of lotus){m.castShadow=false;root.add(m);}}
  poolMesh=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),poolMat,pools);if(poolMesh){poolMesh.visible=false;poolMesh.renderOrder=3;}
  reflector=batch(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),reflectorMat,ref);if(reflector){reflector.visible=false;reflector.renderOrder=3;}
  stats={segments:segments.length,length:Math.round(len),lanterns,reflections:ref.length,placed,links,draws:root.children.length,shorePoints:points.length};
@@ -122,7 +135,7 @@ const growWaterfront267=(()=>{
  function loadW(L){if(!Array.isArray(L))return;WALKS=[];for(const q of L.slice(0,60))if(Array.isArray(q)&&Number.isFinite(q[0])&&Number.isFinite(q[1]))WALKS.push(lay({x:q[0],z:q[1],id:++wid}));if(WALKS.length){ready=true;rebuild();}}
  function hit(x,z){for(const[a,c,w]of bins.get(key(...cellOf(x,z)))||[]){const dx=c.x-a.x,dz=c.z-a.z,t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1)));if(Math.hypot(x-a.x-dx*t,z-a.z-dz*t)<2.1)return w;}return null;}
  {const _s=showInfo;showInfo=function(s){if(!s||!s.shore){_s(s);return;}sel=s;const w=s.shore;info.style.display='block';info.classList.remove('wide');if(!mode)paint.visible=false;ring.visible=false;iT.textContent='🌿 물가 산책로';iB.innerHTML=row('길이',Math.round((w.len||0)*10).toLocaleString()+'m')+row('모양',w.closed===false?'물가를 따라 걷는 길':'물가를 한 바퀴 도는 길')+'<div class="why">가까이에 건물이나 길이 생기면 산책로가 알아서 비켜 가요</div>';iA.innerHTML='';if(w.id){const b=document.createElement('button');b.textContent='🚜 허물기';b.onclick=()=>shoreDig(w.id);iA.append(b);}};}
- let next=0;const fx=fxFrame;fxFrame=function(dt,now){fx(dt,now);if(ready&&now>=next){next=now+2000;const sig=signature();let ch=sig!==lastSig;for(const w of WALKS)if(wSig(w)!==w.sig){lay(w);ch=true;}if(ch)rebuild();}};
+ let next=0;const fx=fxFrame;fxFrame=function(dt,now){fx(dt,now);if(ready&&now>=next){next=now+2000;if(lotus.length){const v=GREEN520.se==='summer'||GREEN520.se==='spring';for(const m of lotus)m.visible=v;}const sig=signature();let ch=sig!==lastSig;for(const w of WALKS)if(wSig(w)!==w.sig){lay(w);ch=true;}if(ch)rebuild();}};
  function light(v){if(poolMesh){poolMesh.visible=v>.03;poolMat.opacity=.48*v;}if(reflector){reflector.visible=v>.03;reflectorMat.opacity=.38*v;}pMat.emissive.setRGB(.22*v,.14*v,.075*v);eMat.emissive.setRGB(.10*v,.065*v,.035*v);capMat.emissiveIntensity=2.0*v;edgeLight.emissiveIntensity=1.65*v;}
  return {init,light,walkHeight,plan,add,remove,hit,save:saveW,load:loadW,seed:()=>{const p=contour()[0];return p?[+p.x.toFixed(1),+p.z.toFixed(1)]:null;},get walks(){return WALKS;},get base(){return base;},segments:()=>segments.map(p=>p.map(q=>({...q}))),seats:()=>seats,rawSegments:()=>segments,stats:()=>({...stats}),root};
 })();
