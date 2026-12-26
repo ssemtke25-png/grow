@@ -20,6 +20,8 @@ const HD700=(()=>{if(typeof MINI300==='undefined'||!MINI300||!MINI300.D._hd)retu
   for(let i=0;i<I.length;i++){if(W[i]!==255&&(hashStr(e.o.uid+'w'+W[i])>>>0)%100<off)continue;for(let q=I[i]*3;q<I[i]*3+3;q++){const j=ix[q];v.fromBufferAttribute(a.position,j).applyMatrix4(e.m.matrix);P.push(v.x,v.y,v.z);v.fromBufferAttribute(a.normal,j).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z);U.push(a.uv.getX(j),a.uv.getY(j));}}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));e.l=new T.Mesh(g,M.lampMat(d.s));e.l.raycast=()=>{};LAMP.add(e.l);}
  function drop(o){const e=ON.get(o);if(!e)return;if(o.uid>=4550&&M.civic().includes(o))o.m.visible=true;ROOT.remove(e.m);if(e.l){LAMP.remove(e.l);e.l.geometry.dispose();}ON.delete(o);}
+ // 7.0.1 : 큰 그림을 그래픽 쪽에 올리는 일(0.1초쯤)은 화면이 멈춘 틈에 미리 · 계속 움직이면 4초까지 기다렸다가
+ const HOT=new Set(),W8=new Map();function warm(s){if(HOT.has(s))return true;if(!SOFT){HOT.add(s);return true;}const t=performance.now(),w=W8.get(s);if(w===undefined){W8.set(s,t);return false;}if(growLight275.camMoved&&t-w<4000)return false;renderer.initTexture(M.sheet(s));HOT.add(s);return false;}
  function look(){const c=camera.matrixWorld.elements,cx=c[12],cy=c[13],cz=c[14];pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);fr.setFromProjectionMatrix(pm);const L=[];
   const add=(o,R,civ)=>{const q=civ?o.g.position:o.g.position,z=civ?q.z+M.gov.z0+14:q.z,d=Math.hypot(q.x-cx,(civ?0:q.y+1)-cy,z-cz)-(civ?12:0),on=ON.has(o);if(d>R*(on?1.12:1))return;sp.center.set(q.x,q.y+2,z);sp.radius=civ?20:4;const s=fr.intersectsSphere(sp);if(!s&&!on)return;L.push({o,civ,d:d*(on?.85:1)+(s?0:60)});};
   for(const o of built){if(!o.m||o.dead||o.t<1)continue;const id=o.m.userData.mini;if(!id)continue;const d=D[M.base(id)];if(d&&d.hd)add(o,R0,0);}
@@ -28,7 +30,7 @@ const HD700=(()=>{if(typeof MINI300==='undefined'||!MINI300||!MINI300.D._hd)retu
   L.sort((a,b)=>a.d-b.d);const W=new Set();let n=0;for(const q of L)if(q.civ||n<(SOFT&&slow?1:N0)){W.add(q.o);if(!q.civ)n++;}
   for(const o of[...ON.keys()])if(!W.has(o))drop(o);
   let made=0;for(const q of L){const o=q.o;if(!W.has(o))continue;const e=ON.get(o);if(e){const id=o.m.userData.mini;if(e.id!==D[M.base(id)].hd||!e.mw.equals(o.m.matrixWorld)){drop(o);}else continue;}if(made)continue;   // 한 번에 하나씩 (멈칫하지 않게)
-   const sh=D[D[M.base(o.m.userData.mini)].hd].s;if(!okImg(sh)||M.NIGHT.visible&&!okImg(sh+'_n'))continue;ON.set(o,make(o));if(q.civ)o.m.visible=false;made=1;}}
+   const sh=D[D[M.base(o.m.userData.mini)].hd].s;if(!okImg(sh)||M.NIGHT.visible&&!okImg(sh+'_n'))continue;if(!warm(sh)||M.NIGHT.visible&&!warm(sh+'_n'))continue;ON.set(o,make(o));if(q.civ)o.m.visible=false;made=1;}}
  function tick(){if(window.growHold700)return;const t=performance.now();if(t-t0<(SOFT?320:180))return;t0=t;look();if(SOFT)hole();const nt=M.NIGHT.visible;if(nt)for(const e of ON.values()){M.sheet(D[e.id].s+'_n');if(okImg(D[e.id].s+'_n'))lamp(e);}if(LAMP.visible!==nt)LAMP.visible=nt;}
  {const f=chunkTick;chunkTick=function(dt){f(dt);if(SOFT&&growLight275.camMoved){av+=(Math.min(.3,dt)-av)*.04;if(av>.085)slow=true;else if(av<.06)slow=false;}try{tick();}catch(e){if(!tick.w){tick.w=1;console.warn('가까운 모형',e);}}};}
   window.growHole700=[];const hole=()=>{window.growHole700=[...ON.values()].filter(e=>e.m.visible&&ROOT.visible&&!M.civic().includes(e.o)).map(e=>({x:e.mw.elements[12],z:e.mw.elements[14]}));};

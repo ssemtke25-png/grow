@@ -46,7 +46,7 @@ const VILLAGE405=(()=>{
   else L.push([call(b)+', 어디 가세요?','빵 사러 가요. 막 나왔대요!','어머, 저도 들러야겠네요.'],['요즘 어떻게 지내세요?','산책하는 재미로 지내요.','저도 좀 걸어야겠어요!'],['우리 동네 참 살기 좋죠?','그럼요. 길도 넓고 나무도 많고요.','오래오래 같이 살아요!'],['주말에 뭐 하세요?','기차 타고 바람 쐬러 가려고요.','창가 자리에 꼭 앉으세요!'],['이 길 이름 아세요?','그럼요. 길 이름만 알면 금방 찾죠.','번호까지 알면 더 쉽고요!']);
   if(W.rain)L.push(['비가 꽤 오네요.','우산 같이 쓰실래요?','고마워요, 살았어요!']);else if(W.snow)L.push(['눈이 소복소복 오네요.','집 앞을 같이 쓸까요?','좋아요, 금방 끝나겠어요!']);if(h<10)L.push(['좋은 아침이에요!','일찍 나오셨네요!','아침 공기가 참 좋아서요.']);if(h>18)L.push(['저녁은 드셨어요?','이제 먹으러 가요.','맛있게 드세요!']);
   if(q&&random()<.42){const n=q.n;const G=q.k==='fish'?[`${jo(HERO,'이','가')} ${q.cm}cm ${jo(n,'을','를')} 잡았대요!`,'우와, 정말요?','저도 낚시하러 가 볼까 봐요.']:q.k==='deli'?[`${jo(HERO,'이','가')} 배달도 해 준대요.`,'주소만 보고 찾아온다면서요?','참 고마운 분이에요.']:q.k==='play'?[`${jo(HERO,'이','가')} ${n} ${vb(n)} 거 봤어요?`,'네! 아주 신나 보이던데요?','다음엔 우리도 끼워 달라고 해요!']:q.k==='trip'?[`${jo(HERO,'이','가')} ${n}에 다녀왔대요.`,'좋겠다! 사진도 찍었을까요?','우리도 한번 가요!']:q.k==='dokdo'?[`${jo(HERO,'이','가')} 독도에 다녀왔대요!`,'꼭대기까지 올라갔대요?','네, 정말 멋지죠?']:null;if(G)return G;}
-  return pick(L);}
+  return typeof GROWResidentLife!=='undefined'&&random()<.5?GROWResidentLife.pair(a,b):pick(L);}
  // ── 있었던 일 모으기 (다른 파일에서 note 를 부르거나, 여기서 지켜봄) ──
  {const f=VOYAGE.start;VOYAGE.start=function(o){const r=f.apply(this,arguments);if(r&&o&&!o.town&&o.to)note('trip',{n:String(o.to).replace(/(역|항)$/,'')});return r;};}
  {const f=MYHOME.visit;if(f)MYHOME.visit=function(o){const r=f.apply(this,arguments);if(o&&o.k&&B[o.k]&&!INSIDE380.isHome(o)&&!/play|field|elem|middle|high/.test(o.k))note('shop',{n:B[o.k].n});return r;};}
