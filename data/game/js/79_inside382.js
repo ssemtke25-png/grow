@@ -44,10 +44,10 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
   // 물건을 고르거나 먹는 곳에서는 물건 모형도 받음 · 집에 놓은 물건 장은 그대로 둠
   const L=new Set();for(const q of[...need])if(SELL[q])SELL[q][1].forEach(i=>L.add(i));for(const q of[m,...(m.per||[])])if(q.eat)MENU[q.eat].forEach(i=>L.add(i));if(m.gifts)m.gifts.forEach(i=>L.add(i));if(m.cart&&need.has('cart0'))need.add('cart0');for(const i of L)need.add(i);
   if(QUEST&&QUEST.id)need.add(QUEST.id);if(m.need)m.need.forEach(i=>need.add(i));
-  X.vs={fl:m.fl.map(p=>({w:p.w,f:p.f,cu:p.cu,dc:p.dc,it:p.it})),t:m.fl[0].t,tOf:n=>m.fl[n].t,need:[...need],hi:m.hi||'안으로 들어왔어요',zoom:(m.zoom||m.fl[0].t.zoom||max(.62,min(.92,.92*Math.pow(10.5/m.fl[0].t.W,.9))))*(innerWidth<innerHeight*.9?.64:1),title:n=>X.nm+(m.sub?` · ${m.sub[n]}`:m.fl.length>1?` ${n+1}층`:''),
+  X.vs={fl:m.fl.map(p=>({w:p.w,f:p.f,cu:p.cu,dc:p.dc,it:p.it})),t:m.fl[0].t,tOf:n=>m.fl[n].t,need:[...need],hi:m.hi||'안으로 들어왔어요',zoom:(m.zoom||m.fl[0].t.zoom||max(.62,min(.92,.92*Math.pow(10.5/m.fl[0].t.W,.9))))*(innerWidth<innerHeight*.9?.64:1),out:m.out?n=>m.out(n):null,title:n=>m.title&&m.title(n)||X.nm+(m.sub?` · ${m.sub[n]}`:m.fl.length>1?` ${n+1}층`:''),
    key:()=>(X.got.length+'|'+X.order.length+'|'+(X.belt?1:0)+'|'+(X.meal?X.meal.n:0)+(X.bite?'b':'')+(X.auto?'a':'')+(X.corn?'c':'')+'|'+(X.mk||0)+'|'+(X.play||0)),bar,build,people,goal,hello,chat,has:q=>!!acts(q).length,near(q,L){for(const a of acts(q))L.push([a[0],a[1],!L.length]);},use(q){const a=acts(q);if(!a.length)return false;a[0][1]();return true;},more,tick,act,held,pri,opened(){if(m.opened)m.opened(X);},closed,tap:m.tap?r=>m.tap(r):null,cats:m.cats?n=>m.cats(n):null,keep:m.keep||null,land:n=>{if(m.landAt)return m.landAt(n);const g=m.fl[n].gates.find(g=>g.to!==undefined)||null;return g?[g.x+(g.x>0?-.7:.7),g.z,g.x>0?-PI/2:PI/2]:null;},cam:m.cam?(a,b)=>m.cam(X,a,b):null,light:m.light?q=>m.light(X,q):null,ground:m.ground?(a,n)=>m.ground(X,n):null,input:m.input?(x,z,dt)=>m.input(X,x,z,dt):null,sp:()=>m.sp?m.sp(X):2.5};return X.vs;}
  function go(o){if(!can(o))return;if(MYHOME.on)return;if(GO[o.k]){GO[o.k].go(o);return;}if(!open(o)){closedSign(o);return;}MYHOME.visit(o,()=>make(o));}
- function bar(b,bt,fl){const m=X.m;if(m.cart||X.got.length)bt(b,(m.cart&&DD().i.cart0&&m.fl.some(p=>p.it.some(q=>q.id==='cart0'))?'카트':'바구니')+` ${X.got.length}`,showGot,X.got.length?'m':'');if(m.bar)m.bar(X,b,bt,fl);if(m.fl.length>1)for(let i=0;i<m.fl.length;i++)if(i!==fl)bt(b,m.place?m.sub[i]:`${i+1}층`,()=>{if(X.belt)return;if(m.leave1)m.leave1(X);A.floorTo(i,m.place?m.to[i]:'승강기를 타고 가요');});}
+ function bar(b,bt,fl){const m=X.m;if(m.cart||X.got.length)bt(b,(m.cart&&DD().i.cart0&&m.fl.some(p=>p.it.some(q=>q.id==='cart0'))?'카트':'바구니')+` ${X.got.length}`,showGot,X.got.length?'m':'');if(m.bar)m.bar(X,b,bt,fl);if(m.fl.length>1&&!m.inner)for(let i=0;i<m.fl.length;i++)if(i!==fl)bt(b,m.place?m.sub[i]:`${i+1}층`,()=>{if(X.belt)return;if(m.leave1)m.leave1(X);A.floorTo(i,m.place?m.to[i]:'승강기를 타고 가요');});}
  const P0=()=>X.m.fl[A.fl()];
  function closed(){shut();freeT();if(X&&X.got.length)toast('고르던 물건은 제자리에 두고 나왔어요');if(X&&X.m.closed)X.m.closed(X);X=null;}
 
@@ -223,7 +223,7 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
 
  // ════ 물건마다 할 수 있는 일 ════
  const ACTS={},reg=(ids,f)=>ids.split(' ').forEach(k=>ACTS[k]=f);
- function acts(q){if(!X||X.m.only&&X.m.only(X))return[];const L=[],f=ACTS[q.id];if(q.id==='cart0')return X.cart?[]:[['카트 밀기',getCart]];
+ function acts(q){if(!X||X.m.only&&X.m.only(X))return[];if(X.m.acts){const r=X.m.acts(q);if(r)return r;}const L=[],f=ACTS[q.id];if(q.id==='cart0')return X.cart?[]:[['카트 밀기',getCart]];
   if((q.id==='checkout0'||q.id==='counter')&&(X.m.pay||EATF())){if(X.belt)return[];if(X.got.length)L.push([`계산하기 (${X.got.length}개)`,()=>pay(q)]);if(EATF()&&q.id==='counter')L.push(['주문하기',order]);if(!L.length&&X.m.pay)L.push(['계산하기',()=>pay(q)]);return L;}
   if(q.id==='counter'&&!f)return[[X.m.movie?'영화표 받기':'물어보기',()=>{const c=clerk(q);if(c)c.sm=2.4;gest('take');jing([76,79]);if(X.m.movie){X.tkt=1;say('영화표를 받았어요! 1관으로 들어가요');}else if(c)A.closeChat(),chat(c);else say('무엇을 도와드릴까요?');}]];
   if(q.id==='cakecase'&&EATF())return[['주문하기',order]];
