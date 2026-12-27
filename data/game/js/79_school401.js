@@ -1,6 +1,9 @@
 // 4.0.0 : 살아 있는 학교 (2) — 운동장과 놀이터에서 노는 법 · 아이들이 스스로 노는 모습
 (()=>{const C=SCHOOL400,{I8,A,T,HS,R,wrap,lerp,ez,clamp,hud,big,gauge,bub,Wq,Hq,hipHero,hipKid,setHE,mesh,hold,S,X,PL,start,stop,kids,staff,take,run,face,cheerK,HI,nm,call,eun,yi,first,whistle,clapS,boing,wow,best,stickers,over,mkBall,ballTick,kickB,speak}=C,{F,reg,say,openCard,shut,beep,noise,jing,pick,V,DD}=I8,{HE,el,btn}=A,PI=Math.PI,{sin,cos,min,max,abs,floor,round,hypot,atan2,sqrt,exp,sign}=Math;
  const G=()=>S().pg,O=()=>A.O(),port=()=>innerWidth<innerHeight*.9?1.45:1;
+ // 7.3.0 : 주인공(과 갈 자리)이 화면 밖으로 나가지 않게, 보는 쪽은 그대로 두고 뒤로 물러남. L=[[x,y,z],…]  mb 아래쪽 · ms 옆쪽 한계
+ const kf=new THREE.Vector3(),kr=new THREE.Vector3(),ku=new THREE.Vector3(),kq=new THREE.Vector3();
+ const keepIn=(a,b,L,mb=.80,ms=.88)=>{const c=A.cam(),t=Math.tan(c.fov*Math.PI/360),as=c.aspect;kf.copy(b).sub(a).normalize();kr.set(-kf.z,0,kf.x).normalize();ku.crossVectors(kr,kf);let n=0;for(const p of L){kq.set(p[0],p[1],p[2]).sub(a);const d=kq.dot(kf),y=kq.dot(ku),x=Math.abs(kq.dot(kr));if(y<0)n=Math.max(n,-y/(t*mb)-d);n=Math.max(n,x/(t*as*ms)-d);}if(n>0){a.addScaledVector(kf,-n);b.addScaledVector(kf,-n);}return n;};
  const camD=(a,b,x,y,z,d,p=.42)=>{const w=O().yaw;d*=port();b.set(x,y,z);a.set(x+sin(w)*cos(p)*d,y+sin(p)*d,z+cos(w)*cos(p)*d);};
  const stopB=(t='그만하기')=>[t,()=>stop()];
  const near1=(q,dx,dz,h)=>{const[x,z]=Wq(q,dx,dz);return[x,z,h===undefined?Hq(q):h];};
@@ -137,7 +140,7 @@
  reg('ytap',()=>['손 씻고 물 마시기',()=>{noise(.9,1500,.12);say(pick(['어푸어푸, 시원해요!','손을 뽀득뽀득 씻었어요.','꿀꺽꿀꺽, 뛰어놀고 마시는 물이 제일 맛있어요!']));}]);
  reg('ystage',()=>['구령대에서 외치기',()=>{const t=pick(['모두 신나게 놀자!','오늘도 좋은 하루!','우리 학교 최고!']);bub(HE,t);C.speak(t,{p:1.4});setTimeout(()=>{wow();for(const p of kids().slice(0,4)){p.sm=2;bub(p,pick(['와아~!','최고!','좋아!']));}},900);}]);
  reg('flagp',()=>['국기 보기',()=>say('바람에 태극기가 펄럭여요. 바르게 서서 봐요')]);reg('ybench',()=>null);reg('ballbx',()=>['공 꺼내기',()=>{const b=S().ball;if(!b||b.own)return;b.x=HE.x+sin(HE.h)*.7;b.z=HE.z+cos(HE.h)*.7;b.y=1.2;b.vx=b.vz=0;noise(.05,400,.15);say('통통! 공을 꺼냈어요. 다가가면 찰 수 있어요');}]);reg('yflow',()=>['꽃에 물 주기',()=>{noise(.7,1800,.08);say(pick(['쪼르르, 꽃이 활짝 웃어요.','무럭무럭 자라라!']));}]);
- Object.assign(C,{camD,port,stopB,near1,swing,slide,seesaw,jungle,spin,sand,spring,chin,race,kick,tag,escape,rope,yardTick,yardMore,comB,only,menu,flee,mkRope,cheerK});
+ Object.assign(C,{camD,keepIn,port,stopB,near1,swing,slide,seesaw,jungle,spin,sand,spring,chin,race,kick,tag,escape,rope,yardTick,yardMore,comB,only,menu,flee,mkRope,cheerK});
  // 화면을 다루는 공통 부분 : 교실·체육관(402)에서도 씀
  C.hooks=m=>Object.assign(m,{only:()=>!!PL(),pose:(X1,d,dt)=>{const p=PL();return p&&p.pose?p.pose(d,dt):null;},input:(X1,x,z,dt)=>{const p=PL();if(!p||p.walk)return false;if(p.move)p.move(x,z,dt);return true;},cam:(X1,a,b)=>{const p=PL();if(p&&p.cam)p.cam(a,b);},closed:()=>{if(S()&&S().pl)S().pl=null;gauge();hud('');big('');C.bubOff();C.hush();HE.y=0;HE.gy=0;HE.gm=0;},leave1:()=>{stop(1);C.bubOff();C.hush();},need:[...(m.need||[]),...C.NEED]});
  C.base=(X1,dt)=>{const p=PL();if(p){p.t+=dt;p.tick&&p.tick(dt);}if(C.bigT>0&&(C.bigT-=dt)<=0)big('');C.bubTick(dt);};

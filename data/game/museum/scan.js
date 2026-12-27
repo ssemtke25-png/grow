@@ -1,0 +1,10 @@
+// 진짜 유물 스캔 (국립중앙박물관 3D 데이터, 공공누리 1유형) : scan/<id>.bin (모양) + scan/<id>.webp (표면 사진)
+(()=>{const M=window.GROW_MUSEUM=window.GROW_MUSEUM||{},S=M.scan={},C={};
+S.load=(id,U)=>C[id]||(C[id]=Promise.all([fetch(U(`scan/${id}.bin`)).then(r=>{if(!r.ok)throw id;return r.arrayBuffer();}),new Promise((ok,no)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=no;i.src=U(`scan/${id}.webp`);})]).catch(e=>{delete C[id];throw e;}).then(r=>C[id].r=r));
+S.drop=()=>{for(const k in C)delete C[k];};
+S.make=(id,T)=>{const[b,im]=C[id].r,h=new DataView(b),n=h.getUint32(0,true),m=h.getUint32(4,true),s=h.getFloat32(8,true),g=new T.BufferGeometry();let o=16;const I=new Uint16Array(b,o,m);o+=m*2+(m%2?2:0);const uv=new Uint16Array(b,o,n*2);o+=n*4;const N=new Int8Array(b,o,n*4);o+=n*4;const P=new Int16Array(b,o,n*3);
+g.setIndex(new T.BufferAttribute(I,1));g.setAttribute('uv',new T.BufferAttribute(uv,2,true));g.setAttribute('normal',new T.InterleavedBufferAttribute(new T.InterleavedBuffer(N,4),3,0,true));const Q=new Float32Array(n*3);for(let i=0;i<Q.length;i++)Q[i]=P[i]*s;g.setAttribute('position',new T.BufferAttribute(Q,3));
+const t=new T.Texture(im);t.anisotropy=4;t.needsUpdate=true;const k=new T.ShaderMaterial({uniforms:{t:{value:t}},side:T.DoubleSide,vertexShader:'varying vec2 u;varying vec3 N,V;void main(){u=uv;N=normalMatrix*normal;vec4 q=modelViewMatrix*vec4(position,1.);V=-q.xyz;gl_Position=projectionMatrix*q;}',
+fragmentShader:'varying vec2 u;varying vec3 N,V;uniform sampler2D t;void main(){vec3 n=normalize(N),v=normalize(V);if(dot(n,v)<0.)n=-n;vec3 k=pow(texture2D(t,u).rgb,vec3(.70))*1.22;vec3 l=normalize(vec3(-.58,.78,.72));float d=max(0.,dot(n,l)),e=max(0.,dot(n,normalize(vec3(.80,.18,.50)))),f=pow(1.-max(0.,dot(n,v)),3.);vec3 r=reflect(-v,n);gl_FragColor=vec4(clamp(k*(.50+.72*d+.24*e)+vec3(.20,.17,.13)*f*.5+vec3(1.,.95,.85)*pow(max(0.,dot(r,l)),18.)*.16,0.,1.),1.);}'});
+const G=new T.Group();G.add(new T.Mesh(g,k));G.userData.bottom=h.getFloat32(12,true);G.userData.dispose=()=>{g.dispose();t.dispose();k.dispose();};return G;};
+})();

@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=7.1.2">
+<link rel="stylesheet" href="game-ui.css?v=7.3.0">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=7.1.2"></script>
+<script src="data/game/js/01_places.js?v=7.3.0"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -56,9 +56,9 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
-<script src="data/game/lib/OrbitControls.js?v=7.1.2"></script>
+<script src="data/game/lib/OrbitControls.js?v=7.3.0"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=7.1.2"></script>
+<script src="data/game/js/00_data.js?v=7.3.0"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
@@ -77,7 +77,7 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   const got={demo:DEMO?hold(json(`data/game/sample_${PLACE}${new URLSearchParams(location.search).get('demo')==='full'?'_full':''}.json?v=${GAME_V}`,{cache:'no-cache'})):null,
     meta:hold(json(`data/game/${PLACE}.json`,{cache:'no-cache'})),net:fetch(`data/game/net_${PLACE}.json?v=${GAME_V}`).then(x=>x.ok?x.json():null).catch(()=>null),
     mini:(()=>{const u=(f,o)=>fetch(`data/game/mini/${f}?v=${GAME_V}`).then(r=>{if(!r.ok)throw f;return r;}),im=f=>{const i=new Image();i.src=`data/game/mini/${f}?v=${GAME_V}`;return i.decode().then(()=>i);},ok=p=>p.catch(()=>null);
-      return Promise.all([ok(im('trains.jpg')),ok(u('models.bin').then(r=>r.arrayBuffer())),ok(u('town.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})))]).then(([trains,bin,town])=>({trains,bin,town}));})(),   // 3.1 : 집·시설 모형과 그림 (나머지 그림은 그 시설이 있을 때만 79_mini 가 받음)
+      return Promise.all([ok(im('trains.jpg')),ok(Promise.all(['models.bin','models2.bin'].map(f=>u(f).then(r=>r.arrayBuffer()))).then(([a,b])=>{const c=new Uint8Array(a.byteLength+b.byteLength);c.set(new Uint8Array(a));c.set(new Uint8Array(b),a.byteLength);return c.buffer;})),ok(u('town.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b,{imageOrientation:'flipY',premultiplyAlpha:'none',colorSpaceConversion:'none'})))]).then(([trains,bin,town])=>({trains,bin,town}));})(),   // 3.1 : 집·시설 모형과 그림 (나머지 그림은 그 시설이 있을 때만 79_mini 가 받음)
     road:Promise.all(['asphalt','walk','curb','dirt','slab','cobble','gravel','brick','verge','edge','plank','lane','railA','railB','stone','conc'].map(n=>{const i=new Image();i.src=`data/game/road/${n}.jpg?v=${GAME_V}`;return i.decode().then(()=>[n,i]);})).then(Object.fromEntries).catch(()=>null),   // 2.9.7 : 길 표면 그림
     kit:json(`data/game/models/kr_kit.json?v=${GAME_V}`).catch(()=>null),   // 1.0.6 : 집·차 모형 (Kenney CC0, 우리 색으로 칠함)
     dem:hold(fetch(`data/game/${PLACE}_dem.png`).then(r=>{if(!r.ok)throw 0;return r.blob();}).then(b=>createImageBitmap(b,{premultiplyAlpha:'none',colorSpaceConversion:'none'})).catch(()=>loadImg(`data/game/${PLACE}_dem.png`)))};   // 높이 그림은 다른 일을 하는 동안 뒤에서 풀어 둠
@@ -96,6 +96,10 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   await run(GAME_FILES.slice(0,-1));if(typeof LAND_JOB!=='undefined'&&LAND_JOB)await Promise.race([LAND_JOB,new Promise(r=>setTimeout(r,1500))]);   // 다 된 땅 그림을 마을을 세우기 전에 받아 둠 (보내는 동안 마을을 세움)
   await run(GAME_FILES.slice(-1));
   if(!window.__ready||!window.growUI252)throw new Error('게임 초기화가 끝나지 않았어요');
+  // GROW mobile 1 · optional, isolated from desktop
+  if(entryQuery.get('mobile')==='1'||(entryQuery.get('mobile')!=='0'&&matchMedia('(pointer:coarse), (hover:none) and (any-pointer:coarse)').matches)){
+    const m=document.createElement('script');m.src='mobile/grow.js?v='+GAME_V;document.head.append(m);
+  }
   if(typeof MINI300!=='undefined'&&MINI300)await Promise.race([MINI300.ready(),new Promise(r=>setTimeout(r,9000))]);   // 3.1 : 이 마을에 있는 시설 그림이 다 올 때까지
   if(fonts)await Promise.race([fonts,new Promise(r=>setTimeout(r,1800))]);
   if(typeof FOREST_JOB!=='undefined'&&FOREST_JOB)await Promise.race([FOREST_JOB,new Promise(r=>setTimeout(r,8000))]);   // 2.9.9 : 땅 그림이 다 될 때까지

@@ -79,7 +79,7 @@ const COURT510=(()=>{
    btns(){return two?[C.stopB()]:[[K.btn,()=>swing(a,ax()),1],C.stopB()];},
    cam(a1,b1){const dt=min(.1,X().dt5||.03);if(two){if(tall())look(a1,b1,0,.4,CZ,K.W+.5,K.L+.9,1.02,-PI/2,1.04);else look(a1,b1,0,.35,CZ+.2,K.L+.9,K.W+.6,.72,0,1.03);return;}
     // 주인공 뒤에서 상대 쪽을 바라봄. 옆으로 조금만 따라감
-    const c=this.c||(this.c={z:CZ});c.z+=(lerp(CZ,a.z,.45)-c.z)*(1-Math.exp(-dt*2));const ds=tall()?8.2:5.7,ht=tall()?6.4:4.5;A.O().yaw=-PI/2;a1.set(-K.L-ds+.6,ht,c.z);b1.set(-K.L*(tall()?.40:.30),.30,lerp(c.z,CZ,.4));},
+    const c=this.c||(this.c={z:CZ});c.z+=(lerp(CZ,a.z,.45)-c.z)*(1-Math.exp(-dt*2));const ds=tall()?8.6:6.4,ht=tall()?6.7:4.9;A.O().yaw=-PI/2;a1.set(-K.L-ds+.6,ht,c.z);b1.set(-K.L*(tall()?.40:.30),.30,lerp(c.z,CZ,.4));const s=M&&M.s,L=[[a.x-.15,0,a.z]];if(s&&M.ph==='fly'&&s.from>0)L.push([s.hx-.4,0,s.hz]);C.keepIn(a1,b1,L,.80,.90);},
    off(){if(!M)return;M.on=0;for(const g of M.mk)for(const m of g)m.visible=false;M.P=[];M.ph='idle';for(const r of M.rk)r.visible=false;X().scNew=1;}});
   say(two?TOUCH.t('왼쪽은 스페이스, 오른쪽은 엔터! 동그라미가 다 모일 때 눌러요',`화면 ${nm[0]}쪽과 ${nm[1]}쪽을 한 사람씩! 동그라미가 다 모일 때 눌러요`.replace('쪽쪽','쪽').replace('쪽쪽','쪽')):TOUCH.t('노란 동그라미가 다 모일 때 스페이스나 클릭! 왼쪽·오른쪽을 누르면 그쪽으로 가요','노란 동그라미가 다 모일 때 톡! 화면 왼쪽·오른쪽을 누르면 그쪽으로 가요'));
   function end(){const w=M.sc[0]>M.sc[1]?0:1,sc=M.sc.slice();stop(1);Q.note(K.n,op&&op.res?{rid:op.id,w:w?0:1}:{});if(two){SFX.win();openCard(`${nm[w]} 승리!`,`<p>${sc[0]} 대 ${sc[1]}</p>`,[['한 판 더',()=>{shut();play(kd,md);},1],['그만할래요',shut]]);return;}
