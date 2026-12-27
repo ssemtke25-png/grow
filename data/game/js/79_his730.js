@@ -174,7 +174,7 @@ const HIS730=(()=>{
  const DM=MINI300.D,STP=STATION520.plate,BK={cat:'fun',n:'역사박물관',ic:'🏺',w:5,d:5,job:14,svc:30,lv:0,img:'data/game/mini/tr_his.jpg',info:'유물을 돌려 보고, 직접 발굴도 해요'};
  B.hisMus=BK;SVC_KIND.hisMus='문화';ROLES.hisMus=[['박물관장'],['학예연구사',3],['문화해설사',4],['관람 안내원',6]];
  MAKE.hisMus=()=>{const g=new T.Group(),m=new T.Mesh(MINI300.geo('hisMus'),MINI300.mat(DM.hisMus.s));m.castShadow=m.receiveShadow=true;g.add(m);STP(g,'역사박물관',.98,.34,0,4.03,-.88,0,'#3a2417','#f6dc9a');g.userData.native222='his730';g.userData.st520=['hisMus',0];return g;};
- if(typeof GAMEPIN!=='undefined')GAMEPIN.add('hisMus',{n:'역사박물관',c:'#b0703a',p:'M9 3h6v2l-1 1.600c3.200 1 5 3.400 5 6.400 0 4-3 8-7 8s-7-4-7-8c0-3 1.800-5.400 5-6.400L9 5z'});
+ if(typeof GAMEPIN!=='undefined')GAMEPIN.add('hismus',{n:'역사박물관',hi:1,c:'#b0703a',p:'M9 3h6v2l-1 1.600c3.200 1 5 3.400 5 6.400 0 4-3 8-7 8s-7-4-7-8c0-3 1.800-5.400 5-6.400L9 5z'});
  const go=()=>{const o=built.find(o=>o.k==='hisMus');if(o)INSIDE380.go(o);return !!o;};
  // 본보기 마을 : 미술관 옆
  const rep={};function init(){if(typeof DEMO==='undefined'||!DEMO||!DEMO_DC||built.some(o=>o.k==='hisMus'))return;const l=LOADING;LOADING=true;try{const c=ART720.rep.at||[-283,105];let b=null;for(let i=-9;i<=9;i++)for(let j=-7;j<=7;j++)for(const r of[2,0,1,3]){const x=c[0]+i*CS,z=c[1]+j*CS;if(z<96)continue;const a=anchorFor('hisMus',x,z,r),q=check('hisMus',a[0],a[1],r);if(q.bad)continue;const s=hypot(x-c[0],z-c[1])+(q.hi-q.lo)*3+(r===2?0:4);if(!b||s<b.s)b={s,a,r};}if(b){const o=addBuilt('hisMus',b.a[0],b.a[1],b.r,false);rep.at=[o.g.position.x,o.g.position.z];rep.o=o;if(typeof CABLE710!=='undefined'&&CABLE710&&!o.road){CABLE710.link(o,'박물관길');rebuildRoads();}}}catch(e){console.warn('박물관',e);}finally{LOADING=l;}}

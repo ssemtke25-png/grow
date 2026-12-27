@@ -20,8 +20,8 @@ const GAMEPIN=(()=>{
   const L=all(now),C=camera.position,W=innerWidth,Hh=innerHeight,S=[];
   for(const o of L){const p=o.g.position,d=hypot(p.x-C.x,p.y-C.y,p.z-C.z);if(d>END)continue;v.set(p.x,p.y+top(o)+.5,p.z).project(camera);if(v.z<1&&abs(v.x)<.97&&v.y<.82&&v.y>-.9&&(1-v.y)/2*Hh>(W<700?215:104))S.push([d,o,(v.x+1)/2*W,(1-v.y)/2*Hh]);}
   // 가까운 것부터, 서로 겹치지 않게
-  const rk=q=>q[0]+(q[0]>FAR&&DEF[INSIDE380.KIND[q[1].k]].lo?END:0);S.sort((a,b)=>rk(a)-rk(b));const K=[],h=document.getElementById('homePin');if(h&&!h.hidden)K.push([0,null,parseFloat(h.style.left),parseFloat(h.style.top),70]);let n=0;
-  for(const q of S){if(n>=MAX)break;const far=q[0]>FAR,w=far?17:52;if(K.some(k=>abs(k[2]-q[2])<w+k[4]+4&&abs(k[3]-q[3])<42))continue;q[4]=w;K.push(q);const b=pool[n]||(pool[n]=mk()),o=q[1];n++;
+  const H1=q=>DEF[INSIDE380.KIND[q[1].k]].hi,rk=q=>H1(q)?q[0]-9999:q[0]+(q[0]>FAR&&DEF[INSIDE380.KIND[q[1].k]].lo?END:0);S.sort((a,b)=>rk(a)-rk(b));const K=[],h=document.getElementById('homePin');if(h&&!h.hidden)K.push([0,null,parseFloat(h.style.left),parseFloat(h.style.top),70]);let n=0;
+  for(const q of S){if(n>=MAX)break;const hi=H1(q),far=!hi&&q[0]>FAR,w=far?17:hi?62:52;if(hi)for(let i=0;i<3&&K.some(k=>abs(k[2]-q[2])<w+k[4]+4&&abs(k[3]-q[3])<42);i++)q[3]-=43;if(K.some(k=>abs(k[2]-q[2])<w+k[4]+4&&abs(k[3]-q[3])<42))continue;q[4]=w;K.push(q);const b=pool[n]||(pool[n]=mk()),o=q[1];n++;
    if(b._o!==o){b._o=o;const d=DEF[INSIDE380.KIND[o.k]];b.style.setProperty('--c',d.c);b.querySelector('path').setAttribute('d',d.p);const t=name(o);b.querySelector('i').textContent=t;b.setAttribute('aria-label',t+' 들어가기');}
    b.classList.toggle('far',far);b.classList.toggle('shut',!INSIDE380.open(o));b.style.transform=`translate(${q[2].toFixed(1)}px,${q[3].toFixed(1)}px) translate(-50%,-100%)`;if(b.hidden)b.hidden=false;}
   for(let i=n;i<pool.length;i++)if(!pool[i].hidden)pool[i].hidden=true;if(box.hidden)box.hidden=false;}
