@@ -23,9 +23,14 @@ const SCHOOL400=(()=>{
  // ════ 2. 목소리 : 브라우저의 읽어 주기 (말풍선은 늘 함께) ════
  const VO={on:(()=>{try{return localStorage.getItem('grow_voice')!=='0';}catch(e){return true;}})(),bad:new Set()};
  const canV=()=>typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined';
- function koV(){if(!canV())return null;const L=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)&&!VO.bad.has(v.name));if(!L.length)return null;return L.find(v=>/Natural/i.test(v.name)&&/SunHi|JiMin|선희/i.test(v.name))||L.find(v=>/Natural/i.test(v.name))||L.find(v=>/Heami|Google|Yuna/i.test(v.name))||L[0];}
+ // 7.4.0 : 사람 목소리에 가까운 「자연스러운 목소리」를 먼저 고름 (엣지에 들어 있음). w : 'sun' 다정한 목소리, 'in' 차분한 목소리
+ function koV(w){if(!canV())return null;const L=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang)&&!VO.bad.has(v.name));if(!L.length)return null;const N=L.filter(v=>/Natural|자연/i.test(v.name)),R=w==='in'?/InJoon|인준|BongJin|봉진|GookMin|국민/i:/SunHi|선희|JiMin|지민|SoonBok|SeoHyeon|서현/i;return N.find(v=>R.test(v.name))||N[0]||L.find(v=>/Heami|Google|Yuna/i.test(v.name))||L[0];}
+ // 이야기 읽어 주기 : 문장마다 숨을 쉬고, 물음 앞에서는 한 박자 쉼. o : {v 목소리, r 빠르기, end 끝나면}
+ let tk=0;function story(t,o={}){if(!canV())return false;const my=++tk,S=t.replace(/[「」『』]/g,'').replace(/\s*\n+\s*/g,' ').match(/[^.!?…]+[.!?…]*/g)||[];let i=0,tr=0;try{speechSynthesis.cancel();}catch(e){}
+  const next=()=>{if(my!==tk)return;const s=(S[i]||'').trim();if(i>=S.length){if(o.end)o.end();return;}if(!s){i++;next();return;}const v=koV(o.v);if(!v){if(o.end)o.end();return;}const u=new SpeechSynthesisUtterance(s);u.voice=v;u.lang='ko-KR';u.pitch=/Natural/i.test(v.name)?1:1.05;u.rate=o.r||.95;let st=0,dn=0;const go=()=>{if(dn||my!==tk)return;dn=1;i++;setTimeout(next,/\?/.test(S[i]||'')?850:360);};u.onstart=()=>{st=1;};u.onend=go;u.onerror=e=>{if(my!==tk||/cancel|interrupt/.test(e.error||''))return;if(!st&&tr<4&&!/not-allowed/.test(e.error||'')){tr++;dn=1;VO.bad.add(v.name);next();}else go();};story.u=u;speechSynthesis.speak(u);};setTimeout(next,60);return true;}
+ const storyOff=()=>{tk++;try{speechSynthesis.cancel();}catch(e){}};
  if(canV())try{speechSynthesis.getVoices();}catch(e){}
- function speak(t,o={}){if(!VO.on||!canV()||typeof SND!=='undefined'&&!SND)return;const v=koV();if(!v)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[「」]/g,''));u.voice=v;u.lang='ko-KR';u.pitch=o.p||1.12;u.rate=o.r||.98;u.volume=.95;let st=0;u.onstart=()=>{st=1;};u.onerror=e=>{if(!st&&!/cancel|interrupt|not-allowed/.test(e.error||'')){VO.bad.add(v.name);if(!o.n)speak(t,{...o,n:1});}};speechSynthesis.speak(u);}catch(e){}}
+ function speak(t,o={}){if(!VO.on||!canV()||typeof SND!=='undefined'&&!SND)return;const v=koV(o.v);if(!v)return;tk++;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[「」]/g,''));u.voice=v;u.lang='ko-KR';u.pitch=/Natural/i.test(v.name)?1+((o.p||1.12)-1)*.5:o.p||1.12;u.rate=o.r||.98;u.volume=.95;let st=0;u.onstart=()=>{st=1;};u.onerror=e=>{if(!st&&!/cancel|interrupt|not-allowed/.test(e.error||'')){VO.bad.add(v.name);if(!o.n)speak(t,{...o,n:1});}};speechSynthesis.speak(u);}catch(e){}}
  const hush=()=>{if(canV())try{speechSynthesis.cancel();}catch(e){}},setVoice=b=>{VO.on=b;try{localStorage.setItem('grow_voice',b?'1':'0');}catch(e){}if(!b)hush();};
  const sayLen=t=>max(1.8,t.length*.155+.7);
 
@@ -126,5 +131,5 @@ const SCHOOL400=(()=>{
   const sp=hypot(b.vx,b.vz);if(sp>.02){Ax.set(b.vz/sp,0,-b.vx/sp);b.g.quaternion.premultiply(Qr.setFromAxisAngle(Ax,sp*dt/b.r));}b.g.position.set(b.x,b.y,b.z);}
  const kickB=(b,h,v,up=1.5)=>{b.vx=sin(h)*v;b.vz=cos(h)*v;b.vy=up;noise(.05,420,.16);};
 
- return{fill,I8,A,T,HS,R,wrap,lerp,ez,clamp,mon,season,hud,big,gauge,bub,bubTick,bubOff,VO,canV,koV,speak,hush,setVoice,sayLen,Wq,Hq,hipHero,hipKid,setHE,mesh,hold,S,X,PL,start,stop,kids,staff,take,free1,run,face,cheerK,HI,nm,call,eun,yi,first,whistle,clapS,boing,wow,best,stickers,over,ground,line,rrect,outLight,NEED,yardPlan,yardGround,playgPlan,playgGround,YW,YD,dress,reset,flagTick,mkBall,ballTick,kickB,looks,get bigT(){return bigT;},set bigT(v){bigT=v;}};
+ return{fill,I8,A,T,HS,R,wrap,lerp,ez,clamp,mon,season,hud,big,gauge,bub,bubTick,bubOff,VO,canV,koV,speak,story,storyOff,hush,setVoice,sayLen,Wq,Hq,hipHero,hipKid,setHE,mesh,hold,S,X,PL,start,stop,kids,staff,take,free1,run,face,cheerK,HI,nm,call,eun,yi,first,whistle,clapS,boing,wow,best,stickers,over,ground,line,rrect,outLight,NEED,yardPlan,yardGround,playgPlan,playgGround,YW,YD,dress,reset,flagTick,mkBall,ballTick,kickB,looks,get bigT(){return bigT;},set bigT(v){bigT=v;}};
 })();

@@ -27,11 +27,11 @@ const STATION520=(()=>{if(typeof GREEN520==='undefined'||!GREEN520||!MINI300.D.s
  function platform(g,side,name){const s=side||1;bx(g,'#cfc4ae',s*2.6,.09,0,2.5,.40,24);const d=deck(2.5,24);d.position.set(s*2.6,.300,0);d.receiveShadow=true;g.add(d);bx(g,'#e9c35b',s*1.78,.305,0,.20,.03,24);bx(g,'#fbf6e8',s*1.42,.30,0,.14,.05,24);
   g.add(GREEN520.bag([-6,6].map(z=>['stCan',s*3.02,.29,z,s>0?0:PI,.86,.96]),'stn3'));if(name)for(const z of[-6,6])plate(g,name,1.30,.40,s*(3.02+.70*.86-.06),1.86,z+(s>0?-1:1)*5.05*.86,s>0?-PI/2:PI/2,'#fffaf0','#24506b');g.userData.can520=1;}
  // ── 밤 불빛 : 지어 놓은 역과 도청신도시 역 ──
- const ND=new T.Group();ND.visible=false;scene.add(ND);let sig='',nt=0;const DEMOS=[];
+ const ND=new T.Group();ND.visible=false;scene.add(ND);let sig='',nt=0;const DEMOS=[],HD_FIXED=[];
  function lights(){const L=DEMOS.map(g=>g);for(const o of built)if(o.t>=1&&!o.dead)o.m.userData.st520&&L.push(o.m);const s=L.map(g=>g.uuid).join();if(s===sig)return;sig=s;for(const m of ND.children.slice())ND.remove(m);for(const g of L){g.updateMatrixWorld(true);const[k,up]=g.userData.st520,m=new T.Mesh(glow(k,up),MINI300.lampMat(D[k].s));m.matrixAutoUpdate=false;m.matrix.copy(g.matrixWorld);m.raycast=()=>{};ND.add(m);}ND.updateMatrixWorld(true);}
  {const f=chunkTick;chunkTick=function(dt){f(dt);const t=performance.now();if(t-nt<900)return;nt=t;const on=!!lastNight;if(on)lights();if(ND.visible!==on)ND.visible=on;};}
  // ── 갈아 끼우기 ──
- const demo=(x,z,y,name,parent,angle)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;parent.add(g);bx(g,'#d2c6b0',0,-.42,0,26,.72,18);const b=build('stMain',name.split(' · ')[0]);b.traverse(o=>o.updateMatrix());g.add(b);DEMOS.push(b);return g;};
+ const demo=(x,z,y,name,parent,angle)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=angle;parent.add(g);bx(g,'#d2c6b0',0,-.42,0,26,.72,18);const b=build('stMain',name.split(' · ')[0]);b.traverse(o=>o.updateMatrix());g.add(b);DEMOS.push(b);HD_FIXED.push({m:b,g:b,uid:900000+HD_FIXED.length,t:1,fixedHD:true});return g;};
  // 비탈에 앉은 역 : 돌 축대 · 길에서 올라오는 양쪽 계단 · 마당 난간
  const STM=(()=>{let m=null;return()=>m||(m=new T.MeshStandardMaterial({map:RTEX.on&&(window.ROAD_IMG||{}).stone?RTEX.tex('stone'):null,color:'#e9dfcd',roughness:.95}));})();
  function stone(w,h,d){const g=new T.BoxGeometry(w,h,d),u=g.attributes.uv,q=2.3;for(let i=0;i<24;i++){const f=i>>2,[a,b]=f<2?[d,h]:f<4?[w,d]:[w,h];u.setXY(i,u.getX(i)*a/q,u.getY(i)*b/q);}return g;}
@@ -43,4 +43,4 @@ const STATION520=(()=>{if(typeof GREEN520==='undefined'||!GREEN520||!MINI300.D.s
  const abs5=Math.abs;
  const one={};for(const[k,id]of[['railStation','stMain'],['railHalt','stHalt'],['railFreight','stFreight']])MAKE[k]=()=>{const g=build(id,B[k].n);if(id==='stMain'){bx(g,'#d8ccb6',0,.02,0,28,.10,20);}return g;};
  const city=(lv,nm)=>build('stCity',nm,max(0,lv-LV0));
- return{build,demo,platform,city,deck,plate,wall};})();
+ return{build,demo,platform,city,deck,plate,wall,hdFixed:()=>HD_FIXED};})();

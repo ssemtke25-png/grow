@@ -17,7 +17,7 @@ const CABLE710=(()=>{if(typeof MINI300==='undefined'||!MINI300.D.cbSt||typeof LA
  // 산꼭대기는 비탈이 심해도 돌 축대 위에 앉음
  {const f=check;check=function(k,i,j,rot,skip){const r=f(k,i,j,rot,skip);if((k==='ropeHigh'||k==='ropeLow')&&r.bad==='너무 비탈이에요'&&r.hi-r.lo<(k==='ropeHigh'?6.6:4.2))r.bad='';return r;};}
  const mesh=id=>{const m=new T.Mesh(MINI300.geo(id),MINI300.mat(D[id].s));m.castShadow=m.receiveShadow=true;return m;};
- function station(k){const g=new T.Group();g.add(mesh('cbSt'));STATION520.plate(g,k==='ropeLow'?'케이블카 타는 곳':'케이블카 전망대',3.02,.52,0,2.83,4.00,0,'#fff6dc','#5a3a26');if(k==='ropeHigh')g.add(mesh('cbDeck'));g.userData.native222='cable710';g.userData.st520=['cbSt',0];return g;}
+ function station(k){const g=new T.Group();g.add(mesh('cbSt'));STATION520.plate(g,k==='ropeLow'?'케이블카 타는 곳':'케이블카 전망대',3.02,.52,0,2.83,4.00,0,'#fff6dc','#5a3a26');if(k==='ropeHigh'){const deck=mesh('cbDeck');g.add(deck);if(typeof HDX731!=='undefined'&&HDX731)HDX731.register(deck,'cbDeck');}g.userData.native222='cable710';g.userData.st520=['cbSt',0];return g;}
  MAKE.ropeLow=()=>station('ropeLow');MAKE.ropeHigh=()=>station('ropeHigh');
 
  // ════ 2. 줄 놓기 셈 ════ 땅과 건물 위로 지나갈 높이 → 볼록한 껍질이 곧 기둥 자리
