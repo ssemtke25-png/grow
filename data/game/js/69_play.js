@@ -90,6 +90,8 @@ function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));c
       let nx=P.x+dir.x*sp*dt,nz=P.z+dir.z*sp*dt,ok=growSocial273.safe(nx,nz);
       // 4.0.0 : 막히면 멈추지 않고 벽이나 난간을 따라 미끄러지듯 감
       if(!ok){const a0=Math.atan2(dir.x,dir.z);for(const e of[.3,-.3,.6,-.6,.9,-.9,1.2,-1.2,1.45,-1.45]){const v=sp*dt*Math.max(.35,Math.cos(e)),x=P.x+Math.sin(a0+e)*v,z=P.z+Math.cos(a0+e)*v;if(growSocial273.safe(x,z)&&growSocial273.safe(P.x+Math.sin(a0+e)*.3,P.z+Math.cos(a0+e)*.3)){nx=x;nz=z;ok=true;break;}}}
+      // 7.9.2 : 이미 막힌 자리 안에 서 있으면(그 위에 건물이 섰거나 틈에 끼었을 때) 걸어서 빠져나올 수 있게
+      if(!ok&&!isWater(nx,nz)&&Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2&&!growSocial273.safe(P.x,P.z))ok=true;
       if(ok){P.x=nx;P.z=nz;}else if(now-PLAY.warn>2500){PLAY.warn=now;toast(isWater(nx,nz)?'물이라 못 건너요':'벽이라 못 지나가요');}
       const ta=Math.atan2(dir.x,dir.z);let da=ta-PLAY.h;da=Math.atan2(Math.sin(da),Math.cos(da));PLAY.h+=da*Math.min(1,dt*10);PLAY.walkT+=dt*9*mv;}
     else PLAY.walkT+=(Math.round(PLAY.walkT/Math.PI)*Math.PI-PLAY.walkT)*Math.min(1,dt*10);
