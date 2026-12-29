@@ -52,7 +52,7 @@ const HALL770=cfg=>{
   m.bar=(X1,b,bt)=>{bt(b,'안내도',()=>list(),'m');bt(b,`${cfg.w} ${DATA?DATA.a.filter(q=>ST.seen[q.id]).length:0}/${DATA?DATA.a.length:0}`,()=>list());if(cfg.quiz)bt(b,'그림자 맞히기',()=>shade());if(cfg.orbit&&A.fl()===cfg.orbit.f)bt(b,'행성 줄 세우기',()=>orbit());};
   const cl0=m.closed;m.closed=()=>{close();drop3();G=null;free();for(const k in TXC){TXC[k].dispose();delete TXC[k];}if(cl0)cl0();};return m;};
  const short=t=>t.replace(/ ?\(.*\)$/,'');
- INSIDE380.KIND[cfg.key]=cfg.id;
+ INSIDE380.KIND[cfg.key]=INSIDE380.KIND[cfg.key+'2']=cfg.id;
 
  // ════ 2. 전시실 짓기 ════
  let G=null;const TXC={},MT=[],CT=(...a)=>{const t=A.canvasTex(...a);MT.push(t);return t;},free=()=>{for(const t of MT.splice(0))t.dispose();};
@@ -246,7 +246,7 @@ const HALL770=cfg=>{
  // 붓질 소리 : 문지르는 빠르기만큼 사각사각. 돌려주는 함수에 거리를 넣으면 소리, 빈칸이면 끝
  function brush(){try{if(typeof SND!=='undefined'&&!SND)return null;const a=audio();if(!a)return null;const n=a.sampleRate,b=a.createBuffer(1,n,n),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(random()*2-1)*(.6+.4*sin(i/n*PI*2*11));const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.frequency.value=2600;f.Q.value=.7;g.gain.value=0;s.connect(f);f.connect(g);g.connect(typeof master!=='undefined'&&master?master:a.destination);s.start();return d=>{const t=a.currentTime;if(d===undefined){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.05);setTimeout(()=>{try{s.stop();}catch(e){}},400);return;}g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(min(.13,d*.006),t,.02);g.gain.setTargetAtTime(0,t+.07,.06);f.frequency.setTargetAtTime(2000+min(1600,d*50),t,.05);};}catch(e){return null;}}
 
- const go=()=>{const o=built.find(o=>o.k===cfg.key);if(o)INSIDE380.go(o);return !!o;},rep={};
+ const go=()=>{const o=built.find(o=>o.k===cfg.key+'2')||built.find(o=>o.k===cfg.key);if(o)INSIDE380.go(o);return !!o;},rep={};
  load();
  return{go,view,list,dig,shade,orbit,load,rep,FL,jump,show,zod,tune,VA,repick(){if(DATA){picks();lay(8);}},get R3(){return R3;},get DATA(){return DATA;},get G(){return G;},get E3(){return E3;},get DGS(){return DGS;},get ST(){return ST;},close,_:{near,tap,stand,step,aim}};
 };
@@ -259,5 +259,5 @@ if(HIS730){const A=HIS730,T=THREE,{hypot,abs,min,max}=Math;
  MAKE.hisMus=()=>{const g=new T.Group(),m=new T.Mesh(MINI300.geo('hisMus'),MINI300.mat(DM.hisMus.s));m.castShadow=m.receiveShadow=true;g.add(m);STP(g,'역사박물관',.98,.34,0,4.03,-.88,0,'#3a2417','#f6dc9a');g.userData.native222='his730';g.userData.st520=['hisMus',0];return g;};
  if(typeof GAMEPIN!=='undefined')GAMEPIN.add('hismus',{n:'역사박물관',hi:1,c:'#b0703a',p:'M9 3h6v2l-1 1.600c3.200 1 5 3.400 5 6.400 0 4-3 8-7 8s-7-4-7-8c0-3 1.800-5.400 5-6.400L9 5z'});
  // 본보기 마을 : 미술관 옆
- const rep=A.rep;A.init=function(){if(typeof DEMO==='undefined'||!DEMO||!DEMO_DC||built.some(o=>o.k==='hisMus'))return;const l=LOADING;LOADING=true;try{const c=ART720.rep.at||[-283,105];let b=null;for(let i=-9;i<=9;i++)for(let j=-7;j<=7;j++)for(const r of[2,0,1,3]){const x=c[0]+i*CS,z=c[1]+j*CS;if(z<96)continue;const a=anchorFor('hisMus',x,z,r),q=check('hisMus',a[0],a[1],r);if(q.bad)continue;const s=hypot(x-c[0],z-c[1])+(q.hi-q.lo)*3+(r===2?0:4);if(!b||s<b.s)b={s,a,r};}if(b){const o=addBuilt('hisMus',b.a[0],b.a[1],b.r,false);rep.at=[o.g.position.x,o.g.position.z];rep.o=o;if(typeof CABLE710!=='undefined'&&CABLE710&&!o.road){CABLE710.link(o,'박물관길');rebuildRoads();}}}catch(e){console.warn('박물관',e);}finally{LOADING=l;}}
+ const rep=A.rep;A.init=function(){if(typeof DEMO==='undefined'||!DEMO||!DEMO_DC||built.some(o=>/^hisMus/.test(o.k)))return;const l=LOADING;LOADING=true;try{const c=ART720.rep.at||[-283,105];let b=null;for(let i=-9;i<=9;i++)for(let j=-7;j<=7;j++)for(const r of[2,0,1,3]){const x=c[0]+i*CS,z=c[1]+j*CS;if(z<96)continue;const a=anchorFor('hisMus',x,z,r),q=check('hisMus',a[0],a[1],r);if(q.bad)continue;const s=hypot(x-c[0],z-c[1])+(q.hi-q.lo)*3+(r===2?0:4);if(!b||s<b.s)b={s,a,r};}if(b){const o=addBuilt('hisMus',b.a[0],b.a[1],b.r,false);rep.at=[o.g.position.x,o.g.position.z];rep.o=o;if(typeof CABLE710!=='undefined'&&CABLE710&&!o.road){CABLE710.link(o,'박물관길');rebuildRoads();}}}catch(e){console.warn('박물관',e);}finally{LOADING=l;}}
 }

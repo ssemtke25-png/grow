@@ -46,7 +46,7 @@ const ART720=(()=>{
   const cl0=m.closed;m.closed=()=>{close();G=null;free();for(const k in TXC){TXC[k].dispose();delete TXC[k];}for(const q of HI.values())if(q.t)q.t.dispose();HI.clear();if(cl0)cl0();};return m;};
  const draw1=i=>i>2?pickCho(i):paint(i);
  const short=t=>t.replace(/ ?\(.*\)$/,'');
- INSIDE380.KIND.artMus='artmus';
+ INSIDE380.KIND.artMus=INSIDE380.KIND.artMus2='artmus';
 
  // ════ 2. 벽과 액자 짓기 ════
  let G=null;const TXC={},MT=[],CT=(...a)=>{const t=A.canvasTex(...a);MT.push(t);return t;},free=()=>{for(const t of MT.splice(0))t.dispose();};   // MT : 방을 나갈 때 지울 그림판
@@ -197,9 +197,9 @@ void main(){vec2 p=u;float dp=texture2D(M,p).g;for(int i=0;i<3;i++){vec2 q=c+(u-
  let BT=null;const banner=()=>{if(!BT){BT=new T.TextureLoader().load(U('banner.jpg'));BT.anisotropy=4;}return BT;};
  MAKE.artMus=()=>{const g=new T.Group(),m=new T.Mesh(MINI300.geo('artMus'),MINI300.mat(DM.artMus.s));m.castShadow=m.receiveShadow=true;g.add(m);const b=new T.Mesh(new T.PlaneGeometry(2.24,1.78),new T.MeshLambertMaterial({map:banner()}));b.position.set(-3.28,2.12,.0);g.add(b);STP(g,'도립미술관',2.12,.34,.45,2.15,1.53,0,'#fff6dc','#4f3424');g.userData.native222='art720';g.userData.st520=['artMus',0];return g;};
  if(typeof GAMEPIN!=='undefined')GAMEPIN.add('artmus',{n:'도립미술관',hi:1,c:'#8a5fa8',p:'M4 4h16v13H4zM6 6v9h12V6zM7 14l3.500-4 2.500 2.800 1.800-1.800L17.500 14zM8 19h8v1.500H8z'});
- const go=()=>{const o=built.find(o=>o.k==='artMus');if(o)INSIDE380.go(o);return !!o;};
+ const go=()=>{const o=built.find(o=>o.k==='artMus2')||built.find(o=>o.k==='artMus');if(o)INSIDE380.go(o);return !!o;};
  // 본보기 마을 : 실제 예정지(예천군 호명읍 산합리 1499 일원) — 송평천 남쪽, 큰길 옆
- const rep={};function init(){if(typeof DEMO==='undefined'||!DEMO||!DEMO_DC||built.some(o=>o.k==='artMus'))return;const l=LOADING;LOADING=true;try{let b=null;for(let r=0;r<16&&!b;r++)for(let i=-r;i<=r&&!b;i++)for(const j of new Set([-r,r])){for(const[x,z]of[[-292+i*CS,102+j*CS],[-292+j*CS,102+i*CS]]){const a=anchorFor('artMus',x,z,2),q=check('artMus',a[0],a[1],2);if(!q.bad&&z>96){b=a;break;}}if(b)break;}if(b){const o=addBuilt('artMus',b[0],b[1],2,false);rep.at=[o.g.position.x,o.g.position.z];rep.o=o;if(typeof CABLE710!=='undefined'&&CABLE710&&!o.road){CABLE710.link(o,'미술관길');rebuildRoads();}}}catch(e){console.warn('미술관',e);}finally{LOADING=l;}}
+ const rep={};function init(){if(typeof DEMO==='undefined'||!DEMO||!DEMO_DC||built.some(o=>/^artMus/.test(o.k)))return;const l=LOADING;LOADING=true;try{let b=null;for(let r=0;r<16&&!b;r++)for(let i=-r;i<=r&&!b;i++)for(const j of new Set([-r,r])){for(const[x,z]of[[-292+i*CS,102+j*CS],[-292+j*CS,102+i*CS]]){const a=anchorFor('artMus',x,z,2),q=check('artMus',a[0],a[1],2);if(!q.bad&&z>96){b=a;break;}}if(b)break;}if(b){const o=addBuilt('artMus',b[0],b[1],2,false);rep.at=[o.g.position.x,o.g.position.z];rep.o=o;if(typeof CABLE710!=='undefined'&&CABLE710&&!o.road){CABLE710.link(o,'미술관길');rebuildRoads();}}}catch(e){console.warn('미술관',e);}finally{LOADING=l;}}
  load();
  return{init,go,view,live,list,paint,color,pickCho,load,rep,FL,jump,lay,HI,get DATA(){return DATA;},get G(){return G;},get LV(){return LV;},get ST(){return ST;},close,_:{near,tap,stand,step,find,aim}};
 })();

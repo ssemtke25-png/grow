@@ -36,7 +36,7 @@ function load(){LOADING=true;try{const s=DEMO?window.DEMO_DATA:GROW.read(PLACE);
 // ── 21. 시작 ──
 function resize(){renderer.setSize(innerWidth,innerHeight,true);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(typeof FX!=='undefined')FX.resize();}
 addEventListener('resize',resize);resize();
-setQuality(QUAL);load();ensureGate();JOIN290.run();RAIL290.ensure();SHIP.init();growCity268.init();grow270.init();if(DEMO_DC)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();growHeritage274.init();if(typeof ARCADE500!=='undefined')ARCADE500.init();if(typeof ALLEY510!=="undefined")ALLEY510.init();if(typeof CAMP600!=="undefined")CAMP600.init();if(typeof FLY610!=='undefined'&&FLY610)FLY610.init();if(typeof CABLE710!=='undefined'&&CABLE710)CABLE710.init();if(typeof ART720!=='undefined'&&ART720)ART720.init();if(typeof HIS730!=='undefined'&&HIS730)HIS730.init();if(typeof NAT770!=='undefined'&&NAT770)NAT770.init();if(typeof AER770!=='undefined'&&AER770)AER770.init();if(typeof WLD790!=='undefined'&&WLD790)WLD790.init();refreshAll();rebuildChunks();grow270.snowSetup();growSocial273.init();   // 불러온 마을은 바로 구역 덩어리로
+setQuality(QUAL);load();ensureGate();JOIN290.run();RAIL290.ensure();SHIP.init();growCity268.init();grow270.init();if(DEMO_DC)growWaterfront267.init();refreshAll();rebuildChunks();Rail257.init();growHeritage274.init();if(typeof ARCADE500!=='undefined')ARCADE500.init();if(typeof ALLEY510!=="undefined")ALLEY510.init();if(typeof CAMP600!=="undefined")CAMP600.init();if(typeof FLY610!=='undefined'&&FLY610)FLY610.init();if(typeof CABLE710!=='undefined'&&CABLE710)CABLE710.init();if(typeof MUSE830!=='undefined'&&MUSE830)MUSE830.init();if(typeof ART720!=='undefined'&&ART720)ART720.init();if(typeof HIS730!=='undefined'&&HIS730)HIS730.init();if(typeof NAT770!=='undefined'&&NAT770)NAT770.init();if(typeof AER770!=='undefined'&&AER770)AER770.init();if(typeof WLD790!=='undefined'&&WLD790)WLD790.init();refreshAll();rebuildChunks();grow270.snowSetup();growSocial273.init();   // 불러온 마을은 바로 구역 덩어리로
 msg.style.display='none';
 const savedHero=(()=>{try{return localStorage.getItem('grow_hero');}catch(e){return null}})();
 if(savedHero&&CH[savedHero])choose(savedHero);else if(DEMO)choose('juso');else document.getElementById('pick').style.display='flex';
@@ -115,6 +115,6 @@ save=DIAG.wrap("save",save);
 })(last);
 document.getElementById('ver').textContent=`${GAME_V}판`;
 growCity268.ui();grow270.ui();growSocial273.ui();try{TRAVEL.arrive();}catch(e){console.warn('도착',e);}
-window.__ready=true;try{ALLEY510.start();}catch(e){console.warn('놀이 고르기',e);}
+window.__ready=true;try{ALLEY510.start();}catch(e){console.warn('놀이 고르기',e);}try{if(typeof MUSE830!=='undefined'&&MUSE830)MUSE830.start();}catch(e){console.warn('박물관 마을',e);}
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
   setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,tunnelProfile,groundAt,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};

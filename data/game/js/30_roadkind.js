@@ -9,9 +9,10 @@ const RKIND={
   gravel:{old:1,n:'자갈길',surf:'gravel',side:'verge',top:.02,soft:.17},
   brick:{old:1,n:'벽돌길',surf:'brick',side:'verge',top:.045,edge:1},
   lane:{old:1,foot:1,n:'골목 돌길',surf:'lane',side:'verge',top:.045,edge:1},
+  palace:{old:1,foot:1,n:'성안 돌길',surf:'slab',side:'verge',top:.045,edge:1},   // 8.3 : 성 안 마을의 네모 박석길 (사람만)
   playway:{old:1,foot:1,n:'놀이 골목길',surf:'dirt',side:'verge',top:.02,soft:.20}};   // 5.1 : 놀이 골목길 (사람만 · 흙길)   // 3.1 : 사람만 다니는 한옥마을 골목 (2칸 · 넓은 것은 3칸)
-{const I={dirt:['🟫','시골 마을 흙길'],slab:['🪨','넓적한 돌을 깐 길'],cobble:['🥔','동글동글한 돌길'],gravel:['▒','자박자박 자갈길'],brick:['🧱','붉은 벽돌길'],lane:['🏮','사람만 다녀요 · 좁은 골목엔 돌담이 저절로'],playway:['🎈','사람만 다녀요 · 만국기와 바람개비, 골목 문이 저절로']};
- for(const k in I){const K=RKIND[k];RKIND[k+'2']=K;K.k=k;ROADCOL[k]=ROADCOL[k+'2']={dirt:[.62,.50,.35],slab:[.70,.68,.61],cobble:[.58,.56,.51],gravel:[.62,.59,.52],brick:[.66,.43,.35],lane:[.72,.66,.60],playway:[.66,.54,.38]}[k];
+{const I={dirt:['🟫','시골 마을 흙길'],slab:['🪨','넓적한 돌을 깐 길'],cobble:['🥔','동글동글한 돌길'],gravel:['▒','자박자박 자갈길'],brick:['🧱','붉은 벽돌길'],lane:['🏮','사람만 다녀요 · 좁은 골목엔 돌담이 저절로'],palace:['🪨','사람만 다녀요 · 성문 아래로도 지나가요'],playway:['🎈','사람만 다녀요 · 만국기와 바람개비, 골목 문이 저절로']};
+ for(const k in I){const K=RKIND[k];RKIND[k+'2']=K;K.k=k;ROADCOL[k]=ROADCOL[k+'2']={dirt:[.62,.50,.35],slab:[.70,.68,.61],cobble:[.58,.56,.51],gravel:[.62,.59,.52],brick:[.66,.43,.35],lane:[.72,.66,.60],palace:[.70,.68,.61],playway:[.66,.54,.38]}[k];
   B[k]={cat:'road',n:K.n,ic:I[k][0],road:1,old:k,info:I[k][1]};B[k+'2']={cat:'road',n:'넓은 '+K.n,ic:I[k][0],road:2,old:k,hide:1,info:'2칸'};
   for(const w of['','2'])for(const t of['curve','free'])B[t+'_'+k+w]={cat:'road',n:(w?'넓은 ':'')+K.n,ic:I[k][0],tool:t,base:k+w,old:k,hide:1};}}
 B.playway.img=B.playway2.img='data/game/road/playway.jpg';B.lane.road=2;B.lane2.road=3;B.lane2.info='3칸';
@@ -47,7 +48,7 @@ const LANES=(()=>{let sig='',F=null;const is=t=>t==='lane'||t==='lane2',foot=(i,
  function build(){const n=built.length+'/'+ROADGEN+'/'+roads.size;if(n===sig)return;sig=n;F=new Map();const Q=[],C=[];for(const R of Object.values(RR))if(R&&is(R.type)){for(const[k,r]of roads)if(r.id===R.id){const[i,j]=k.split(',').map(Number);C.push([i,j,k]);F.set(k,1e9);}}
   for(const[i,j,k]of C)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(roads.has(key(i+a,j+b))&&!foot(i+a,j+b)){F.set(k,0);Q.push([i,j]);break;}
   for(let h=0;h<Q.length;h++){const[i,j]=Q[h],d=F.get(key(i,j))+1;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const k=key(i+a,j+b);if(F.has(k)&&F.get(k)>d){F.set(k,d);Q.push([i+a,j+b]);}}}
-  for(const[k,d]of F)F.set(k,Math.min(1,d/6));for(const o of built)if(B[o.k].big2)for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))F.set(key(i,j),1);
+  for(const[k,d]of F)F.set(k,Math.min(1,d/6));for(const o of built)if(B[o.k].big2&&!B[o.k].still)for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))F.set(key(i,j),1);
   // 골목과 마당 사이 잔디·돌계단에서도 크기가 그대로 · 마을에서 멀어지면 조금씩 줄어듦
   let W=[...F];for(let r=1;r<9;r++){const N=new Map();for(const[k,f]of W){const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1),v=r<4?f:f-.2;if(v<=0)continue;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=key(i+a,j+b);if(F.has(q)||roads.has(q))continue;if(!(N.get(q)>=v))N.set(q,v);}}for(const[k,v]of N)F.set(k,v);W=[...N];}}
  // 그 자리에서 사람 크기 배수 (1 ~ 1.6)
