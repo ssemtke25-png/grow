@@ -67,6 +67,7 @@ const growStroll278=(()=>{
   if(typeof growCity268!=='undefined')want.set('gov',()=>make('gov',null,plazaL||(plazaL=plaza()),(x,z)=>[dX+x,dZ+z],0,(x,z)=>{const y=growCity268.surface(x,z);return Number.isFinite(y)?y+.02:groundAt(x,z)+.03;},HN+' 광장'));
   const W=typeof growWaterfront267!=='undefined'?growWaterfront267.rawSegments():[];if(W.length)want.set('shore'+W.length+':'+Math.round(W[0][0].x*10),()=>shore(W));
   if(LANES.lines().length)want.set('lane'+ROADGEN+':'+built.reduce((n,o)=>B[o.k].big2&&o.t>=1?n+o.uid*7+1:n,0),()=>laneArea());
+  if(RD.lines.some(L=>L.R.type==='palace'))want.set('muse'+ROADGEN+':'+built.reduce((n,o)=>B[o.k].still&&o.t>=1?n+o.uid*7+1:n,0),()=>museArea());
   const H=built.filter(o=>o.k==='heritageWalk'&&o.t>=1);if(H.length)want.set('her'+H.length+':'+H.reduce((s,o)=>s+o.uid,0),()=>heritage(H));
   for(const[k,a]of AR)if(!want.has(k)){clear(a);AR.delete(k);}
   for(const[k,f]of want)if(!AR.has(k)){try{const a=f();if(a){a.key=k;AR.set(k,a);}}catch(e){console.warn('거닐기 · '+k,e);AR.set(k,{key:k,bad:1,G:[],S:[]});}}}
@@ -104,6 +105,31 @@ const growStroll278=(()=>{
    const g=N.length,A2=x=>r+(fl<0?-x:x),by=o.g.position.y+o.m.position.y;p1.w=.4;p2.w=.35;N.push(p1,p2);E.push([i,g],[g,g+1]);if(!V.in)S.push(['shop',...tf(ex,ez),r+PI,g+1]);S.push(['look',...tf(ex+.4*(V.s||1),iz+.2),r+PI,g+1],['photo',...tf(ex-.9,hd+.25),A2(PI*.92),g]);for(const[k,x,z,a,y]of V.S||[])S.push([k,...tf(x,z),A2(a),g+1,y?'abs'+(by+y*q):null]);}
   const ends=N.map((p,i)=>i).filter(i=>i<T0&&E.filter(e=>(e[0]===i||e[1]===i)&&e[0]<T0&&e[1]<T0).length<2);if(!E.length)return null;
   const ar=make('lane'+ROADGEN+':'+S.length,null,{N,E,S,cap:QUAL==='low'?30:46,wide:1.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,h,'역사문화마을');for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
+
+ // 8.4.0 : 성 안 박물관 마을 — 성안 돌길을 거닐고, 첨성대 광장을 돌고, 박물관 마당을 지나 안으로 들어갔다 나옴
+ function museArea(){const N=[],E=[],S=[],LN=RD.lines.filter(L=>L.R.type==='palace'),Li=[];if(!LN.length)return null;
+  for(const L of LN){const n=Math.max(1,Math.round(L.len/5));for(let q=0;q<=n;q++){const p=RD.at(L,Math.min(L.len-.05,Math.max(.05,L.len*q/n))),v=[p.x,p.z];v.w=.42;if(q)E.push([N.length-1,N.length]);Li.push(L);N.push(v);}}
+  // 만나는 길끼리 이음 : 끝점은 가까운 길의 가장 가까운 점에
+  const T0=N.length;for(let i=0;i<T0;i++)for(let j=i+1;j<T0;j++)if(Li[i]!==Li[j]&&hy(N[i][0]-N[j][0],N[i][1]-N[j][1])<2.9)E.push([i,j]);
+  const nearL=(x,z,r)=>{let b=-1,d=r;for(let i=0;i<T0;i++){const e=hy(N[i][0]-x,N[i][1]-z);if(e<d){d=e;b=i;}}return b;};
+  const h=(x,z)=>{const c=key(...cellOf(x,z)),o=occ.get(c);if(o&&B[o.k].still&&!roads.has(c)){const q=MINI300&&MINI300.lot(o,x,z);if(q&&q.in)return q.y;}return surfY(x,z)+.02;};
+  const W0=(o,q)=>{const r=o.m.rotation.y,c=Math.cos(r),s=Math.sin(r);return(x,z)=>{x*=q;z*=q;return[o.g.position.x+x*c+z*s,o.g.position.z-x*s+z*c];};},ps=(p,w)=>{p.w=w;N.push(p);return N.length-1;};let place='박물관 마을';
+  for(const o of built){if(o.t<1||!o.m.userData.mini||!B[o.k].still)continue;const r=o.m.rotation.y,by=o.g.position.y+o.m.position.y;
+   if(o.k==='starPlaza'){const f=W0(o,.5),R=[],n=12;for(let i=0;i<n;i++){const a=i/n*PI*2;R.push(ps(f(Math.sin(a)*14.8,Math.cos(a)*14.8),.55));if(i)E.push([R[i-1],R[i]]);}E.push([R[n-1],R[0]]);
+    for(let i=0;i<4;i++){const a=i*PI/2,p=f(Math.sin(a)*21.4,Math.cos(a)*21.4),g=ps(p,.5),l=nearL(p[0],p[1],6.5);E.push([g,R[i*3]]);if(l>=0)E.push([g,l]);}
+    for(let i=0;i<10;i++){const a=(i+.5)/10*PI*2;S.push([i%3===1?'photo':'look',...f(Math.sin(a)*7.9,Math.cos(a)*7.9),r+a+PI,R[Math.round((i+.5)/10*12)%12]]);}
+    S.push(['look',...f(.6,-13.0),r+PI,R[6]],['look',...f(-2.2,-13.2),r+PI,R[6]]);   // 북두칠성 앞
+    for(const x of[-1,1])for(const z of[-1,1]){const a=Math.atan2(-x*.785,-z*.62),px=x*11.46,pz=z*9.05,k=Math.round(Math.atan2(px,pz)/(PI/6)+12)%12;for(const d of[-.72,.72])S.push(['seat',...f(px+Math.cos(a)*d,pz-Math.sin(a)*d),r+a,R[k],'abs'+(by+.43)]);}
+    S.push(['stretch',...f(16,8),r-2,R[2]],['stretch',...f(-16,6),r+2,R[10]]);continue;}
+   if(!/Mus2$/.test(o.k))continue;const q=MINI300.SC(o.m.userData.mini.replace('~','')),f=W0(o,q);
+   // 마당 가운데쯤에서 안쪽으로 가장 깊이 들어갈 수 있는 줄을 찾음
+   let b=null;for(const x of[0,1.5,-1.5,3,-3,4.5,-4.5,6,-6]){let z=19.6;for(;z>-4;z-=.5){const p=f(x,z),l=MINI300.lot(o,p[0],p[1]);if(!l||l.hit)break;}if(!b||z+Math.abs(x)*.25<b.z+Math.abs(b.x)*.25)b={x,z};}if(!b)continue;
+   const p0=f(b.x,20.6),i=nearL(p0[0],p0[1],7);if(i<0)continue;const g=ps(p0,.4),y=ps(f(b.x,Math.min(18,(b.z+20)/2)),.4),d=ps(f(b.x,b.z+1.2),.2);E.push([i,g],[g,y],[y,d]);
+   S.push(['shop',...f(b.x,b.z+.6),r+PI,d],['shop',...f(b.x+.5,b.z+.7),r+PI,d],['photo',...f(b.x-1.6,18.6),r+PI*.95,g],['look',...f(b.x+1.8,18.2),r+PI,g],['photo',...f(b.x+2.6,19.4),r,g]);}
+  // 꽃나무 아래에서 구경
+  for(const o of built){if(o.k!=='heritageBlossom2'||o.t<1)continue;const i=nearL(o.g.position.x,o.g.position.z,3);if(i<0||S.length>70)continue;const dx=N[i][0]-o.g.position.x,dz=N[i][1]-o.g.position.z,l=hy(dx,dz)||1;if(hashStr(o.i0+','+o.j0)%3)continue;S.push([hashStr(o.j0+'')%2?'photo':'look',o.g.position.x+dx/l*1.0,o.g.position.z+dz/l*1.0,Math.atan2(-dx,-dz),i]);}
+  const deg=new Uint8Array(N.length);for(const[a,b]of E){deg[a]++;deg[b]++;}const ends=[];for(let i=0;i<T0;i++)if(deg[i]<2)ends.push(i);
+  const ar=make('muse'+ROADGEN+':'+S.length,null,{N,E,S,cap:QUAL==='low'?30:46,wide:.5,big:1,gate:ends[0]||0},(x,z)=>[x,z],0,h,place);for(const i of ends){ar.gate=i;ar.out=outWay(ar);if(ar.out)break;}return ar;}
 
  // ── 3. 사람 ──
  const AGE=[[9,.43],[11,.46],[24,.6],[29,.6],[33,.6],[38,.6],[42,.6],[47,.6],[55,.6],[63,.58],[70,.56],[74,.55]],SAY={seat:'벤치에서 쉬어요',mat:'앉아서 쉬어요',look:'구경하고 있어요',photo:'사진을 찍어요',stretch:'기지개를 켜요',chat:'이야기하고 있어요',wave:'인사하고 있어요',sport:'신나게 운동해요'};

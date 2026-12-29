@@ -49,7 +49,9 @@ const TRAVEL=(()=>{
  // 역 앞에 내림
  function arrived(){const t=trip;trip=null;hush();if(t&&t.vm)t.t.vmax=t.vm;if(t&&t.t.hold)t.t.hold=0;if(grow270.active())grow270.end();const o=built.find(q=>q.k==='cityStation'),q=DEMO_DC&&Rail257.sites()[0];if(q){const f=[Math.sin(q.rot),Math.cos(q.rot)];standAt(q.x+f[0]*13,q.z+f[1]*13,q.rot,34,Math.PI*.82);}else if(o){const f=FRONT[o.rot],x=o.g.position.x+f[0]*13.5,z=o.g.position.z+f[1]*13.5;standAt(x,z,Math.atan2(f[0],f[1]),30,Math.PI*.82);}welcome();}
  // 캐릭터를 (x,z)에 세우고 카메라를 그 뒤에
- function standAt(x,z,ang,dist=26,turn=0){if(hero){hero.position.set(x,Math.max(groundAt(x,z),surfY(x,z)),z);hero.rotation.y=ang;}const y=groundAt(x,z)+3,a=ang+turn;controls.target.set(x,y,z);camera.position.set(x-Math.sin(a)*dist,y+dist*.62,z-Math.cos(a)*dist);controls.update();follow=true;bFollow.classList.add('on');}
+ // 내린 자리가 물이나 난간에 걸리면 가장 가까운 마른 자리로 (울릉 부두에서 물에 반쯤 잠겨 서던 것)
+ function dry(x,z){const ok=(a,b)=>{try{return growSocial273.safe(a,b)&&!isWater(a,b)&&groundAt(a,b)>-.1;}catch(e){return true;}},all=(a,b)=>{for(const[i,j]of[[0,0],[.9,0],[-.9,0],[0,.9],[0,-.9]])if(!ok(a+i,b+j))return false;return true;};for(let r=0;r<=16;r+=.8)for(let k=0;k<(r?20:1);k++){const t=k/20*Math.PI*2,a=x+Math.cos(t)*r,b=z+Math.sin(t)*r;if(all(a,b))return[a,b];}return[x,z];}
+ function standAt(x,z,ang,dist=26,turn=0){[x,z]=dry(x,z);if(hero){hero.position.set(x,Math.max(groundAt(x,z),surfY(x,z),growSocial273.yAt(x,z)),z);hero.rotation.y=ang;}const y=groundAt(x,z)+3,a=ang+turn;controls.target.set(x,y,z);camera.position.set(x-Math.sin(a)*dist,y+dist*.62,z-Math.cos(a)*dist);controls.update();follow=true;bFollow.classList.add('on');}
  function welcome(){toast(PN+'에 도착했어요');startLater();}
 
  // ── 5. 차 · 버스 : 길 끝 문 ──

@@ -35,7 +35,7 @@ const HALL770=cfg=>{
  const foot=k=>{const h=k.h;if(k.big)return[k.k[0]+.3,k.k[1]+.3];const bw=h<.3?max(.62,k.k[0]+.24):max(.60,min(1.6,k.k[0]+.16)),bd=h<.3?max(.62,k.k[1]+.24):max(.56,min(1.0,k.k[1]+.16));return[bw,bd];},fxy=k=>{const[a,b]=foot(k);return k.sd==='r'||k.sd==='l'?[b,a]:[a,b];};
  let JP=null;function jump(id){const q=DATA.by[id];if(!q)return;const[x,z,h]=spotOf(q);if(A.fl()===q.f){A.goTo(x,z,()=>{HE.h=h;A.key();});A.key();return;}JP=[x,z,h];A.floorTo(q.f,`${q.f+1}층으로 가요`);}
  const spotOf=(q,d=.95)=>{if(q.w)return[-W/2+1.45,-q.u,-PI/2];const[x,z]=q.p,[w,e]=fxy(q);return q.sd==='b'||q.sd==='c'?[x,z+e/2+d,PI]:q.sd==='r'?[x-w/2-d,z,PI/2]:[x+w/2+d,z,-PI/2];};
- F[cfg.id]=(R0,o)=>{const fl=FL.map((q,i)=>{const p=Plan(W,D,R0,{door:i?undefined:-W/2+2.3,w:'w0',f:q.f,win:{},crowd:i===SY?3:7,up:i*3});p.max=9;p.t.zoom=.40;p.t.zmin=.12;p.t.low=.14;p.t.obs=[];
+ F[cfg.id]=(R0,o)=>{const fl=FL.map((q,i)=>{const p=Plan(W,D,R0,{door:i?undefined:-W/2+2.3,w:'w0',f:q.f,win:{},crowd:i===SY?3:7,up:i*3});p.max=9;p.t.zoom=.31;p.t.zmin=.12;p.t.low=.14;p.t.obs=[];
    for(const k of(DATA?DATA.a:[]))if(k.f===i&&k.p){const[x,z]=k.p,[w,d]=fxy(k);p.t.obs.push([x-w/2,z-d/2,x+w/2,z+d/2,.20]);}
    p.wall('elev','l',D/2-1.35,1.16);const gx=-W/2+.8,gz=D/2-1.35;if(i<FL.length-1)p.gate(gx,gz,`위층 : ${FL[i+1].n}`,i+1);if(i)p.gate(gx,gz,`아래층 : ${FL[i-1].n}`,i-1);
    p.put('plant',W/2-.5,D/2-.5);
@@ -44,7 +44,7 @@ const HALL770=cfg=>{
    else{p.put('bench3',-3.2,D/2-2.0,2);p.put('bench3',3.6,D/2-2.0,2);p.post(0,D/2-1.6,PI);}
    if(i!==SY){const z=-D/2+2.75;for(const x of[-7.8,-4.2,-.6,3.0,6.6])p.spot(x,z,PI);p.spot(W/2-2.7,-2.6,PI/2).spot(W/2-2.7,2.8,PI/2).spot(-W/2+2.9,-2.4,-PI/2).spot(-W/2+2.9,2.2,-PI/2).spot(-5.4,4.6).spot(5.6,4.7).spot(-6.4,.6).spot(6.6,.7);}else p.spot(-3.4,3.2,PI*.93).spot(3.6,3.3,-PI*.93).spot(-6.0,-3.9,PI).spot(6.0,-3.8,PI);
    p.build=X1=>build(X1,i);return p;});
-  const m=C.hooks({fl,sub:FL.map((q,i)=>`${i+1}층 ${q.n}`),fix:1,hi:cfg.hi,job:cfg.job||'유물 앞에 가만히 서면 진짜처럼 천천히 돌아요. 누르면 손에 들고 보듯 돌려 볼 수 있답니다!'});m.zoom=.40;m.inner=1;
+  const m=C.hooks({fl,sub:FL.map((q,i)=>`${i+1}층 ${q.n}`),fix:1,hi:cfg.hi,job:cfg.job||'유물 앞에 가만히 서면 진짜처럼 천천히 돌아요. 누르면 손에 들고 보듯 돌려 볼 수 있답니다!'});m.zoom=.31;m.inner=1;
   m.landAt=n=>{if(JP){const j=JP;JP=null;A.O().yaw=wr(j[2]+PI);return j;}A.O().yaw=n===SY?-.3:-.62;return[-W/2+1.5,D/2-1.35,PI/2];};
   m.title=()=>'';m.tap=tap;m.tick=(X1,dt)=>{C.base(X1,dt);tick(dt);};m.sp=()=>A.fl()===SY?2.5:3.7;m.aim=aim;
   m.light=(X1,q)=>{if(A.fl()!==SY)return;q.hemi.intensity*=.55;q.sun.intensity*=.7;q.uIn.multiplyScalar(.62);q.bg.set('#241b16');};

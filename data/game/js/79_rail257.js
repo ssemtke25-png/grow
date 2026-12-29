@@ -61,7 +61,7 @@ const Rail257=(()=>{
  return path;
  }
  function init(){if(started||!DEMO_DC)return;started=true;scene.add(root);const sx=dX-48,sz=dZ-65;over.push([sx,-HZ,HZ]);
- route([[-350,sz],[sx,sz],[30,sz],[115,10],[115,210],[35,250],[sx,250],[-350,250],[-400,170],[-400,0]],true,0x328c69,[[sx,sz,'경북도청역 · 순환선'],[-400,145,'서부역'],[-409,26,'서부간선역'],[-350,250,'주거단지역'],[sx,250,'남부환승역'],[115,210,'호민지역'],[115,10,'동부역']]);
+ route([[-350,sz],[sx,sz],[30,sz],[115,10],[115,210],[106,256],[66,288],[4,296],[-70,278],[sx,250],[-350,250],[-400,170],[-400,0]],true,0x328c69,[[sx,sz,'경북도청역 · 순환선'],[-400,145,'서부역'],[-409,26,'서부간선역'],[-350,250,'주거단지역'],[sx,250,'남부환승역'],[115,210,'호민지역'],[115,10,'동부역']]);
  route([[sx,-HZ+5],[sx,-200],[sx,sz],[sx,70],[sx,250],[sx,HZ-5]],false,0x426eac,[[sx,sz,'경북도청역 · 외곽선'],[sx,250,'남부환승역 · 외곽선']],6);rebuildRoads();piers();flush();refreshAll();}
  function tick(dt){if(!started)return;for(const t of trains)TRAIN297.run(t,dt*speed,s=>t.path.getPointAt(t.closed?((s%t.L+t.L)%t.L)/t.L:Math.max(0,Math.min(1,s/t.L))));}
  return {init,night,tick,station,trains:()=>typeof RAIL290!=='undefined'?trains.concat(RAIL290.trains()):trains,sites:()=>sites.slice()};

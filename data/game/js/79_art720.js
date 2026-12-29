@@ -28,7 +28,7 @@ const ART720=(()=>{
  const find=id=>{for(let f=0;f<FL.length;f++){const L=lay(f);for(const k in L){const q=L[k].find(q=>q.id===id);if(q)return[f,q];}}return null;};
  let JP=null;function jump(id){const r=find(id);if(!r)return;const[f,q]=r,[x,z,y]=AT[q.wall](q.u,1.35);if(A.fl()===f){A.goTo(x,z,()=>{HE.h=wr(y+PI);});A.key();return;}JP=[x,z,wr(y+PI)];A.floorTo(f,`${f+1}층 ${FL[f].n}(으)로 가요`.replace('(으)로',/[방]$/.test(FL[f].n)?'으로':/[정르다]$/.test(FL[f].n)&&!/정선$/.test(FL[f].n)?'로':'으로'));}
  const wr=a=>atan2(sin(a),cos(a)),toF=f=>{if(f>=0&&f<7&&f!==A.fl()){JP=null;A.floorTo(f,'승강기를 타고 가요');}};
- F.artmus=(R0,o)=>{const fl=NM.map((n,i)=>{const p=Plan(W,D,R0,{door:i?undefined:-W/2+2.3,w:'w0',f:i<2?'f2':'f3',win:{},crowd:7,up:i*3});p.max=9;p.t.zoom=.40;p.t.zmin=.12;p.t.low=.16;p.t.obs=[];
+ F.artmus=(R0,o)=>{const fl=NM.map((n,i)=>{const p=Plan(W,D,R0,{door:i?undefined:-W/2+2.3,w:'w0',f:i<2?'f2':'f3',win:{},crowd:7,up:i*3});p.max=9;p.t.zoom=.31;p.t.zmin=.12;p.t.low=.16;p.t.obs=[];
    for(const x of[-PX,PX])p.t.obs.push([x-PW/2-.1,PZ-.13,x+PW/2+.1,PZ+.13,.25]);
    p.wall('elev','l',D/2-1.35,1.16);const gx=-W/2+.8,gz=D/2-1.35;if(i<6)p.gate(gx,gz,`위층 : ${NM[i+1]}`,i+1);if(i)p.gate(gx,gz,`아래층 : ${NM[i-1]}`,i-1);
    for(const x of[-PX,PX]){p.put('bench3',x,-D/2+3.5,2);p.put('bench3',x,PZ+3.5,2);}
@@ -38,7 +38,7 @@ const ART720=(()=>{
    if(i===4){const q=0;p.put('rope',q,-D/2+1.25);}
    const y=2.55;p.spot(-9.4,-D/2+y,PI).spot(-3.1,-D/2+y,PI).spot(2.9,-D/2+y,PI).spot(9.2,-D/2+y,PI).spot(-W/2+y,-2.6,-PI/2).spot(-W/2+y,2.2,-PI/2).spot(W/2-y,-2.4,PI/2).spot(W/2-y,3.4,PI/2).spot(-PX-1.4,PZ+y+.2,PI).spot(PX+1.4,PZ+y+.2,PI).spot(-PX+1.3,PZ-y,0).spot(PX-1.3,PZ-y,0).spot(0,PZ+.4).spot(1.2,PZ+5.6);
    p.build=X1=>build(X1,i);return p;});
-  const m=C.hooks({fl,sub:NM.map((q,i)=>`${i+1}층 ${q}`),fix:1,hi:'도립미술관이에요. 일곱 층에 명화 209점이 걸려 있어요',job:'그림은 눈으로 보고, 천천히 볼수록 많이 보여요. 그림 앞에 가만히 서면 가까이 보이고, 누르면 이야기가 나온답니다!'});m.zoom=.40;m.inner=1;
+  const m=C.hooks({fl,sub:NM.map((q,i)=>`${i+1}층 ${q}`),fix:1,hi:'도립미술관이에요. 일곱 층에 명화 209점이 걸려 있어요',job:'그림은 눈으로 보고, 천천히 볼수록 많이 보여요. 그림 앞에 가만히 서면 가까이 보이고, 누르면 이야기가 나온답니다!'});m.zoom=.31;m.inner=1;
   m.landAt=n=>{if(JP){const j=JP;JP=null;A.O().yaw=wr(j[2]+PI);return j;}A.O().yaw=-.62;return[-W/2+1.5,D/2-1.35,PI/2];};
   m.title=()=>'';m.tap=tap;m.tick=(X1,dt)=>{C.base(X1,dt);tick(dt);};m.sp=()=>3.7;m.aim=aim;
   m.more=(X1,L)=>{const q=near(),t=G&&G.fi===1&&hypot(HE.x,HE.z-PZ-4.6)<1.5;if(t)L.unshift(['초충도 색칠하기',()=>pickCho(),1]);if(q&&!t)L.unshift(mine(q.id)?[+q.id[1]>2?(ST.my[+q.id[1]]?'초충도 다시 색칠하기':'초충도 색칠해서 걸기'):ST.my[+q.id[1]]?'내 그림 다시 그리기':'내 그림 그려서 걸기',()=>draw1(+q.id[1]),1]:[`그림 보기 · ${short(DATA.by[q.id].t)}`,()=>view(q.id),1]);for(let i=1;i<L.length&&(q||t);i++)L[i][2]=0;};
