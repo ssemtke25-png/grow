@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=8.8.3">
+<link rel="stylesheet" href="game-ui.css?v=8.8.4">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><div class="bootBrand">GROW<span>❧</span></div><p id="bootStatus">도시를 준비하고 있어요…</p><div id="bootProgress"></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=8.8.3"></script>
+<script src="data/game/js/01_places.js?v=8.8.4"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -56,9 +56,9 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
-<script src="data/game/lib/OrbitControls.js?v=8.8.3"></script>
+<script src="data/game/lib/OrbitControls.js?v=8.8.4"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=8.8.3"></script>
+<script src="data/game/js/00_data.js?v=8.8.4"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
@@ -105,12 +105,12 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   if(typeof FOREST_JOB!=='undefined'&&FOREST_JOB)await Promise.race([FOREST_JOB,new Promise(r=>setTimeout(r,8000))]);   // 2.9.9 : 땅 그림이 다 될 때까지
   if(window.growUI252)growUI252.updateCounts();
   const off=()=>{const b=document.getElementById('bootScreen');if(!b)return;document.body.classList.remove('booting');b.remove();};
-  // 8.8.3 시험 (?ready880=1 일 때만) : 여는 화면을 거두기 전에 멀리서 본 도시를 몇 장 그려 둠 → 처음 휠을 돌릴 때 한꺼번에 올리지 않게. 길어야 8초 (숫자를 적으면 그 초만큼)
+  // 8.8.4 (컴퓨터에서만 · 주소에 ready880=0 이면 끔) : 여는 화면을 거두기 전에 멀리서 본 도시를 몇 장 그려 둠 → 처음 휠을 돌릴 때 한꺼번에 올리지 않게. 길어야 8초 (숫자를 적으면 그 초만큼)
   const look=async()=>{const sec=+entryQuery.get('ready880'),lim=(sec>1?sec:8)*1000,t0=performance.now(),raf=()=>new Promise(r=>requestAnimationFrame(r)),c0=camera.position.clone(),d=c0.clone().sub(controls.target),L=d.length(),I=window.growReady880={n:0,ms:0};
     document.getElementById('bootStatus').textContent='도시를 한 바퀴 둘러보고 있어요…';
     try{for(const k of[1.6,3.4,7,2.4,5,1.25]){camera.position.copy(d).multiplyScalar(Math.max(1,Math.min(k,controls.maxDistance/L))).add(controls.target);controls.update();await raf();await raf();I.n++;if(performance.now()-t0>lim)break;}}
     finally{camera.position.copy(c0);controls.update();if(typeof growSoft275!=='undefined'&&growSoft275._t)growSoft275._t.mi=0;await raf();await raf();I.ms=Math.round(performance.now()-t0);}};
-  const end=window.__bootEnd=()=>{window.__bootEnd=null;if(!(+entryQuery.get('ready880')>0)||document.hidden)return off();const w=setTimeout(off,45000);look().catch(e=>console.warn('미리 둘러보기 중단',e)).then(()=>{clearTimeout(w);off();});};
+  const end=window.__bootEnd=()=>{window.__bootEnd=null;const q=entryQuery.get('ready880');if(q==='0'||q===null&&matchMedia('(pointer:coarse), (hover:none) and (any-pointer:coarse)').matches||document.hidden)return off();const w=setTimeout(off,45000);look().catch(e=>console.warn('미리 둘러보기 중단',e)).then(()=>{clearTimeout(w);off();});};
   if(!(typeof FOREST_JOB!=='undefined'&&FOREST_JOB))requestAnimationFrame(()=>requestAnimationFrame(end));else setTimeout(()=>window.__bootEnd&&end(),4000);
   }catch(e){if(!badFile)showErr('도시를 열지 못했어요: '+(e.message||e));}
 })();
