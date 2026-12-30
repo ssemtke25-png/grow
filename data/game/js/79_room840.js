@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 79. 새 건물 안 (8.4.0, 8.5.0 관공서 다섯 곳) — 관장님이 지피티로 만드신 방을 통째로 가볍게 구워서 씀
+// 79. 새 건물 안 (8.4.0, 8.5.0 관공서, 8.6.0 병원 · 학교 · 영화관) — 관장님이 지피티로 만드신 방을 통째로 가볍게 구워서 씀
 //   · 방 하나 = 모형 한 덩어리(room/이름.bin) + 그림 한 장(.jpg) + 앞벽 벽지(_w.jpg). 만드는 도구 : /home/claude/rooms/room.py
 //   · 앉기, 계산, 고르기는 예전 가구를 안 보이게(hid:2) 같은 자리에 놓아 그대로 씀. 방을 못 받으면 그 가구가 보임
 //   · 앞쪽 벽은 돌려 볼 때 저절로 사라지도록 벽마다 따로 붙임
@@ -50,15 +50,35 @@ const ROOM840=typeof INSIDE380==='undefined'?null:(()=>{
   addr:{np:[-1.32,1.3],po:[[-2.4,-2.85,0]],sp:[[-3.15,-1.1,PI],[1.0,-.75,-PI/2],[2.2,.75,PI]],crowd:3,e:{hi:'도로명주소 안내소예요. 배달을 도와주면 선물이 있어요!',job:'길마다 이름을, 건물마다 번호를 붙여요. 20미터마다 번호를 매기고, 왼쪽은 홀수 오른쪽은 짝수예요.',gifts:['gd_road','gd_num']}},
   council:{po:[[-1.35,-3.6,0]],sp:[[0,-1.6],[0,.6]],crowd:4,e:{hi:'도의회 회의실이에요. 자리에 앉아 회의해 볼까요?',job:'주민의 이야기를 모아서 함께 정해요.'}},
   social:{po:[[-2.6,-2.6,0]],sp:[[3.9,-1.85,PI/2],[-3.75,-.3],[1.6,-3.0]],crowd:6,e:{hi:'사회복지관이에요. 둥근 탁자에서 함께 만들어 봐요',job:'누구나 와서 쉬고 배우도록 돌봐요.'}},
+  school:{po:[[-.7,-3.0,0]],sp:[[2.6,-2.6,PI]],crowd:8,seat:2,who:r=>r.age>=7&&r.age<19,e:{hi:'교실이에요. 자리에 앉아 수업을 들어 볼까요?',job:'아이들과 함께 배우고 놀아요.'}},
+  clinic:{po:[[-3.0,-2.5,0],[4.55,-1.15,-PI/2]],sp:[[2.2,-2.1,PI],[-1.15,-1.1,PI]],crowd:3,seat:1,e:{hi:'보건소예요. 기린 옆에 서서 키를 재 볼까요?',job:'아픈 곳을 살펴보고 건강을 지켜 드려요.'}},
+  kinder:{po:[[.9,-.9,0],[-4.2,-1.6,PI/2]],sp:[[3.25,.1,PI],[.2,-2.6],[4.1,1.7,PI/2],[-.4,.7]],crowd:7,seat:1,who:r=>r.age>=5&&r.age<9,e:{hi:'유치원이에요! 성에 올라가 미끄럼틀을 타 볼까요?',job:'아이들과 노래하고 그림도 그려요.'}},
+  hosp:{po:[[-3.0,-1.5,-PI/2],[1.25,-1.6,-PI/2],[4.9,-.4,0]],sp:[[-.9,-.1,PI],[3.0,-.9]],crowd:4,seat:1,e:{hi:'종합병원이에요. 침대에 누워 볼 수 있어요',job:'아픈 사람이 푹 쉬고 낫도록 돌봐요.'}},
+  cinema:{po:[[4.6,2.0,-PI/2]],sp:[[4.4,2.9,PI/2],[-4.7,-1.4,-PI/2]],crowd:9,seat:2,e:{hi:'영화관이에요! 팝콘을 들고 자리에 앉아 보세요'}},
   toy:{po:[],sp:[[-2.9,-2.0],[2.9,-2.0],[0,-1.3],[1.4,.6]],crowd:3,e:{hi:'커다란 곰이 반겨 줘요. 장난감을 골라 볼까요?',cart:1,pay:1}},
   cloth:{po:[],sp:[[-3.1,-1.9],[3.1,-1.9],[1.5,1.6],[-3.5,-1.0,-PI/2]],crowd:3,e:{hi:'예쁜 옷이 가득해요',pay:1}}};
- function make(k){const q=ROOM841[k],x=X[k],p=Plan(q.W,q.D,Math.random,{door:-q.W/2+1.0,w:'w0',f:'f0',win:{},crowd:x.crowd});let l=null;
+ // 새 방에서만 하는 일 : 이 닦아 주기, 성 미끄럼틀, 공 놀이통 (가구 자료에 자리만 더함)
+ const{noise,jing,say}=INSIDE380,HE=A.HE,lp=(P,u)=>{let i=1;while(i<P.length-1&&P[i][0]<u)i++;const a=P[i-1],b=P[i],k=Math.max(0,Math.min(1,(u-a[0])/(b[0]-a[0])));return[1,2,3,4].map(j=>a[j]+(b[j]-a[j])*k);};
+ function own(){const I=A.D().i,g=I.ballx;if(!g||I.r_slide)return;const t=(id,n,b)=>I[id]={...g,n,b,w:(b[3]-b[0])*2,d:(b[5]-b[2])*2,act:undefined};t('r_tooth','웃는 치아',[-.9,0,-.7,.9,1.7,.7]);t('r_slide','성 미끄럼틀',[-1.2,0,-1.3,1.2,1.9,1.4]);t('r_ball','공 놀이통',[-1,0,-1,1,.6,1]);}
+ INSIDE380.reg('r_tooth',()=>['이 닦아 주기',()=>{for(let i=0;i<6;i++)setTimeout(()=>noise(.10,5200,.10),i*230);INSIDE380.gest('wheel');say('치카치카! 위아래로 싹싹, 치아가 반짝반짝 웃어요');setTimeout(()=>jing([84,88,91]),1900);}]);
+ INSIDE380.reg('r_slide',()=>['미끄럼틀 타기',()=>{const X=INSIDE380.X;if(X.rs)return;X.rs=1;A.fade(()=>{if(INSIDE380.X!==X)return;
+  //      시각  x     y    z    보는 쪽
+  const P=[[0,-3.3,0,-3.25,0],[1.7,-3.3,1.37,-2.22,0],[2.1,-3.1,1.40,-2.12,PI/2],[3.0,-1.8,1.42,-2.45,PI/2],[3.4,-1.8,1.42,-2.35,0],[3.7,-1.8,1.36,-2.15,0],[4.8,-1.8,.16,-.25,0],[5.2,-1.8,0,.12,0]];let z=0;
+  INSIDE380.play({d:5.4,f:t=>{const[x,y,zz,h]=lp(P,t),s=t>3.4&&t<4.9;if(s&&!z){z=1;noise(.9,900,.10);say('슈웅~!');}return{x,y:y-(s?.30:0),z:zz,h,sit:s?2:0,mv:t<3.1,fx:s?1:0,hr:s?[-.42,1.75,.10]:undefined,hl:s?[.42,1.75,.10]:undefined};},end:()=>{X.rs=0;HE.x=-1.8;HE.z=.15;HE.h=0;jing([76,79,84]);say('또 타고 싶어요!');}});},260);}]);
+ INSIDE380.reg('r_ball',()=>['공 속에 풍덩',()=>{const X=INSIDE380.X;if(X.rs)return;X.rs=1;const x0=HE.x,z0=HE.z,h0=HE.h,cx=3.25,cz=-1.3;let b=-1;
+  INSIDE380.play({d:6,f:t=>{const u=t<.7?t/.7:t>5.3?1-(t-5.3)/.7:1,j=(t<.7||t>5.3)?Math.sin(u*PI)*.55:0,n=Math.floor((t-.7)/.55),w=t>.7&&t<5.3;if(w&&n!==b){b=n;noise(.10,700+n%3*200,.12);if(!n)say('풍덩! 알록달록 공이 와르르~');}return{x:x0+(cx-x0)*u,z:z0+(cz-z0)*u,h:h0+(w?Math.sin(t*1.6)*.5:0),y:u*.10+j+(w?Math.abs(Math.sin(t*5.7))*.08:0),sit:w?2:0,fx:1,hr:w?[-.46,1.2+Math.sin(t*9)*.3,.25]:undefined,hl:w?[.46,1.2-Math.sin(t*9)*.3,.25]:undefined};},end:()=>{X.rs=0;HE.x=x0;HE.z=z0;jing([76,79,84]);}});}]);
+ function make(k){own();const q=ROOM841[k],x=X[k],p=Plan(q.W,q.D,Math.random,{door:-q.W/2+1.0,w:'w0',f:'f0',win:{},crowd:x.crowd});let l=null;
   for(const[id,a,b,r]of q.it){if(id==='cash'){p.cash(a,b,r);continue;}if(id==='@post'){p.post(a,b,0);continue;}if(id[0]==='^'){p.top(l,id.slice(1),0,0);continue;}l=p.put(id,a,b,r);if(l){l.x=a;l.z=b;}}
-  p.t.obs=q.ob.map(o=>[...o,.17]);for(const a of x.po)p.post(...a);for(const a of x.sp)p.spot(...a);return{fl:[skin(k,p,q)],fix:1,...x.e};}
+  if(x.who)p.who=x.who;if(x.seat)p.seated=x.seat;p.t.obs=q.ob.map(o=>[...o,.17]);for(const a of x.po)p.post(...a);for(const a of x.sp)p.spot(...a);return{fl:[skin(k,p,q)],fix:1,...x.e};}
  // 새 방을 쓰는 시설 (한옥 가게와 호숫가 카페는 예전 방 그대로)
  //  [방 틀 이름, 쓰는 시설] · x 는 상가 건물 안의 가게
- const TO={cafe:['cafe','cafe','x'],bakery:['bakery','bakery','x'],library:['library','library'],fire:['fire','fire'],flower:['flower','flowerShop','x'],hair:['hair','hair','x'],rest:['rest','rest','x'],pharm:['pharm','pharm','x'],book:['book','bookShop','x'],conv:['conv','conv'],candy:['candy','candyShop','x'],police:['police','police'],post:['post','post'],market:['market','market'],bank:['bank','bank'],welfare:['admin','admin'],addr:['addr','addr'],council:['council','council'],social:['welfare','welfare'],toy:['toys','x'],cloth:['clothes','x']},off=/[?&]noroom/.test(location.search);
- for(const k in TO){const[n,...L]=TO[k],f=F[n];if(off||typeof ROOM841==='undefined'||!ROOM841[k]||!X[k]||!f)continue;F[n]=(r,o)=>o&&L.includes(o.k)?make(k):f(r,o);}
+ const TO={cafe:['cafe','cafe','x'],bakery:['bakery','bakery','x'],library:['library','library'],fire:['fire','fire'],flower:['flower','flowerShop','x'],hair:['hair','hair','x'],rest:['rest','rest','x'],pharm:['pharm','pharm','x'],book:['book','bookShop','x'],conv:['conv','conv'],candy:['candy','candyShop','x'],police:['police','police'],post:['post','post'],market:['market','market'],bank:['bank','bank'],welfare:['admin','admin'],addr:['addr','addr'],council:['council','council'],social:['welfare','welfare'],school:['school','elem','middle','high'],clinic:['clinic','clinic'],kinder:['kinder','kinder','daycare'],hosp:['hospital','hospital'],cinema:['cinema','cinema'],toy:['toys','x'],cloth:['clothes','x']},off=/[?&]noroom/.test(location.search);
+ for(const k in TO){const[n,...L]=TO[k],f=F[n];if(off||typeof ROOM841==='undefined'||!ROOM841[k]||!X[k]||!f)continue;F[n]=(r,o)=>{if(!o||!L.includes(o.k))return f(r,o);const m=make(k);
+   if(k==='school'){   // 교실만 새 방으로. 수업 · 종 · 쉬는 시간 · 운동장 · 체육관은 그대로 (79_school402)
+    const q=f(r,o),p0=q.fl[0],p=m.fl[0],b=p.build;if(!q.place)return f(r,o);for(const n of['cast','who','max'])p[n]=p0[n];p.gate(p.t.W/2-1.0,1.2,'운동장으로 나가기',1);
+    p.build=(X,E)=>{b(X,E);p0.build(X,E);const c=E.GW.b.children,w=c[c.length-1];if(w&&w.material&&w.material.map){w.scale.set(4.26/3.46,1.42/1.115,1);w.position.set(0,1.70,.33);}};q.fl[0]=p;q.mir=0;return q;}
+   if(k==='cinema'){const q=f(r,o),p=m.fl[0],b=p.build;p.build=(X,E)=>{b(X,E);q.screen(E);};delete q.sub;Object.assign(q,m,{scr:0,mir:0});return q;}
+   return m;};}
  // 상가 : 새 방에는 글씨가 구워져 있어서 좌우를 뒤집지 않음
  {const f=F.mall;if(f)F.mall=(r,o)=>{const m=f(r,o);if(m&&m.fl.some(p=>p.room840)){m.fix=1;m.mir=0;}return m;};}
  return{load,TO,got,make};

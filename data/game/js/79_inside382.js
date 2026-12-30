@@ -225,7 +225,7 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
  const ACTS={},reg=(ids,f)=>ids.split(' ').forEach(k=>ACTS[k]=f);
  function acts(q){if(!X||X.m.only&&X.m.only(X))return[];if(X.m.acts){const r=X.m.acts(q);if(r)return r;}const L=[],f=ACTS[q.id];if(q.id==='cart0')return X.cart?[]:[['카트 밀기',getCart]];
   if((q.id==='checkout0'||q.id==='counter')&&(X.m.pay||EATF())){if(X.belt)return[];if(X.got.length)L.push([`계산하기 (${X.got.length}개)`,()=>pay(q)]);if(EATF()&&q.id==='counter')L.push(['주문하기',order]);if(!L.length&&X.m.pay)L.push(['계산하기',()=>pay(q)]);return L;}
-  if(q.id==='counter'&&!f)return[[X.m.movie?'영화표 받기':'물어보기',()=>{const c=clerk(q);if(c)c.sm=2.4;gest('take');jing([76,79]);if(X.m.movie){X.tkt=1;say('영화표를 받았어요! 1관으로 들어가요');}else if(c)A.closeChat(),chat(c);else say('무엇을 도와드릴까요?');}]];
+  if(q.id==='counter'&&!f)return[[X.m.movie?'영화표 받기':'물어보기',()=>{const c=clerk(q);if(c)c.sm=2.4;gest('take');jing([76,79]);if(X.m.movie){X.tkt=1;say(X.m.scr===0?'영화표를 받았어요! 마음에 드는 자리에 앉아요':'영화표를 받았어요! 1관으로 들어가요');}else if(c)A.closeChat(),chat(c);else say('무엇을 도와드릴까요?');}]];
   if(q.id==='cakecase'&&EATF())return[['주문하기',order]];
   if(X.m.act){const a=X.m.act(X,q);if(a)L.push(...a);}if(f){const a=f(q,X);if(a)L.push(...(Array.isArray(a[0])?a:[a]).map(b=>[b[0],()=>{b[1]();gest(q.id);},b[2]]));}
   if(SELL[q.id]&&X.m.cart)L.unshift([SELL[q.id][0]+' 고르기',()=>shelf(q)]);return L;}
