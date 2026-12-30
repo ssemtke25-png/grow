@@ -70,7 +70,7 @@ const HERO320=(()=>{
  function bone(out,a,d0,b,d1,k){q1.setFromUnitVectors(d0,d1);m1.makeRotationFromQuaternion(q1);const e=out.elements,r=m1.elements,n=k-1;for(let c=0;c<3;c++){const dc=c===0?d0.x:c===1?d0.y:d0.z;for(let i=0;i<3;i++)e[c*4+i]=r[c*4+i]+n*dc*(i===0?d1.x:i===1?d1.y:d1.z);e[c*4+3]=0;}for(let i=0;i<3;i++)e[12+i]=(i===0?b.x:i===1?b.y:b.z)-(e[i]*a.x+e[4+i]*a.y+e[8+i]*a.z);e[15]=1;}
  // 인형 하나 : 장면마다 하나씩. at(자리) 와 자세를 받아 그림
  function doll(parent,wrap){const un={uA:{value:Array.from({length:7},()=>new T.Matrix4())},uE:{value:[new T.Vector4(),new T.Vector4()]},fo:{value:new T.Vector3()},uH:{value:new T.Vector2(.5,1)}},R=[0,1].map(()=>({s:v3(),e:v3(),h:v3(),d1:v3(),d2:v3(),l1:0,l2:0,t:v3(),k:0,H:v3()}));let m=null;
-  const d={m:null,ph:0,ez:0,t:0,bk:1.2,bn:0,ar:0,al:0,lr:0,ll:0,nd:0,hx:0,hz:0,R,
+  const d={rn:0,m:null,ph:0,ez:0,t:0,bk:1.2,bn:0,ar:0,al:0,lr:0,ll:0,nd:0,hx:0,hz:0,R,
    fit(){if(m){m.parent&&m.parent.remove(m);m.geometry.dispose();}const g=new T.BufferGeometry();g.setAttribute('position',NOW.pos);g.setAttribute('normal',NOW.nor);g.setAttribute('uv',NOW.uv);g.setAttribute('pf',NOW.pf);g.setIndex(NOW.ix);g.boundingBox=BB.clone();g.boundingSphere=BS.clone();const old=m;m=new T.InstancedMesh(g,old?old.material:mat(wrap,un),1);m.instanceMatrix.setUsage(T.DynamicDrawUsage);if(old){m.setMatrixAt(0,old.getMatrixAt?(old.getMatrixAt(0,M),M):M);m.visible=old.visible;}else m.setMatrixAt(0,M.identity());m.frustumCulled=false;m.castShadow=m.receiveShadow=false;m.raycast=()=>{};m.userData.hero320=1;d.m=m;parent.add(m);
     NOW.arm.forEach((a,i)=>{const r=R[i];r.s.set(...a.s);r.e.set(...a.e);r.h.set(...a.h);r.d1.subVectors(r.e,r.s);r.l1=r.d1.length();r.d1.divideScalar(r.l1);r.d2.subVectors(r.h,r.e);r.l2=r.d2.length();r.d2.divideScalar(r.l2);const n=a1.addVectors(r.d1,r.d2).normalize();un.uE.value[i].set(n.x,n.y,n.z,n.dot(r.e));});un.uH.value.set(NOW.hip,1);},
    to(p){if(m&&m.parent!==p){parent=p;p.add(m);}parent=p;},
@@ -78,7 +78,9 @@ const HERO320=(()=>{
    hand(i,out){return out.copy(R[i].H).applyMatrix4(MW);},
    local(v){return v.applyMatrix4(m1.copy(MW).invert());},world(v){return v.applyMatrix4(MW);},get mat(){return MW;},
    // o : {x,y,z,h,s 크기, mv 걷는지, sp 발 빠르기, sit 0·1 의자·2 바닥, arm 던지는 팔 0~1, lie 눕기, jump, wave, face, live 눈 깜빡임, hr·hl 손이 갈 곳 [x,y,z](인형 자리), nod 고개 숙임, tilt 갸웃, turn 고개 돌림, bend 팔 굽힘}
-   pose(dt,o){if(!m)return;const K=NOW;d.t+=dt;d.ez+=((o.mv?1:0)-d.ez)*min(1,dt*11);if(d.ez<.004)d.ez=0;if(d.ez){d.ph+=dt*(o.sp||9.4);}else d.ph=0;const sw=sin(d.ph)*d.ez,k=K.skirt?.5:1;let lr=sw*.70*k,ll=-lr,ar=-sw*(K.hold?.16:.72),al=sw*.72,y=abs(cos(d.ph))*.050*d.ez,lean=.08*d.ez,br=.16+.30*d.ez,bl=br,fast=0;
+   pose(dt,o){if(!m)return;const K=NOW;d.t+=dt;d.ez+=((o.mv?1:0)-d.ez)*min(1,dt*11);if(d.ez<.004)d.ez=0;d.rn+=((o.mv&&!o.sit&&(o.run!==undefined?o.run:(o.sp||0)>=12)?1:0)-d.rn)*min(1,dt*7);if(d.rn<.004)d.rn=0;if(d.ez){d.ph+=dt*(o.sp||9.4)*(1+.18*d.rn);}else d.ph=0;const sw=sin(d.ph)*d.ez,k=K.skirt?.5:1;let lr=sw*.70*k,ll=-lr,ar=-sw*(K.hold?.16:.72),al=sw*.72,y=abs(cos(d.ph))*.050*d.ez,lean=.08*d.ez,br=.16+.30*d.ez,bl=br,fast=0;
+    // 8.8.0 : 걷기와 뛰기를 뚜렷이 나눔. 걸을 때는 고개를 들고 팔을 흔들고, 뛸 때는 몸을 숙이고 두 팔을 뒤로 쭉 뻗음
+    lean=.03*d.ez;if(d.rn){const r=d.rn,u=sin(d.ph*2)*.09;ar+=((K.hold?.35:1.22)+u-ar)*r;al+=(1.22-u-al)*r;br+=((K.hold?.4:.03)-br)*r;bl+=(.03-bl)*r;lr*=1+.28*r;ll*=1+.28*r;y*=1+.7*r;lean+=(.27-lean)*r;}
     if(!o.mv&&!o.sit){const u=sin(d.t*1.9)*.035;ar+=u;al+=u;y+=0;}
     if(o.sit){lr=ll=o.sit>1?-1.52:-1.40;if(K.skirt)lr=ll=o.sit>1?-1.36:-1.15;ar=al=-.50;br=bl=.75;if(K.hold){ar=-.34;br=.4;}lean=0;y=0;}
     if(o.jump){const j=sin(PI*max(0,min(1,o.jump)));al=-1.9*j;ar=K.hold?-.5*j:-1.9*j;lr=-.45*j;ll=.35*j;fast=1;}
@@ -93,7 +95,7 @@ const HERO320=(()=>{
      if(r.k){const u=ss3(r.k);HH.lerp(r.t,u);const D=a6.subVectors(HH,r.s),L=max(.05,D.length()),mx=(r.l1+r.l2)*.985;D.divideScalar(L);if(L>mx)k1=k2=min(1.42,L/mx);const la=r.l1*k1,lb=r.l2*k2,x=(la*la-lb*lb+L*L)/(2*L),h=Math.sqrt(max(0,la*la-x*x)),p=a1.set(i?.80:-.80,-.75,-.25).lerp(a2.subVectors(EE,r.s).normalize(),1-u);p.addScaledVector(D,-p.dot(D)).normalize();EE.copy(r.s).addScaledVector(D,x).addScaledVector(p,h);du.subVectors(EE,r.s).normalize();dl.subVectors(HH,EE).normalize();}
      r.H.copy(HH);bone(U[i*2],r.s,r.d1,r.s,du,k1);bone(U[i*2+1],r.e,r.d2,EE,dl,k2);}
     for(let i=0;i<2;i++){const e=U[4+i].elements,a=i?d.ll:d.lr,c=cos(a),s=sin(a),h=K.hip;U[4+i].identity();e[5]=c;e[6]=s;e[9]=-s;e[10]=c;e[13]=h-c*h;e[14]=-s*h;}un.uH.value.y=o.sit||o.lie?0:1;
-    {const u=min(1,dt*10);d.nd+=((o.nod||0)-d.nd)*u;d.hx+=((o.tilt||0)-d.hx)*u;d.hz+=((o.turn||0)-d.hz)*u;E.set(d.nd,d.hz,d.hx+(d.ez?sin(d.ph)*.022*d.ez:0),'YXZ');m1.makeRotationFromEuler(E);const e=U[6].elements,r=m1.elements;for(let i=0;i<12;i++)e[i]=r[i];const h=1.13;e[12]=-r[4]*h;e[13]=h-r[5]*h;e[14]=-r[6]*h;e[15]=1;}
+    {const u=min(1,dt*10);d.nd+=((o.nod||0)+.06*d.rn-d.nd)*u;d.hx+=((o.tilt||0)-d.hx)*u;d.hz+=((o.turn||0)-d.hz)*u;E.set(d.nd,d.hz,d.hx+(d.ez?sin(d.ph)*.022*d.ez:0),'YXZ');m1.makeRotationFromEuler(E);const e=U[6].elements,r=m1.elements;for(let i=0;i<12;i++)e[i]=r[i];const h=1.13;e[12]=-r[4]*h;e[13]=h-r[5]*h;e[14]=-r[6]*h;e[15]=1;}
     // 표정 : 0 활짝 · 1 눈웃음 · 2 깜빡 · 3 오물 · 4 잠 · 5 아~ · 6 살짝 미소 · 7 오물(다른 쪽)
     let f=o.fx!==undefined?o.fx:o.face===3?5:o.face||0;if(o.lie)f=4;else if(o.live&&!f){f=o.wave||o.arm>0||((d.t*.083)%1)>.80?1:((d.t*.083)%1)>.45&&((d.t*.083)%1)<.62?6:0;}
     if(o.live&&!o.lie&&(f===0||f===5||f===6)){d.bk-=dt;if(d.bk<0){f=f===0?2:f===6?4:2;if(d.bk<-.13){if(!d.bn&&Math.random()<.28){d.bn=1;d.bk=.13;}else{d.bn=0;d.bk=1.3+Math.random()*2.0;}}}}
@@ -103,9 +105,16 @@ const HERO320=(()=>{
    drop(){dolls.delete(d);if(m){m.parent&&m.parent.remove(m);m.geometry.dispose();m.material.dispose();m=d.m=null;}}},MW=new T.Matrix4();dolls.add(d);if(NOW)d.fit();return d;}
  // ── 도시의 주인공 ──
  let city=null,lx=0,lz=0,lh=null;const HGT=6.45/2.385;
+ // 8.8.0 : 달리다 딱 서면 발밑에서 먼지가 뽀얗게. 가까운 주민은 가끔 한마디 (물 · 비 · 눈에서는 안 남)
+ let DU=null,duT=9,runT=0,idT=0,sayT=-1e9;
+ function puff(p,h){if(!DU){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(27,24,3,32,32,30);g.addColorStop(0,'rgba(255,248,230,1)');g.addColorStop(.62,'rgba(240,222,188,.96)');g.addColorStop(.86,'rgba(222,199,158,.80)');g.addColorStop(1,'rgba(214,190,148,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new T.CanvasTexture(c);DU=[];for(let i=0;i<8;i++){const m=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false,opacity:0,fog:false}));m.visible=false;m.raycast=()=>{};m.renderOrder=3;scene.add(m);DU.push({m,a:0,v:0,s:1});}}
+  duT=0;const f=hero.rotation.y;DU.forEach((q,i)=>{q.a=f+(i-3.5)*.42+Math.random()*.2;q.v=(.30+Math.random()*.26)*h;q.s=(.12+Math.random()*.10)*h;q.x=p.x;q.z=p.z;q.y=p.y+.05*h;q.r=Math.random();q.m.visible=true;});}
+ function dustTick(dt,mv,p){const h=HGT*2.385*(hero.scale.y||1);if(DU&&duT<.8){duT+=dt;const u=min(1,duT/.8),e=1-(1-u)*(1-u);for(const q of DU){q.m.position.set(q.x+sin(q.a)*q.v*e,q.y+(.05+.13*q.r)*h*e,q.z+cos(q.a)*q.v*e);q.m.scale.setScalar(q.s*(.5+.9*e));q.m.material.opacity=.95*min(1,(1-u)*2.2)*min(1,u*10);if(u>=1)q.m.visible=false;}}
+  const nw=performance.now();if(mv){idT=0;if(city.rn>.35){if(!runT)runT=nw;}else runT=0;return;}if(!runT)return;if(++idT<2)return;const long=nw-runT>450;runT=0;if(!long)return;
+  try{if(isWater(p.x,p.z)||typeof WEATHER!=='undefined'&&(WEATHER.rain||WEATHER.snow))return;puff(p,h);const n=performance.now();if(n-sayT<12000||typeof growSocial273==='undefined')return;const L=growSocial273.around(p.x,p.z,h*3.2,1).filter(q=>q.see).sort((a,b)=>a.d-b.d);if(L.length){sayT=n;setTimeout(()=>growSocial273.waveAt(L[0].r,['악, 먼지~!','콜록콜록, 먼지 봐!','에취! 살살 뛰어요~','으악, 먼지다 먼지!'][Math.floor(Math.random()*4)]),260);}}catch(e){}}
  {const f=window.growSpriteTick;window.growSpriteTick=function(dt,req,fake){if(!ready||!hero||!renderer3()||plain()&&M3<2){if(city&&city.m)city.m.visible=false;const q=hero&&!(typeof VOYAGE!=='undefined'&&VOYAGE.on||typeof MYHOME!=='undefined'&&MYHOME.on)&&growHeroSprite();if(q&&!q.visible)q.visible=true;return f(dt,req,fake);}if(city&&city.m)city.m.visible=true;if(fake)return;const inn=typeof VOYAGE!=='undefined'&&VOYAGE.on||typeof MYHOME!=='undefined'&&MYHOME.on;if(inn)return;const sp=growHeroSprite();if(sp.visible)sp.visible=false;if(!city)city=doll(hero,null);if(city.m.parent!==hero)city.to(hero);
    const p=hero.position;if(lh!==hero){lh=hero;lx=p.x;lz=p.z;}const mvd=Math.hypot(p.x-lx,p.z-lz);lx=p.x;lz=p.z;const mv=!!(req||PLAY.on)&&mvd>max(.006,dt*.10)&&mvd<max(8,dt*80)&&!(PLAY.on&&PLAY.car),j=!!hero.userData.jump&&!PLAY.on;
-   hero.userData.growPose={view:'front',moving:mv,stride:sin(city.ph)*city.ez,jumping:j,brake:0};city.pose(dt,{s:HGT,mv,sp:PLAY.on?10.5:11.5,jump:j?hero.userData.jump-1:0,live:PLAY.on,wave:!mv&&!j&&typeof VILLAGE405!=='undefined'&&VILLAGE405.waving});};}
+   hero.userData.growPose={view:'front',moving:mv,stride:sin(city.ph)*city.ez,jumping:j,brake:0};city.pose(dt,{s:HGT,mv,sp:PLAY.on?10.5:11.5,run:PLAY.on?mvd/max(dt,.004)/(PLAY.k||1)>4.4:1,jump:j?hero.userData.jump-1:0,live:PLAY.on,wave:!mv&&!j&&typeof VILLAGE405!=='undefined'&&VILLAGE405.waving});dustTick(dt,mv,p);};}
  const renderer3=()=>D&&NOW;
  // ── 받기 ──
  const get=(f,k)=>fetch(U(f)).then(r=>{if(!r.ok)throw f;return r[k]();});

@@ -320,14 +320,15 @@ gl_FragColor=vec4(vC,1.);
  const subP=new T.Matrix4();
  // 화면에서 차지하는 네모 [왼,아래,오른,위] (점) · 0 화면 밖 · null 너무 가까워 모름
  function rectOf(L){const m=subP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,near=camera.near*2,fp=growLight275.frustum.planes;let x0=1,y0=1,x1=-1,y1=-1;
-  for(const s of L){const[X,Y,Z,r]=s,hx=s.length>4?s[4]:r,hy=s.length>4?s[5]:r,hz=s.length>4?s[6]:r;if(fp.some(p=>{const n=p.normal;return n.x*X+n.y*Y+n.z*Z+p.constant<-(Math.abs(n.x)*hx+Math.abs(n.y)*hy+Math.abs(n.z)*hz);}))continue;
+  for(const s of L){if(!s||!s.length)continue;const[X,Y,Z,r]=s,hx=s.length>4?s[4]:r,hy=s.length>4?s[5]:r,hz=s.length>4?s[6]:r;if(fp.some(p=>{const n=p.normal;return n.x*X+n.y*Y+n.z*Z+p.constant<-(Math.abs(n.x)*hx+Math.abs(n.y)*hy+Math.abs(n.z)*hz);}))continue;
    for(let i=0;i<8;i++){const x=X+(i&1?hx:-hx),y=Y+(i&2?hy:-hy),z=Z+(i&4?hz:-hz),w=m[3]*x+m[7]*y+m[11]*z+m[15];if(w<near)return null;const a=(m[0]*x+m[4]*y+m[8]*z+m[12])/w,b=(m[1]*x+m[5]*y+m[9]*z+m[13])/w;if(a<x0)x0=a;if(a>x1)x1=a;if(b<y0)y0=b;if(b>y1)y1=b;}}
   if(x1<=x0||y1<=y0)return 0;const X0=Math.max(0,Math.floor((x0*.5+.5)*W)-3),Y0=Math.max(0,Math.floor((y0*.5+.5)*H)-3),X1=Math.min(W,Math.ceil((x1*.5+.5)*W)+3),Y1=Math.min(H,Math.ceil((y1*.5+.5)*H)+3);return X1>X0&&Y1>Y0?[X0,Y0,X1,Y1]:0;}
  // 세워 둔 차 : 정말로 자리가 바뀐 차만
  let park0=new Map();function parkDiff(){const now=new Map(),B=[];growLight275.SETS.forEach((s,q)=>{const a=s.K.pa;if(!a||!a.count)return;const E=a.instanceMatrix.array,C=a.instanceColor?a.instanceColor.array:null;for(let i=0;i<a.count;i++){const o=i*16;now.set(q+'|'+Math.round(E[o+12]*100)+'|'+Math.round(E[o+13]*100)+'|'+Math.round(E[o+14]*100)+'|'+Math.round(E[o]*100)+'|'+Math.round(E[o+8]*100)+'|'+(C?Math.round(C[i*3]*99)+','+Math.round(C[i*3+1]*99)+','+Math.round(C[i*3+2]*99):''),[E[o+12],E[o+13]+.8,E[o+14],2.8]);}});
   for(const[k,b]of now)if(!park0.has(k))B.push(b);for(const[k,b]of park0)if(!now.has(k))B.push(b);park0=now;return B;}
  // 나무 한 덩어리처럼 스스로 바뀐 데를 아는 것이 알려 줌
- window.growDirt275=L=>{if(!L.length)return;if(canP()){DIRT.push(...L);needSync=true;ocDrop();}else why('나무');};
+ window.growDirt275=L=>{if(!L.length)return;L=L.map(b=>Array.isArray(b)?b:[b.x,b.y,b.z,b.r]);   // 8.8.0 : {x,y,z,r} 로 알려 주던 곳(나무 철, 돌담, 독도, 마을길)이 있어 빠른 그리기가 꺼지던 것
+  if(canP()){DIRT.push(...L);needSync=true;ocDrop();}else why('나무');};
  const subM=new T.Matrix4();
  function drawPatch(R){const fr=growLight275.frustum,[X0,Y0,X1,Y1]=R,a=X0/W*2-1,b=X1/W*2-1,c=Y0/H*2-1,d=Y1/H*2-1,K=shown.keep,to=shown.rt;
   subP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);subM.set(2/(b-a),0,0,-(a+b)/(b-a),0,2/(d-c),0,-(c+d)/(d-c),0,0,1,0,0,0,0,1).multiply(subP);fr.setFromProjectionMatrix(subM);
@@ -395,7 +396,7 @@ gl_FragColor=vec4(vC,1.);
    if(canP()){let ok=true;const B=[];{for(const o of L)if(was.get(o)!==now.get(o)){const b=bldBound(o);if(b)B.push(b);if(o.wb275)B.push(...o.wb275);o.wb275=null;}for(const o of was.keys())if(!now.has(o)){if(o.wb275)B.push(...o.wb275);else ok=false;o.wb275=null;}}if(ok){if(B.length){DIRT.push(...B);needSync=true;}}else why('허물기');}
    else if(L.length<was.size)why('허물기');f(c,L);};}
  function gone(){if(!shown)return;for(let i=LAY.length-1;i>=0;i--){const o=LAY[i],r=o.__s;if(r.seen===fno)continue;LAY[i]=LAY[LAY.length-1];LAY.pop();if(r.a!==layId)continue;r.a=0;if(o.userData.still275)continue;
-   const pr=o.parent,ck=pr&&(pr.parent===chunkRoot||(pr.isGroup&&!pr.parent&&(o.userData.cg||!o.matrixAutoUpdate)));if(ck){if(canP()&&!job){if(!o.userData.cg)GK.set(smallKey(o),r.wb||bound(o));}else{slowV++;lastSlow='숨음 '+tag(o);}}else if(!(RT.ok&&canP()&&inRoad(o)))why('사라짐',o,r.wb);}}   // 구역 안 작은 간판은 멀어지면 숨는 것 → 급하지 않음
+   const pr=o.parent,ck=pr&&(pr.parent===chunkRoot||(pr.isGroup&&!pr.parent&&(o.userData.cg||!o.matrixAutoUpdate)));if(ck){if(canP()&&!job){if(!o.userData.cg){const wb=r.wb||bound(o);if(wb)GK.set(smallKey(o),wb);else{slowV++;lastSlow='숨음 '+tag(o);}}}else{slowV++;lastSlow='숨음 '+tag(o);}}else if(!(RT.ok&&canP()&&inRoad(o)))why('사라짐',o,r.wb);}}   // 구역 안 작은 간판은 멀어지면 숨는 것 → 급하지 않음
 
  // 움직이는 것(차·주민·버스·기차·구름) : 화면 안의 것만 제자리로 옮겨, 겉느낌이 같은 재질끼리 한 덩어리로 (CPU 로 그릴 땐 하나하나 따로 그리는 값이 가장 비쌈)
  const MBS=new Map(),bc0=T.Material.prototype.onBeforeCompile,br0=T.Object3D.prototype.onBeforeRender,ONE=[1];
@@ -547,8 +548,8 @@ gl_FragColor=vec4(vC,1.);
   if(aa){resolve(DS,OUT,false);toScreen(OUT);}clr(true);
   if(!did&&!job){aaSum+=dtN;if(++aaN>=24){const a=aaSum/aaN;aaSum=aaN=0;if(aaD&&a>40){aaD=false;aaHold=now+45000;}else if(!aaD&&a<21&&now>aaHold)aaD=true;}}else{aaSum=aaN=0;}}   // 초당 48장 넘게 여유 있으면 켜고, 25장 아래로 떨어지면 끔
  // 혹시 여기서 오류가 나도 게임은 멈추지 않게 : 예전 그리기로 되돌아감
- const oldR=FX.render,oldA=FX.adapt;let bad=0;function safe(){DG.pick=DG.parked=0;const f0=fines,y0=syncs,j0=!!job;try{frame();DG.move=!!(shown&&shown.all);DG.redraw=syncs>y0;DG.refine=j0||fines>f0;DG.scale=DG.move?MM[mi]:1;DG.tol=TT[mi];}catch(e){console.warn('빠른 그리기 끔',e);if(++bad<3){ocDrop();shown=prev=job=null;unFast();return;}
-   try{unFast();drop();}catch(_){}clr(true);renderer.setRenderTarget(null);renderer.info.autoReset=true;scene.autoUpdate=true;camera.layers.mask=1;root.visible=dyn.visible=false;sky.renderOrder=-10;scene.traverse(o=>{if(o.layers.mask!==-1)o.layers.mask|=1;});growLight275.own(false);growSoft275.failed=String(e&&e.message);FX.render=oldR;FX.adapt=oldA;}}
+ const oldR=FX.render,oldA=FX.adapt;let bad=0,dead=0;function safe(){if(dead)return oldR.apply(FX,arguments);DG.pick=DG.parked=0;const f0=fines,y0=syncs,j0=!!job;try{frame();DG.move=!!(shown&&shown.all);DG.redraw=syncs>y0;DG.refine=j0||fines>f0;DG.scale=DG.move?MM[mi]:1;DG.tol=TT[mi];}catch(e){console.warn('빠른 그리기 끔',e);if(++bad<3){ocDrop();shown=prev=job=null;unFast();return;}
+   try{unFast();drop();}catch(_){}clr(true);renderer.setRenderTarget(null);renderer.info.autoReset=true;scene.autoUpdate=true;camera.layers.mask=1;root.visible=dyn.visible=false;sky.renderOrder=-10;scene.traverse(o=>{if(o.layers.mask!==-1)o.layers.mask|=1;});growLight275.own(false);growSoft275.failed=String(e&&e.message);dead=1;FX.adapt=oldA;}}   // 8.8.0 : 뒤에 덧씌운 것(건물 안, 배 안 화면)을 지우지 않고 도시 그리기만 예전 방식으로
  FX.render=typeof DIAG!=='undefined'?DIAG.wrap('renderCPU',safe):safe;FX.adapt=()=>{};
  // 사진은 늘 예전 방식(전체를 4배로) 그대로 찍음
  {const tb=canvas.toBlob;canvas.toBlob=function(...a){if(!lost){plain();shown=prev=job=null;}return tb.apply(this,a);};}
