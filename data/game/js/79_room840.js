@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 79. 새 건물 안 (8.4.0) — 관장님이 지피티로 만드신 방을 통째로 가볍게 구워서 씀
+// 79. 새 건물 안 (8.4.0, 8.5.0 관공서 다섯 곳) — 관장님이 지피티로 만드신 방을 통째로 가볍게 구워서 씀
 //   · 방 하나 = 모형 한 덩어리(room/이름.bin) + 그림 한 장(.jpg) + 앞벽 벽지(_w.jpg). 만드는 도구 : /home/claude/rooms/room.py
 //   · 앉기, 계산, 고르기는 예전 가구를 안 보이게(hid:2) 같은 자리에 놓아 그대로 씀. 방을 못 받으면 그 가구가 보임
 //   · 앞쪽 벽은 돌려 볼 때 저절로 사라지도록 벽마다 따로 붙임
@@ -24,7 +24,7 @@ const ROOM840=typeof INSIDE380==='undefined'?null:(()=>{
   for(const c of GW.b.children)if(c.isMesh&&Math.abs(c.position.z-.03)<.001&&c.position.y>2){c.position.z=.25;const g=G.find(h=>h.parent===GW.b);if(!g)continue;
    // 벽등이나 간판에 가리지 않는 빈자리로
    const P=g.geometry.attributes.position.array,I=g.geometry.index.array,B=[];for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,d=I[i+2]*3;if(Math.max(P[a+2],P[b+2],P[d+2])<.16)continue;B.push([Math.min(P[a],P[b],P[d]),Math.max(P[a],P[b],P[d]),Math.min(P[a+1],P[b+1],P[d+1]),Math.max(P[a+1],P[b+1],P[d+1])]);}
-   let best=null,bv=1e9;for(const y of[2.24,2.1,1.95,1.75])for(let u=W/2-.45;u>-W/2+.4;u-=.1){let n=0;for(const q of B)if(q[1]>u-.36&&q[0]<u+.36&&q[3]>y-.36&&q[2]<y+.4)n++;const v=n*10+(W/2-u)*.2+(2.24-y)*2;if(v<bv){bv=v;best=[u,y];}}c.position.x=best[0];c.position.y=best[1];}}
+   let best=null,bv=1e9;for(const y of[2.24,2.1,1.95,1.75])for(let u=W/2-.45;u>-W/2+.4;u-=.1){let n=0;for(const q of B)if(q[1]>u-.36&&q[0]<u+.36&&q[3]>y-.36&&q[2]<y+.4)n++;const v=n*10+(W/2-u)*.2+(2.24-y)*2;if(v<bv){bv=v;best=[u,y];}}if(X[k].np)best=X[k].np;c.position.x=best[0];c.position.y=best[1];}}
  // 방 틀에 씌움 : 가구는 안 보이게 두고, 다 받으면 새 방을 놓음
  function skin(k,p,q){const its=p.it.slice();for(const i of its)i.hid=2;p.t.win={};p.room840=k;load(k).catch(()=>{});
   p.build=(X,E)=>{const root=E.O.root;load(k).then(D=>{const o=A.O();if(!MYHOME.on||!o||o.root!==root)return;put(k,D,E,q);A.key();},()=>{for(const i of its)delete i.hid;A.furn();});};return p;}
@@ -45,6 +45,11 @@ const ROOM840=typeof INSIDE380==='undefined'?null:(()=>{
   police:{po:[[-3.5,-2.4,0],[3.4,-2.4,0]],sp:[[.15,3.2],[-.5,-2.5]],crowd:1,e:{hi:'경찰서예요. 우리 동네 안전 지도가 있어요!',job:'동네를 돌며 안전을 지켜요. 신고할 때 건물번호를 말해 주면 금방 찾아가요.'}},
   post:{po:[[.4,-2.2,PI],[3.2,-1.2,-PI/2]],sp:[[.15,3.0],[-1.6,-2.2]],crowd:3,e:{hi:'우체국이에요. 편지를 보내 볼까요?',job:'편지와 소포를 주소대로 척척 보내요. 도로명주소가 있으면 금방 찾아가요!',gifts:['gd_letter','gd_parcel']}},
   market:{po:[[-2.9,-3.4,0],[1.3,-3.4,0],[5.6,1.5,-PI/2]],sp:[[-5,-2.7],[-.9,-2.7],[3.4,-2.7],[5.2,-.6,PI/2],[-3.2,.7],[3.2,.7]],crowd:8,e:{hi:'북적북적 전통시장이에요!',cart:1,pay:1,eat:'snackbar'}},
+  bank:{po:[[-2.7,-2.75,0],[2.7,-2.75,0]],sp:[[-3.05,-.55,PI],[3.05,-.55,PI],[0,-1.75]],crowd:3,e:{hi:'은행이에요. 커다란 금고 좀 봐요!',job:'소중한 돈을 안전하게 지켜요.',gifts:['gd_pig']}},
+  welfare:{po:[[-2.9,-3.35,0],[2.9,-3.35,0]],sp:[[-3.05,-1.1,PI],[3.05,-1.1,PI],[0,-.9]],crowd:5,e:{hi:'행정복지센터예요. 무엇이든 물어보세요!',job:'주민이 필요한 서류와 도움을 챙겨 드려요.'}},
+  addr:{np:[-1.32,1.3],po:[[-2.4,-2.85,0]],sp:[[-3.15,-1.1,PI],[1.0,-.75,-PI/2],[2.2,.75,PI]],crowd:3,e:{hi:'도로명주소 안내소예요. 배달을 도와주면 선물이 있어요!',job:'길마다 이름을, 건물마다 번호를 붙여요. 20미터마다 번호를 매기고, 왼쪽은 홀수 오른쪽은 짝수예요.',gifts:['gd_road','gd_num']}},
+  council:{po:[[-1.35,-3.6,0]],sp:[[0,-1.6],[0,.6]],crowd:4,e:{hi:'도의회 회의실이에요. 자리에 앉아 회의해 볼까요?',job:'주민의 이야기를 모아서 함께 정해요.'}},
+  social:{po:[[-2.6,-2.6,0]],sp:[[3.9,-1.85,PI/2],[-3.75,-.3],[1.6,-3.0]],crowd:6,e:{hi:'사회복지관이에요. 둥근 탁자에서 함께 만들어 봐요',job:'누구나 와서 쉬고 배우도록 돌봐요.'}},
   toy:{po:[],sp:[[-2.9,-2.0],[2.9,-2.0],[0,-1.3],[1.4,.6]],crowd:3,e:{hi:'커다란 곰이 반겨 줘요. 장난감을 골라 볼까요?',cart:1,pay:1}},
   cloth:{po:[],sp:[[-3.1,-1.9],[3.1,-1.9],[1.5,1.6],[-3.5,-1.0,-PI/2]],crowd:3,e:{hi:'예쁜 옷이 가득해요',pay:1}}};
  function make(k){const q=ROOM841[k],x=X[k],p=Plan(q.W,q.D,Math.random,{door:-q.W/2+1.0,w:'w0',f:'f0',win:{},crowd:x.crowd});let l=null;
@@ -52,7 +57,7 @@ const ROOM840=typeof INSIDE380==='undefined'?null:(()=>{
   p.t.obs=q.ob.map(o=>[...o,.17]);for(const a of x.po)p.post(...a);for(const a of x.sp)p.spot(...a);return{fl:[skin(k,p,q)],fix:1,...x.e};}
  // 새 방을 쓰는 시설 (한옥 가게와 호숫가 카페는 예전 방 그대로)
  //  [방 틀 이름, 쓰는 시설] · x 는 상가 건물 안의 가게
- const TO={cafe:['cafe','cafe','x'],bakery:['bakery','bakery','x'],library:['library','library'],fire:['fire','fire'],flower:['flower','flowerShop','x'],hair:['hair','hair','x'],rest:['rest','rest','x'],pharm:['pharm','pharm','x'],book:['book','bookShop','x'],conv:['conv','conv'],candy:['candy','candyShop','x'],police:['police','police'],post:['post','post'],market:['market','market'],toy:['toys','x'],cloth:['clothes','x']},off=/[?&]noroom/.test(location.search);
+ const TO={cafe:['cafe','cafe','x'],bakery:['bakery','bakery','x'],library:['library','library'],fire:['fire','fire'],flower:['flower','flowerShop','x'],hair:['hair','hair','x'],rest:['rest','rest','x'],pharm:['pharm','pharm','x'],book:['book','bookShop','x'],conv:['conv','conv'],candy:['candy','candyShop','x'],police:['police','police'],post:['post','post'],market:['market','market'],bank:['bank','bank'],welfare:['admin','admin'],addr:['addr','addr'],council:['council','council'],social:['welfare','welfare'],toy:['toys','x'],cloth:['clothes','x']},off=/[?&]noroom/.test(location.search);
  for(const k in TO){const[n,...L]=TO[k],f=F[n];if(off||typeof ROOM841==='undefined'||!ROOM841[k]||!X[k]||!f)continue;F[n]=(r,o)=>o&&L.includes(o.k)?make(k):f(r,o);}
  // 상가 : 새 방에는 글씨가 구워져 있어서 좌우를 뒤집지 않음
  {const f=F.mall;if(f)F.mall=(r,o)=>{const m=f(r,o);if(m&&m.fl.some(p=>p.room840)){m.fix=1;m.mir=0;}return m;};}
