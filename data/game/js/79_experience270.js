@@ -19,7 +19,8 @@ const words=['햇살','노을','여울','윤슬','새싹','달빛','별빛','아
 const types={house:'주택',villa:'빌라',aptL:'아파트',aptH:'아파트',office:'빌딩',hq:'빌딩',officetel:'오피스텔',cafe:'카페',bakery:'빵집',rest:'식당',conv:'편의점',mall:'상가',department:'백화점',mart:'마트',pharm:'약국',hair:'미용실',bank:'은행',shoreCafe:'카페',hanokCafe:'찻집',hanokGuest:'숙소',soBuilding:'빌딩',heritageCoffee:'다방',heritageBread:'빵집',heritageFood:'밥상',heritageTea:'찻집',heritageBook:'책방',heritageDress:'한복',heritageClay:'공방',heritageInn:'한옥 숙소'};
 for(const k in types)if(k.startsWith('heritage'))types[k+'2']=types[k];
 const eligible=o=>!!types[o.k]||(!B[o.k]?.deco&&['home','shop','work','pub','edu','trans','fun'].includes(B[o.k]?.cat));
-const name=o=>o.customName||(o.k==='soBuilding'?'소씨빌딩':types[o.k]?words[(hashStr(o.k+','+o.i0+','+o.j0)>>>0)%words.length]+' '+types[o.k]:B[o.k]?.n||'시설');
+/* 8.8.1 : 정해 둔 이름 (꽃길 오피스텔 → 승아오피스텔) */const NAMED={'꽃길 오피스텔':'승아오피스텔'};
+const name=o=>{if(o.customName)return o.customName;const s=o.k==='soBuilding'?'소씨빌딩':types[o.k]?words[(hashStr(o.k+','+o.i0+','+o.j0)>>>0)%words.length]+' '+types[o.k]:B[o.k]?.n||'시설';return NAMED[s]||s;};
 function rename(o,s){if(!built.includes(o)||!eligible(o))return false;s=String(s).trim();if(s.length>24||/[\x00-\x1f<>]/.test(s))return false;o.customName=s||undefined;signRefresh=true;try{nameOn(o);}catch{}return true;}
 const cube=new T.BoxGeometry(1,1,1), orb=new T.SphereGeometry(1,10,7), glow=growGlowMaterial('#ffe0a0','park');
 function mesh(g,geo,c,x,y,z,w,h,d){const a=new T.Mesh(geo,typeof c==='string'?M(c):c);a.position.set(x,y,z);a.scale.set(w,h,d);g.add(a);return a;}
