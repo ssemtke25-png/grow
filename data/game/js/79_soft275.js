@@ -83,9 +83,98 @@ const growSoft275=(()=>{
 
  // ── 3-1. 앞면만 골라 그리기 ──
  //   CPU 로 그릴 땐 뒤를 보고 있어 어차피 안 보이는 면도 꼭짓점 셈이 다 들어감 → 카메라 쪽을 보는 면의 번호만 골라 넘김 (그림은 똑같음)
+ // 8.8.0 휠 3차. 이동과 바로 뒤의 정지층 갱신에서 큰 묶음만 별도 번호표를 갖는다. 주소에 reuse880=1일 때만 사용.
+ // 구역을 새로 고른 뒤 앞쪽 구역의 면 개수와 무관하게 같은 번호표를 재사용한다.
+ const reuseOn880=new URLSearchParams(location.search).get('reuse880')==='1'&&T.REVISION==='128';
+ const limit880=32*1048576,min880=192;
+ let mem880=0,stat880=null;
+ const list880=[],levels880=[];
+ function begin880(){
+  page16=page32=null;
+  stat880={active:true,groups:0,hit:0,same:0,changed:0,created:0,writes:0,shared:0,indices:0,
+   sharedBytes:0,writeBytes:0,baselineBytes:0,cacheBytes:mem880};
+ }
+ // 작은 묶음마다 WebGL을 따로 부르지 않는다. 같은 폭의 바뀐 번호표만 한 장에 이어 넣는다.
+ // 현재 장면이 참조하는 장은 덮어쓰지 않는다. 세대가 달라진 옛 기록은 무효다.
+ const pages880=[];
+ let page16=null,page32=null;
+ function claim880(Type,n){
+  const small=Type===Uint16Array;
+  let page=small?page16:page32;
+  if(!page||page.used+n>page.index.count){
+   const step=small?262144:131072,cap=Math.ceil(n/step)*step,bytes=cap*Type.BYTES_PER_ELEMENT;
+   page=null;
+   for(const q of pages880){
+    if(q.last===faceN||q.index.count<cap||q.small!==small)continue;
+    if(q.last===faceN-1&&mem880+bytes<=limit880/2)continue;
+    if(!page||q.last<page.last||q.last===page.last&&q.index.count<page.index.count)page=q;
+   }
+   if(!page){
+    if(mem880+bytes>limit880)return null;
+    const index=new T.BufferAttribute(new Type(cap),1).setUsage(T.DynamicDrawUsage);
+    index.onUpload(function(){this.updateRange.count=-1;});
+    page={index,small,gen:0};pages880.push(page);mem880+=bytes;
+   }
+   page.last=faceN;page.gen++;page.used=0;page.fresh=true;
+   if(small)page16=page;else page32=page;
+  }
+  return page;
+ }
+ function valid880(r){return r&&r.gen===r.page.gen;}
+ function reuseMatch880(r,L,two,x,y,z,n,ver,idx){
+  if(!valid880(r)||r.L!==L||r.ver!==ver||r.iv!==(idx?idx.version:-1)||r.two!==two||r.len!==n)return false;
+  // 카메라의 묶음 좌표가 같을 때 또는 양면 재질일 때만 앞면 검사를 생략한다.
+  if(!two&&(r.x!==x||r.y!==y||r.z!==z))return false;
+  for(let j=0;j<n;j++){
+   const c=list880[j],l=levels880[j],a=c.rng[l];
+   if(r.cells[j]!==c||r.lod[j]!==l||r.src[j]!==L.I[l]||r.lo[j]!==a[0]||r.hi[j]!==a[1])return false;
+  }
+  return true;
+ }
+ function remember880(r,L,two,x,y,z,n,ver,idx){
+  r.L=L;r.ver=ver;r.iv=idx?idx.version:-1;r.two=two;r.x=x;r.y=y;r.z=z;r.len=n;
+  if(r.cells.length>n)r.cells.length=r.lod.length=r.src.length=r.lo.length=r.hi.length=n;
+  for(let j=0;j<n;j++){
+   const c=list880[j],l=levels880[j],a=c.rng[l];
+   if(r.cells[j]!==c||r.lod[j]!==l||r.src[j]!==L.I[l]||r.lo[j]!==a[0]||r.hi[j]!==a[1]){
+    r.cells[j]=c;r.lod[j]=l;r.src[j]=L.I[l];r.lo[j]=a[0];r.hi[j]=a[1];
+   }
+  }
+ }
+ function write880(p,s,count){
+  let r=p.r880;
+  if(valid880(r)&&r.count>=count){
+   // 길이가 줄어도 앞부분이 모두 같으면 그리는 범위만 조정한다.
+   const a=r.page.index.array,b=DI.array,start=r.start;
+   let i=0;while(i<count&&a[start+i]===b[s+i])i++;
+   if(i===count){r.page.last=faceN;r.count=count;stat880.same++;return r;}
+  }
+  // 0xffff는 WebGL2의 재시작 값. 정상적인 번호가 65534 이하일 때만 폭을 줄인다.
+  const Type=p.pa.count<=65535?Uint16Array:Uint32Array;
+  const page=claim880(Type,count);if(!page)return null;
+  if(!r)r=p.r880={cells:[],lod:[],src:[],lo:[],hi:[]};
+  const a=page.index.array;
+  r.start=page.used;r.count=count;r.page=page;r.gen=page.gen;
+  a.set(DI.array.subarray(s,s+count),r.start);page.used+=count;
+  stat880.changed++;
+  return r;
+ }
+ function commit880(){
+  for(const page of pages880)if(page.fresh){
+   page.fresh=false;
+   const a=page.index;
+   a.updateRange.offset=0;a.updateRange.count=page.used;
+   stat880.writes++;
+   // 처음 등록할 때는 r128이 전체 길이를 보내고, 그 뒤에는 사용한 범위만 보낸다.
+   if(!a.version){stat880.created++;stat880.writeBytes+=a.array.byteLength;}
+   else stat880.writeBytes+=page.used*a.array.BYTES_PER_ELEMENT;
+   a.needsUpdate=true;
+  }
+  page16=page32=null;
+ }
  const pxg=new T.Group();root.add(pxg);const PX=new Map();let dw=0,DI=mkDI(2400000);
  function mkDI(n){const a=new T.BufferAttribute(new Uint32Array(n),1);a.setUsage(T.DynamicDrawUsage);return a;}
- function room(n){if(dw+n<=DI.array.length)return;const a=mkDI(Math.ceil((dw+n)*1.5));a.array.set(DI.array.subarray(0,dw));DI=a;for(const L of PX.values())for(const m of L.m)m.geometry.setIndex(DI);}
+ function room(n){if(dw+n<=DI.array.length)return;const a=mkDI(Math.ceil((dw+n)*1.5));a.array.set(DI.array.subarray(0,dw));const old=DI;DI=a;for(const L of PX.values())for(const m of L.m)if(m.geometry.index===old)m.geometry.setIndex(DI);}
  function canPx(o){const g=o.geometry,m=o.material;if(!o.isMesh||o.onBeforeRender!==T.Object3D.prototype.onBeforeRender||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(m)||m.side===T.BackSide||m.transparent||m.wireframe||o===sky||o===land)return false;const p=g.attributes.position,d=g.drawRange;
   return !!p&&!p.isInterleavedBufferAttribute&&p.array instanceof Float32Array&&p.itemSize===3&&!d.start&&d.count===Infinity&&(g.index?g.index.count:p.count)>=72&&o.matrixWorld.determinant()>0;}
  // 고른 단계의 면마다 평면식 (묶음마다 지금 쓰는 단계 하나만 가지고 있음)
@@ -102,22 +191,48 @@ const growSoft275=(()=>{
  function pxFree(p){for(const m of p.m){pxg.remove(m);m.geometry.attributes={};m.geometry.index=null;m.geometry.dispose();}p.m.length=0;}
  const vv=new T.Vector3(),ss=new T.Sphere();let faceN=0;
  // 지금 카메라로 앞면 번호표 만들기 · maxT : 한 번에 그릴 삼각형 수 (여러 장면에 나눠 그릴 때) → 그릴 모형 목록
- function faces(mtOf,maxT,tol,hide){dw=0;faceN++;const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,out=[],tp=tol*growLight275.pxs,oc=OC.ready;let nAll=0,nHid=0;
+ function faces(mtOf,maxT,tol,hide,moving=false){
+  const reuse=reuseOn880&&moving&&hide&&maxT===1e9;
+  if(reuse)begin880();else stat880=null;
+  dw=0;faceN++;const e=camera.matrixWorld.elements,cx=e[12],cy=e[13],cz=e[14],pl=growLight275.frustum.planes,out=[],tp=tol*growLight275.pxs,oc=OC.ready;let nAll=0,nHid=0;
   const one=(o,mt=mtOf(o.material))=>{const g=o.geometry;let p=PX.get(o);if(p&&p.pa!==g.attributes.position){pxFree(p);p=null;}if(!p){const M=o.matrixWorld,id=M.equals(ID4);p={m:[],pa:g.attributes.position,id,inv:id?null:M.clone().invert(),ms:id?1:M.getMaxScaleOnAxis(),f:0};PX.set(o,p);}p.f=faceN;for(const m of p.m)m.visible=false;
    if(!g.boundingSphere)g.computeBoundingSphere();ss.copy(g.boundingSphere);if(!p.id)ss.applyMatrix4(o.matrixWorld);let cutp=0;for(let i=0;i<6;i++){const d=pl[i].distanceToPoint(ss.center);if(d<-ss.radius)return;if(d<ss.radius)cutp|=1<<i;}
    const q=rec(o),E=q.E,H7=o.material.userData.hf700&&window.growHole700&&growHole700.length?growHole700:null,two=o.material.side===T.DoubleSide;let x=cx,y=cy,z=cz,k=0,s=dw;if(!p.id){vv.set(cx,cy,cz).applyMatrix4(p.inv);x=vv.x;y=vv.y;z=vv.z;}
-   const close=()=>{if(dw===s)return;const m=pxItem(o,p,k++);m.geometry.setDrawRange(s,dw-s);m.visible=true;m.material=mt;m.userData.d=o.userData.far||Math.max(.5,ss.center.distanceTo(vv.set(cx,cy,cz))-ss.radius);out.push(m);s=dw;};
+   const local=reuse&&(p.r880||p.pa.count>=min880);
+   let size=0;
+   const close=(index=DI,start=s,count=dw-s)=>{if(!count)return;const m=pxItem(o,p,k++);if(m.geometry.index!==index)m.geometry.setIndex(index);m.geometry.setDrawRange(start,count);m.visible=true;m.material=mt;m.userData.d=o.userData.far||Math.max(.5,ss.center.distanceTo(vv.set(cx,cy,cz))-ss.radius);out.push(m);s=dw;};
    for(const c of q.cells){let X=c.x,Y=c.y,Z=c.z,r=c.r*p.ms;if(H7){let no=false;for(const h of H7)if(Math.abs(X-h.x)<.9&&Math.abs(Z-h.z)<.9){no=true;break;}if(no)continue;}   // 7.0.0 : 최고급 모형이 대신 그려지는 집
 if(!p.id){vv.set(X,Y,Z).applyMatrix4(o.matrixWorld);X=vv.x;Y=vv.y;Z=vv.z;}if(cutp){let no=false;for(let i=0;i<6;i++)if(cutp&1<<i){const N=pl[i].normal;if(N.x*X+N.y*Y+N.z*Z+pl[i].constant<-r){no=true;break;}}if(no)continue;}
     let l=0;if(E.length){const e=tp*Math.max(.5,Math.sqrt((X-cx)**2+(Y-cy)**2+(Z-cz)**2)-r)/p.ms;while(l<E.length&&E[l]<=e)l++;}
     if(oc){const n=c.rng[l][1]-c.rng[l][0];nAll+=n;if(p.id?hid(X,Y,Z,c.hx,c.hy,c.hz):hid(X,Y,Z,r,r,r)){nHid+=n;continue;}}
-    emit(q,c,l,x,y,z,two);if(dw-s>=maxT*3)close();}
-   close();};
+    if(local){list880[size]=c;levels880[size++]=l;}
+    else{emit(q,c,l,x,y,z,two);if(dw-s>=maxT*3)close();}}
+   if(!local){close();return;}
+   const old=p.r880,v=g.attributes.position.version;
+   if(size&&reuseMatch880(old,q,two,x,y,z,size,v,g.index)){
+    stat880.groups++;stat880.hit++;stat880.indices+=old.count;
+    old.page.last=faceN;close(old.page.index,old.start,old.count);return;
+   }
+   for(let i=0;i<size;i++)emit(q,list880[i],levels880[i],x,y,z,two);
+   const count=dw-s;if(!count)return;
+   if(!old&&count<min880){close();return;}
+   const r=write880(p,s,count);
+   if(!r){close();return;}
+   remember880(r,q,two,x,y,z,size,v,g.index);
+   stat880.groups++;stat880.indices+=count;dw=s;
+   close(r.page.index,r.start,count);};
   for(const o of S){const r=o.__s;if(r.px===undefined)r.px=canPx(o);if(r.px){if(hide)o.layers.mask=1;one(o);}}
   for(const b of BAKED.values())if(b.grp.visible)for(const m of b.grp.children)if(m.userData.px)one(m);
   if(land.visible){LR.tick();one(LR.A);one(LR.B,land.material);}
   for(const[o,p]of PX)if(p.f!==faceN){pxFree(p);PX.delete(o);}
   if(oc&&hide&&nAll){OC.gain=OC.gain*.6+nHid/nAll*.4;if(OC.gain<.08){OC.gain=.3;OC.rest=Math.min(600,(OC.rest||20)*2);OC.off=OC.rest;ocDrop();}else if(OC.gain>.15)OC.rest=20;}   // 하늘에서 내려다볼 땐 가려진 게 거의 없음 → 한동안 쉼
+  if(reuse){
+   commit880();list880.length=levels880.length=0;
+   stat880.shared=dw;stat880.sharedBytes=dw*4;stat880.baselineBytes=(dw+stat880.indices)*4;
+   stat880.cacheBytes=mem880;
+   stat880.uploadBytes=stat880.sharedBytes+stat880.writeBytes;
+   stat880.calls=stat880.writes+(dw?1:0);
+  }
   if(dw){DI.updateRange.offset=0;DI.updateRange.count=dw;DI.needsUpdate=true;}return out;}
  const ID4=new T.Matrix4();
 
@@ -294,11 +409,11 @@ gl_FragColor=vec4(vC,1.);
 }`;
  let landAn=tex.anisotropy=1;   // 땅 그림은 한 장을 같이 씀 · 비스듬한 면 선명하게 하기만 그때그때 켜고 끔 (3.0 : 전에는 같은 그림을 두 번 보내 두었음)
  function landSharp(n){if(landAn===n)return;landAn=tex.anisotropy=n;const w=renderer.properties.get(tex).__webglTexture;if(!w)return;const e=renderer.extensions.get('EXT_texture_filter_anisotropic');if(!e)return;renderer.state.activeTexture();renderer.state.bindTexture(gl.TEXTURE_2D,w);gl.texParameterf(gl.TEXTURE_2D,e.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(n,renderer.capabilities.getMaxAnisotropy()));}
- function fast(m){let q=FM.get(m);if(q!==undefined)return q;q=m;const L=m===land.material||!!m.userData.land520;
+ function fast(m,probe=false){let q=FM.get(m);if(q!==undefined)return q;q=m;const L=m===land.material||!!m.userData.land520;
   if(m.isMeshStandardMaterial&&!m.transparent&&!m.alphaTest&&!m.flatShading&&m.side!==T.BackSide&&!m.normalMap){const d={},mp=L?tex:m.map&&m.map!==growGlowTex?m.map:null;
    if(mp){d.MAPPED=1;if(mp.encoding===T.sRGBEncoding)d.SRGB=1;if(m.userData.glow310)d.GLOW3=1;else if(m.emissiveMap)d.EMAP=1;}if(L)d.LAND=1;if(m===winMC)d.LIT=1;if(m===growGlowSignBatch)d.SIGNGLOW=1;if(m===VCM)d.SNOWV=1;if(m.side===T.DoubleSide&&!L)d.TWO=1;
    q=new T.ShaderMaterial({defines:d,uniforms:Object.assign({diffuse:{value:m.color},emi:{value:m.emissive.clone().multiplyScalar(m.emissiveIntensity)},map:{value:mp},gmap:{value:m.userData.glow310?m.emissiveMap:null},dk:{value:1-m.metalness}},LU),vertexShader:VS,fragmentShader:FS,side:m.side,vertexColors:m.vertexColors,polygonOffset:m.polygonOffset,polygonOffsetFactor:m.polygonOffsetFactor,polygonOffsetUnits:m.polygonOffsetUnits,depthWrite:m.depthWrite,fog:false,toneMapped:false});}
-  FM.set(m,q);return q;}
+  if(!probe)FM.set(m,q);return q;}
  function fastLight(){const c=(u,x,k)=>u.value.copy(x).multiplyScalar(k),dir=(u,L)=>u.value.copy(L.position).sub(L.target.position).normalize();c(LU.uS,sun.color,sun.intensity);dir(LU.uD,sun);c(LU.uM,moonL.color,moonL.intensity);dir(LU.uN,moonL);
   c(LU.uG,hemi.groundColor,hemi.intensity);LU.uA.value.copy(hemi.color).multiplyScalar(hemi.intensity).sub(LU.uG.value);const a=amb.color,k=amb.intensity,g=LU.uG.value;g.r+=a.r*k;g.g+=a.g*k;g.b+=a.b*k;
   LU.fogColor.value.copy(scene.fog.color);LU.fogNear.value=scene.fog.near;LU.fogFar.value=scene.fog.far;const sn=renderer.properties.get(VCM).uniforms;LU.snow.value=sn&&sn.growSnow?sn.growSnow.value:0;
@@ -484,7 +599,7 @@ gl_FragColor=vec4(vC,1.);
  function unFast(){if(PB.mt)PB.m.material=PB.mt;for(let i=0;i<sw.length;i+=2)sw[i].material=sw[i+1];sw.length=0;}
  function sync(tol,all){   // 움직이는 중 : 한 번에, 가장자리 다듬기 없이
   job=null;const mm=all?MM[mi]:1,w=Math.max(1,Math.round(W*mm)),h=Math.max(1,Math.round(H*mm));A.viewport.set(0,0,w,h);A.scissor.set(0,0,w,h);
-  if(!full)fastLight();let t0=performance.now();faces(full?m=>m:fast,1e9,tol,true);DG.pick=performance.now()-t0;t0=performance.now();cars(PB,tol,true);DG.parked=performance.now()-t0;
+  if(!full)fastLight();let t0=performance.now();faces(full?m=>m:fast,1e9,tol,true,all||!!(shown&&shown.all));DG.pick=performance.now()-t0;t0=performance.now();cars(PB,tol,true);DG.parked=performance.now()-t0;
   if(!fineOff){const e=camera.matrixWorld.elements,px=.7*growLight275.pxs/mm;for(const o of S){if(o.__s.px||o===sky||o.isInstancedMesh||!o.frustumCulled)continue;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();ss.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);const c=ss.center,r=ss.radius;if(r<px*Math.hypot(c.x-e[12],c.y-e[13],c.z-e[14])||OC.ready&&hid(c.x,c.y,c.z,r,r,r))o.layers.mask=1;}}   // 점 하나보다 작은 간판·완전히 가려진 작은 것은 건너뜀 (멈추면 다시 그림)
   if(!seeSky())sky.layers.mask=1;
   const oc=ocWant(),to=all&&mm===1&&!oc?null:A;   // 움직이는 장면은 바로 화면에 그림 (따로 그려 옮겨 붙이는 값을 아낌) · 깊이를 읽어 둘 때만 따로 그린 뒤 붙임
@@ -522,12 +637,243 @@ gl_FragColor=vec4(vC,1.);
    if(o.isInstancedMesh){if(o.count<20||t>220||t*o.count>160000)continue;bake(o);nb++;}}
   if(nb)S=S.filter(o=>!BAKED.has(o));return nb;}
 
- const T275={MM,TT,skyRow,get A(){return A;},get MS(){return MS;},toScreen,noBatch:false,tolX:-1,movers,cut,rest0:()=>{restT=-1e9;lastFine=-1e9;},noFade:()=>{prev=null;},hold:()=>{lastFine=performance.now();restT=performance.now();},faces,PX,MBS,PB,batchOf,get dynG(){return dyn;},pxg,fast,get dw(){return dw;},get DI(){return DI;},LASTW,FWHY,get S(){return S;},get D(){return D;},BAKED,LR,OC,hid,ocTake,root,get job(){return job;},get shown(){return shown;},force:()=>{why('직접');},get patchN(){return patchN;},PF,RT,get mi(){return mi;},set mi(v){mi=v;moveN=0;},set full(v){full=v;},FM,toFast,unFast,set aa(v){aaD=v;aaHold=v?0:1e12;}};   // 시험용 손잡이
+ const T275={MM,TT,skyRow,get A(){return A;},get MS(){return MS;},toScreen,noBatch:false,tolX:-1,movers,cut,rest0:()=>{restT=-1e9;lastFine=-1e9;},noFade:()=>{prev=null;},hold:()=>{lastFine=performance.now();restT=performance.now();},faces,PX,MBS,PB,batchOf,get dynG(){return dyn;},pxg,fast,get dw(){return dw;},get DI(){return DI;},get reuse880(){return stat880;},LASTW,FWHY,get S(){return S;},get D(){return D;},BAKED,LR,OC,hid,ocTake,root,get job(){return job;},get shown(){return shown;},force:()=>{why('직접');},get patchN(){return patchN;},PF,RT,get mi(){return mi;},set mi(v){mi=v;moveN=0;},set full(v){full=v;},FM,toFast,unFast,set aa(v){aaD=v;aaHold=v?0:1e12;}};   // 시험용 손잡이
+ // 8.8.0 실험 1 · 첫 축소에 대비해 화면 밖의 가까운 건물 꼭짓점만 한 번 분산 전송.
+ // ?warm880=1 로만 켬. 이동 중에는 순서와 남은 시간을 보존한다.
+ const warm880=(()=>{
+  const MiB=1048576,limit=96*MiB,perFrame=1.5*MiB;
+  const info={state:'wait',oversizeCount:0,oversizeBytes:0,largestBytes:0,overBudgetCount:0,overBudgetBytes:0,pauses:0,meshes:0,bytes:0,peakBytes:0,peakMs:0};
+  const queue=[];
+  let finished=false,start=0,last=0,spent=0,paused=false,quiet=0,scan=null,at=0,pass=null,since=0,slow=0;
+  const events=['wheel','pointerdown','touchstart','keydown'];
+  function pause(){
+   quiet=performance.now()+750;
+   if(!paused){paused=true;info.pauses++;}
+  }
+  function stop(state){
+   finished=true;info.state=state;scan=pass=null;queue.length=0;
+   for(const name of events)window.removeEventListener(name,pause,true);
+  }
+  function begin(t){
+   if(T.REVISION!=='128'||
+      window.matchMedia('(any-pointer: coarse)').matches){stop('off');return;}
+   start=last=t;quiet=t+750;info.state='idle';
+   for(const name of events)window.addEventListener(name,pause,{capture:true,passive:true});
+  }
+  // 휠 1~4칸의 중앙 축소를 예측. 실제 카메라와 현재 장면은 건드리지 않는다.
+  function prepare(){
+   const fr=[],view=new T.Matrix4(),pv=new T.Matrix4(),eye=new T.Vector3();
+   const dist=camera.position.distanceTo(controls.target);
+   for(let k=1;k<=4;k++){
+    const scale=Math.min(1.5**k,controls.maxDistance/Math.max(.001,dist));
+    if(scale<=1)break;
+    eye.copy(camera.position).sub(controls.target).multiplyScalar(scale).add(controls.target);
+    view.copy(camera.matrixWorld).setPosition(eye).invert();
+    fr.push(new T.Frustum().setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix,view)));
+    if(dist*scale>=controls.maxDistance)break;
+   }
+   scan={it:chunks.values(),fr,s:new T.Sphere()};info.state='scan';
+  }
+  function collect(t){
+   for(let i=0;i<32&&performance.now()-t<1;i++){
+    const next=scan.it.next();
+    if(next.done){scan=null;queue.sort((a,b)=>a.rank-b.rank||a.d-b.d);info.state='upload';return;}
+    const c=next.value;
+    if(!c.g||!c.g.visible||c.job||c.dirty)continue;
+    const list=c.g.children;
+    for(let j=0;j<list.length;j++){
+     const o=list[j],g=o.geometry;
+     if(!o.userData.cg||!o.visible||!o.__s||!o.__s.px||!g||!g.boundingSphere)continue;
+     const s=scan.s.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+     if(growLight275.frustum.intersectsSphere(s))continue;
+     const rank=scan.fr.findIndex(f=>f.intersectsSphere(s));if(rank<0)continue;
+     let bytes=0;
+     for(const a of Object.values(g.attributes))bytes+=(a.isInterleavedBufferAttribute?a.data:a).array.byteLength;
+     if(bytes>perFrame){info.oversizeCount++;info.oversizeBytes+=bytes;info.largestBytes=Math.max(info.largestBytes,bytes);continue;}
+     if(bytes>0)queue.push({key:c.k,j,id:o.id,gid:g.id,rank,d:s.center.distanceToSquared(controls.target),bytes});
+    }
+   }
+  }
+  function upload(t){
+   // 동봉된 Three r128은 재질 표시 검사 전에 geometry.attributes를 등록한다.
+   // 별도 장면에 기존 geometry를 잠시 참조. 그리기·지우기·색인 교체·새 복사본 없음.
+   if(!pass){pass=new T.Scene();pass.autoUpdate=false;}
+   let bytes=0,n=0;
+   while(at<queue.length&&n<8&&performance.now()-t<1){
+    const q=queue[at];if(bytes+q.bytes>perFrame)break;at++;
+    if(info.bytes+bytes+q.bytes>limit){info.overBudgetCount++;info.overBudgetBytes+=q.bytes;continue;}
+    const c=chunks.get(q.key),o=c&&c.g&&c.g.children[q.j];
+    if(!o||o.id!==q.id||c.dirty||c.job||!c.g.visible||!o.visible||
+       !o.geometry||o.geometry.id!==q.gid||!o.__s||!o.__s.px)continue;
+    let m=pass.children[n];
+    if(!m){m=new T.Mesh(o.geometry,new T.MeshBasicMaterial({visible:false}));m.frustumCulled=false;pass.add(m);}
+    m.geometry=o.geometry;m.visible=true;bytes+=q.bytes;n++;
+   }
+   if(n){
+    const clear=renderer.autoClear;
+    try{renderer.autoClear=false;renderer.render(pass,qc);}
+    finally{renderer.autoClear=clear;for(const m of pass.children){m.visible=false;m.geometry=null;}}
+    info.meshes+=n;info.bytes+=bytes;info.peakBytes=Math.max(info.peakBytes,bytes);
+    const ms=performance.now()-t;info.peakMs=Math.max(info.peakMs,ms);
+    since=t+(ms>3?350:dtN>80?100:30);
+    if(ms>5)slow++;
+    if(ms>12||slow>=3){stop('slow');return;}
+   }
+   if(at>=queue.length)stop('done');
+  }
+  function step(t,busy,reserved){
+   if(!window.__ready||document.body.classList.contains('booting')||document.hidden)return;
+   if(!start){begin(t);return;}
+   const elapsed=Math.max(0,Math.min(400,t-last));last=t;
+   if(busy){pause();return;}
+   if(t<quiet||reserved)return;
+   paused=false;spent+=elapsed;
+   if(spent>30000){stop('timeout');return;}
+   if(t<since||job||!shown||shown.all||stillN<5||dtN>180||
+      renderer.getRenderTarget()||renderer.info.autoReset||performance.now()-t>Math.max(16,Math.min(40,dtN*.6)))return;
+   if(navigator.scheduling?.isInputPending?.({includeContinuous:true}))return;
+   const now=performance.now();
+   if(info.state==='idle'){
+    // 거리 단계가 정리되기 전의 임시 모형은 피한다.
+    if(t-start<5000&&growLight275._t.JOBS.length)return;
+    prepare();
+   }
+   if(scan)collect(now);else upload(now);
+  }
+  if(new URLSearchParams(location.search).get('warm880')!=='1'){info.state='off';finished=true;}
+  return {info,stop,run(t,busy,reserved){
+   if(finished)return;
+   try{step(t,busy,reserved);}catch(e){stop('error');console.warn('건물 사전 전송 중단',e);}
+  }};
+ })();
+ // 8.8.0 실험 2 · ?shader880=1. Three r128의 동기 compile은 중간에 끊을 수 없다.
+ // 실장면은 그리지 않고, 정지한 동안 한 장면에 한 종류만 준비한다.
+ const shader880=(()=>{
+  const enabled=new URLSearchParams(location.search).get('shader880')==='1'&&T.REVISION==='128';
+  const info={state:enabled?'wait':'off',variants:0,tried:0,fastNew:0,ocNew:0,cached:0,peakMs:0,totalMs:0,lastKind:'',lastMs:0};
+  const events=['wheel','pointerdown','touchstart','keydown'];
+  const keys=new Set(),queue=[],holds=[];
+  let running=enabled,ready=false,quiet=0,next=0,phase=0,index=0,iter=null,seen=null;
+  function pause(){quiet=performance.now()+750;}
+  function stop(state){
+   if(!running&&state!=='lost')return;
+   if(ready)for(const name of events)window.removeEventListener(name,pause,true);
+   ready=running=false;iter=seen=null;queue.length=0;keys.clear();
+   if(state==='lost')holds.length=0;
+   if(enabled)info.state=state;
+  }
+  function add(o,m){
+   if(!o||!o.isMesh||!m||!m.isMeshStandardMaterial||!o.geometry||full)return;
+   // 원래 fast의 분기를 그대로 사용하되, 미리 본 재질은 게임의 FM에 등록하지 않는다.
+   let q=seen.get(m);
+   if(!q){q=fast(m,true);seen.set(m,q);}
+   if(q===m||q.vertexShader!==VS||q.fragmentShader!==FS)return;
+   const inst=!!o.isInstancedMesh,ic=inst&&!!o.instanceColor;
+   const a=o.geometry.attributes.color,rgba=!!(q.vertexColors&&a&&a.itemSize===4);
+   const key=[JSON.stringify(q.defines),q.side,q.vertexColors,inst,ic,rgba].join('|');
+   if(keys.has(key))return;
+   keys.add(key);info.variants++;
+   queue.push({defines:{...q.defines},side:q.side,vc:q.vertexColors,inst,ic,rgba});
+  }
+  // 이동층 묶음, 개별 이동체, 고정물, 찍어 놓은 모형 순. 매 장면의 배열을 오래 붙잡지 않는다.
+  function collect(){
+   const until=performance.now()+1.5;
+   for(let i=0;i<512&&performance.now()<until;i++){
+    if(phase===0){
+     if(PB.mt)add(PB.m,PB.mt);add(land,land.material);
+     iter=MBS.values();phase=1;
+    }else if(phase===1){
+     const b=iter.next();if(b.done){iter=null;phase++;continue;}
+     add(b.value.m,b.value.mt);
+    }else if(phase===2||phase===3){
+     const a=phase===2?D:S;
+     if(index>=a.length){index=0;phase++;continue;}
+     const o=a[index++];if(o&&(phase===3||o.layers.mask&4))add(o,o.material);
+    }else if(phase===4){
+     if(!iter)iter=BAKED.values();
+     const b=iter.next();if(b.done){iter=null;phase++;continue;}
+     for(const o of b.value.grp.children)add(o,o.material);
+    }else break;
+   }
+   if(phase===5){seen=null;info.state='compile';}
+  }
+  function compileFast(v){
+   // 같은 fog·광원·인스턴스 조건으로 캐시 키를 맞춘다. 실제 재질·카메라·광원은 변경하지 않는다.
+   const pass=new T.Scene();pass.fog=scene.fog;pass.environment=scene.environment;
+   for(const l of LIGHTS){
+    let p=l;while(p&&p!==scene&&p.visible)p=p.parent;
+    if(p===scene&&l.layers.mask&6)pass.add(l.clone(false));
+   }
+   const m=new T.ShaderMaterial({defines:v.defines,vertexShader:VS,fragmentShader:FS,
+    fog:false,toneMapped:false,side:v.side,vertexColors:v.vc});
+   const g=new T.BufferGeometry();
+   if(v.rgba)g.setAttribute('color',new T.BufferAttribute(new Float32Array(4),4));
+   const o=v.inst?new T.InstancedMesh(g,m,1):new T.Mesh(g,m);
+   if(v.ic)o.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3),3);
+   pass.add(o);
+   renderer.compile(pass,camera);
+   // 기존 프로그램은 추가 참조 해제. 새 프로그램만 이 도시의 첫 사용에 대비해 유지.
+   const prog=renderer.properties.get(m).currentProgram;
+   if(prog&&prog.usedTimes>1)m.dispose();else holds.push(m);
+  }
+  function step(t,busy){
+   if(!window.__ready||document.body.classList.contains('booting')||document.hidden)return false;
+   if(!ready){
+    if(window.matchMedia('(any-pointer: coarse)').matches||!renderer.compile){stop('off');return false;}
+    for(const name of events)window.addEventListener(name,pause,{capture:true,passive:true});
+    ready=true;pause();info.state='idle';return false;
+   }
+   if(busy){pause();return false;}
+   if(t<quiet||t<next||job||!shown||shown.all||stillN<5||renderer.getRenderTarget()||
+      renderer.info.autoReset||navigator.scheduling?.isInputPending?.({includeContinuous:true}))return false;
+   if(info.state==='idle'){
+    if(OC.on)queue.push({oc:true});
+    seen=new WeakMap();info.state='scan';
+   }
+   if(phase<5){collect();if(!queue.length&&phase<5)return true;}
+   if(!queue.length){stop('done');return false;}
+   if(navigator.scheduling?.isInputPending?.({includeContinuous:true}))return true;
+   const v=queue.shift(),before=renderer.info.programs.length,start=performance.now();
+   info.lastKind=v.oc?'ocPass':'fast';info.tried++;
+   if(v.oc)renderer.compile(ocS,qc);else compileFast(v);
+   const ms=performance.now()-start,n=renderer.info.programs.length-before;
+   if(n>0)info[v.oc?'ocNew':'fastNew']+=n;else info.cached++;
+   info.lastMs=ms;info.totalMs+=ms;info.peakMs=Math.max(info.peakMs,ms);
+   next=performance.now()+Math.min(1500,Math.max(100,ms*3));
+   if(phase===5&&!queue.length)stop('done');
+   return true;
+  }
+  // 성능 기록이 켜졌을 때만, 직전 기록 이후 새로 관찰한 프로그램을 분류한다.
+  let high=-1,sampled=false,movingFast=0,movingOc=0,movingOther=0;
+  const fastKey=FS+',',ocKey=ocM.fragmentShader+',';
+  function diag(){
+   let fast=0,oc=0,other=0,max=high;
+   for(const p of renderer.info.programs||[]){
+    if(p.id<=high)continue;
+    max=Math.max(p.id,max);
+    const k=p.cacheKey||'';
+    if(k.startsWith(fastKey))fast++;else if(k.startsWith(ocKey))oc++;else other++;
+   }
+   // 첫 표본에는 진단을 켜기 전의 프로그램이 섞이므로 이동 누계에 넣지 않는다.
+   if(sampled&&DG.move){movingFast+=fast;movingOc+=oc;movingOther+=other;}
+   high=max;sampled=true;
+   return {...info,movingFast,movingOc,movingOther,observedFast:fast,observedOc:oc,observedOther:other};
+  }
+  return {info,stop,diag,run(t,busy){
+   if(!running)return false;
+   try{return step(t,busy);}catch(e){stop('error');console.warn('셰이더 사전 준비 중단',e);return true;}
+  }};
+ })();
+ const prep880=warm880.info.state!=='off'||shader880.info.state!=='off';
+ function idle880(t,busy){
+  const reserved=shader880.run(t,busy);
+  warm880.run(t,busy,reserved);
+ }
  // ── 7. 한 장면 ──
  let aaD=false,aaSum=0,aaN=0,aaHold=0;
  let baked1=false,fineOff=false,lastT=0,bakeT=0,moveN=0,moveAvg=0,stillN=0;
  function plain(){landSharp(8);resize();if(!MS)MS=mkMS();if(!OUT)OUT=mkRT();root.visible=dyn.visible=false;for(const o of CUT.keys())o.layers.mask=1;growLight275.own(false);growLight275.before(.5);scene.updateMatrixWorld();camera.layers.mask=1;clr(true);renderer.setRenderTarget(MS?MS.rt:null);renderer.render(scene,camera);renderer.setRenderTarget(null);if(MS){resolve(MS,OUT,false);toScreen(OUT);}}
- function frame(){if(lost)return;if(renderer.shadowMap.enabled){if(shown)shown=prev=job=null;renderer.info.autoReset=true;plain();return;}
+ function frame(){if(lost)return;stat880=null;if(renderer.shadowMap.enabled){if(shown)shown=prev=job=null;renderer.info.autoReset=true;plain();return;}
   const now=performance.now();dtN=lastT?Math.min(400,now-lastT):16;lastT=now;renderer.info.autoReset=false;renderer.info.reset();
   resize();growLight275.own(true);growLight275.before(1,.6);if(parkV!==growLight275.parkV){parkV=growLight275.parkV;const b=parkDiff();if(!canP())why('주차');else if(b.length){DIRT.push(...b);needSync=true;ocDrop();}}const moved=growLight275.camMoved||!shown;
   scene.autoUpdate=false;scene.updateMatrixWorld();fno++;S=[];D=[];pend=0;if(!RT.hook){RT.hook=true;const f=rebuildRoads;rebuildRoads=function(){const r=f.apply(this,arguments);try{roadDiff();}catch(e){RT.m=null;RT.ok=false;}return r;};RT.m=roadTiles();
@@ -537,7 +883,7 @@ gl_FragColor=vec4(vC,1.);
   if(moved||needSync){   // 카메라가 움직였거나 도시 모양이 바뀜
    if(!baked1){baked1=true;bakeSome(now,99);}
    if(moved){moveAvg=moveN?moveAvg*.75+dtN*.25:dtN;moveN++;if(moveN>3&&localStorage.getItem('grow_sharp270')!=='1'){if(moveAvg>58&&mi<MM.length-1){mi++;moveN=1;}else if(moveAvg<30&&mi>0&&moveN>30){mi--;moveN=1;}}}
-   if(localStorage.getItem('grow_sharp270')==='1')mi=0;const tol=T275.tolX>=0?T275.tolX:TT[moved?mi:0];growLight275.pickLod(tol);sync(tol,moved);restT=now;stillN=0;if(shown.all){if(!shown.here)toScreen(A,shown.mx,shown.my);aaSum=aaN=0;return;}
+   if(localStorage.getItem('grow_sharp270')==='1')mi=0;const tol=T275.tolX>=0?T275.tolX:TT[moved?mi:0];growLight275.pickLod(tol);sync(tol,moved);restT=now;stillN=0;if(shown.all){if(prep880)idle880(now,true);if(!shown.here)toScreen(A,shown.mx,shown.my);aaSum=aaN=0;return;}
   }else{if(stillN===0)lodT=1;moveN=Math.min(moveN,1);stillN++;if(!job)dtRest=dtRest*.9+dtN*.1;
    if(job)stepFine();   // 멈춘 뒤 16장면(빛 바뀜은 26장면)에 나눠 다듬음
    else if(!fineOff&&(!prev||fadeL)&&now-restT>140&&fl<=0){const d=sigDiff(shown.sig),light=d>.006;
@@ -546,6 +892,7 @@ gl_FragColor=vec4(vC,1.);
   if(fl>0&&!did)g=1+fl*.75;   // 번개 : 정지층은 밝기만 잠깐 올림
   if(!T275.noBatch)movers();else for(const B of MBS.values())B.m.visible=false;cut();const aa=aaD&&(DS||(DS=mkMS()));if(aa&&!OUT)OUT=mkRT();clr(false);if(aa)renderer.setRenderTarget(DS.rt);paste(g);dyn.visible=true;draw(4);dyn.visible=false;
   if(aa){resolve(DS,OUT,false);toScreen(OUT);}clr(true);
+  if(prep880)idle880(now,did);
   if(!did&&!job){aaSum+=dtN;if(++aaN>=24){const a=aaSum/aaN;aaSum=aaN=0;if(aaD&&a>40){aaD=false;aaHold=now+45000;}else if(!aaD&&a<21&&now>aaHold)aaD=true;}}else{aaSum=aaN=0;}}   // 초당 48장 넘게 여유 있으면 켜고, 25장 아래로 떨어지면 끔
  // 혹시 여기서 오류가 나도 게임은 멈추지 않게 : 예전 그리기로 되돌아감
  const oldR=FX.render,oldA=FX.adapt;let bad=0,dead=0;function safe(){if(dead)return oldR.apply(FX,arguments);DG.pick=DG.parked=0;const f0=fines,y0=syncs,j0=!!job;try{frame();DG.move=!!(shown&&shown.all);DG.redraw=syncs>y0;DG.refine=j0||fines>f0;DG.scale=DG.move?MM[mi]:1;DG.tol=TT[mi];}catch(e){console.warn('빠른 그리기 끔',e);if(++bad<3){ocDrop();shown=prev=job=null;unFast();return;}
@@ -553,7 +900,7 @@ gl_FragColor=vec4(vC,1.);
  FX.render=typeof DIAG!=='undefined'?DIAG.wrap('renderCPU',safe):safe;FX.adapt=()=>{};
  // 사진은 늘 예전 방식(전체를 4배로) 그대로 찍음
  {const tb=canvas.toBlob;canvas.toBlob=function(...a){if(!lost){plain();shown=prev=job=null;}return tb.apply(this,a);};}
- canvas.addEventListener('webglcontextlost',()=>{lost=true;});canvas.addEventListener('webglcontextrestored',()=>{lost=false;A=F[0]=F[1]=F[2]=OUT=MS=DS=null;W=H=0;CUT.clear();for(const o of D)if(o.material&&o.material.__b)o.material.__b=null;MBS.clear();dyn.clear();shown=prev=job=null;});
- return{on:true,diag:()=>Object.assign({},DG,{pick:+DG.pick.toFixed(1),parked:+DG.parked.toFixed(1)}),name:NAME,soft:SOFT_GL,frame,plain,_t:T275,
+ canvas.addEventListener('webglcontextlost',()=>{lost=true;warm880.stop('lost');shader880.stop('lost');});canvas.addEventListener('webglcontextrestored',()=>{lost=false;A=F[0]=F[1]=F[2]=OUT=MS=DS=null;W=H=0;CUT.clear();for(const o of D)if(o.material&&o.material.__b)o.material.__b=null;MBS.clear();dyn.clear();shown=prev=job=null;});
+ return{on:true,diag:()=>Object.assign({},DG,{warm880:{...warm880.info},shader880:shader880.diag(),reuse880:stat880?{...stat880}:{active:false,enabled:reuseOn880},pick:+DG.pick.toFixed(1),parked:+DG.parked.toFixed(1)}),name:NAME,soft:SOFT_GL,frame,plain,_t:T275,
   stats:()=>({layer:shown?(shown.fine?'다듬음':'움직임'):'-',scale:MM[mi],aa:aaD,still:S.length,moving:D.length,baked:BAKED.size,syncs,fines,patches:patchN,patchMs:Math.round(patchMs),fineMs:Math.round(fineMs),pend,why:WHY})};
 })();
