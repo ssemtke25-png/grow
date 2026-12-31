@@ -1,0 +1,18 @@
+// 도로명주소 게임 : 나오는 이들 — 세 친구(주소 · 명판이 · 지점이) · 편지 친구 · 황룡사 구층목탑(복원 상상)
+// 세 친구와 구층목탑은 지피티가 만든 모형 (juso_src/bake2.py 로 옮김)
+const FR={juso:{n:'주소',c:'#1f55b5',r:'#3f82dc',f:'#1b4c9f'},myeong:{n:'명판이',c:'#1f55b5',r:'#3f82dc',f:'#1b4c9f'},jijeom:{n:'지점이',c:'#f2b719',r:'#e09a12',f:'#d8920f'}};
+function friend(k){const q=FR[k],G=new T.Group(),B=new T.Group(),SC=1.78,FM=new T.MeshLambertMaterial({map:TX['f_'+k+0],emissive:new T.Color(.10,.10,.10)}),L=[];G.add(B);
+ const one=(n,p)=>{const d=CT[k+'_'+n],g=new T.Group(),m=new T.Mesh(part(k+'_'+n),FM);g.add(m);g.position.set(d.p[0],d.p[1],d.p[2]);p.add(g);return g;},A=new T.Group();A.scale.setScalar(SC);B.add(A);one('body',A);for(const n of['armR','armL','legR','legL'])L.push(one(n,A));
+ // 앞뒤 이름 글씨
+ const nt=canvasTex(256,112,(g,w,h)=>{g.fillStyle=k==='jijeom'?'#6b4708':'#ffffff';g.textAlign='center';g.textBaseline='middle';fitT(g,q.n,w/2,h/2+4,92,w-10);}),nm=new T.MeshBasicMaterial({map:nt,transparent:true,depthWrite:false}),Y={juso:.62,myeong:.565,jijeom:.655}[k],Wd={juso:.36,myeong:.40,jijeom:.40}[k];for(const e of[1,-1]){const m=new T.Mesh(new T.PlaneGeometry(e>0?Wd:Wd*1.25,(e>0?Wd:Wd*1.25)*.4375),nm);m.position.set(k==='myeong'?-.03:0,e>0?Y:{juso:.50,myeong:.47,jijeom:.53}[k],e*.114);if(e<0)m.rotation.y=PI;A.add(m);}
+ const o={k,G,x:0,z:0,y:0,h:0,ph:random()*6,t:random()*9,bl:2,ez:0,sm:0,say:null,j:0,f:0};
+ o.tick=(dt,mv)=>{o.t+=dt;o.ez+=((mv?1:0)-o.ez)*min(1,dt*9);o.ph+=dt*11*o.ez;const s=sin(o.ph)*o.ez;L[2].rotation.x=s*.85;L[3].rotation.x=-s*.85;const w=o.wave>0;if(w)o.wave-=dt;L[0].rotation.set(-s*.8,0,-.15-.05*sin(o.t*2));L[1].rotation.set(s*.8,0,w?2.5+sin(o.t*9)*.35:.15+.05*sin(o.t*2));if(o.sm>0){o.sm-=dt;L[0].rotation.z=-2.4;L[1].rotation.z=2.4;}
+  if(o.j>0)o.j=max(0,o.j-dt*1.9);const hop=o.j>0?sin(o.j*PI)*.55:o.sm>0?abs(sin(o.t*7))*.28:0;B.rotation.z=s*.06;B.rotation.x=.06*o.ez;{const p=WP(o.x,o.z);G.position.set(p[0],o.y+hop+abs(cos(o.ph))*.10*o.ez,p[1]);G.rotation.y=WH(o.x,o.z,o.h);}const f=o.sm>0||w?1:o.oh>0?2:0;if(o.oh>0)o.oh-=dt;if(f!==o.f){o.f=f;FM.map=TX['f_'+k+f];}};
+ const sh=new T.Mesh(new T.CircleGeometry(.62,20).rotateX(-PI/2),SHM());sh.position.y=.03;G.add(sh);return o;}
+let SHm=null;const SHM=()=>SHm||(SHm=new T.MeshBasicMaterial({map:canvasTex(64,64,g=>{const r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(40,30,20,.42)');r.addColorStop(1,'rgba(40,30,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64);}),transparent:true,depthWrite:false}));
+
+// ── 황룡사 구층목탑 ── 1238년에 불타 모습이 남아 있지 않음 → 복원 상상. 층마다 창을 따로 두어 한 층씩 불을 켬
+function pagoda(){const G=new T.Group(),FL=9;G.add(new T.Mesh(part('hw_tower'),new T.MeshLambertMaterial({map:TX.hw})));
+ const win=[...Array(FL)].map((_,f)=>{const m=new T.MeshBasicMaterial({map:TX.hw});G.add(new T.Mesh(part('hw_window'+(f+1)),m));return m;});
+ const gt=canvasTex(128,128,g=>{const r=g.createRadialGradient(64,64,2,64,64,63);r.addColorStop(0,'rgba(255,206,120,.85)');r.addColorStop(.4,'rgba(255,180,90,.30)');r.addColorStop(1,'rgba(255,160,70,0)');g.fillStyle=r;g.fillRect(0,0,128,128);}),gl=[...Array(FL)].map((_,f)=>{const b=CT['hw_window'+(f+1)].b,m=new T.Sprite(new T.SpriteMaterial({map:gt,transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,fog:false}));m.scale.set((b[3]-b[0])*1.75,(b[4]-b[1])*3.4,1);m.position.y=(b[1]+b[4])/2;m.visible=false;G.add(m);return m;});
+ const c1=new T.Color(2.1,1.62,.98),c0=new T.Color(),o={G,h:80,lit:0,set(v){o.lit=v;const d=lerp(.82,.30,S01(tm));c0.setRGB(d,d*.96,d*.95);for(let f=0;f<FL;f++){const u=S01(v*FL*1.15-f*1.02);win[f].color.copy(c0).lerp(c1,u);gl[f].material.opacity=u*.50;gl[f].visible=u>.01;}}};o.set(0);return o;}
