@@ -111,6 +111,16 @@ const CONCERT850=(()=>{
  // 전구 알 : 낮에는 우윳빛, 켜지면 노란빛
  function bulbs(B,r,at){const m=new T.InstancedMesh(new T.SphereGeometry(r,10,8),new T.MeshBasicMaterial({color:'#fff',toneMapped:false}),B.length),c=new T.Color();B.forEach((p,i)=>{m.setMatrixAt(i,mx(p[0],p[1],p[2]));m.setColorAt(i,c.set('#fff'));});m.raycast=()=>{};let o=-1;m.set=(t,n,day)=>{const w=t*64+n*4096+day*99991;if(w===o)return;o=w;for(let i=0;i<B.length;i++){const u=S01((t-B[i][3])/.7)*n,d=lerp(.42,.93,day);m.setColorAt(i,c.setRGB(lerp(d,1,u),lerp(d*.95,.90,u),lerp(d*.82,.60,u)));}m.instanceColor.needsUpdate=true;};at.add(m);return m;}
 
+ // 꽃다발 (9.2.1) : 화분 · 꽃병에 꽂힌 꽃은 그릇을 떼고 포장지로 감쌈 (던져 주는 꽃이라)
+ const BQ={gd_tulip:['튤립 꽃다발',.150,'#fff3dc','#e58a8a'],gd_sunf:['해바라기 꽃다발',.166,'#f7e2b4','#c98a3a'],gd_hyd:['수국 꽃다발',.130,'#eef0fb','#8f9fdc']},BG={};
+ function bq(id){const c=BQ[id],m=mesh(id);if(!c)return m;let q=null;m.traverse(o=>{if(o.isMesh)q=q||o;});if(!q)return m;if(!BG[id]){const g0=q.geometry,p=g0.attributes.position,ix=g0.index.array,L=[];for(let i=0;i<ix.length;i+=3)if(min(p.getY(ix[i]),p.getY(ix[i+1]),p.getY(ix[i+2]))>c[1])L.push(ix[i],ix[i+1],ix[i+2]);const g=new T.BufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);g.setIndex(L);
+   const w=fuse([[new T.CylinderGeometry(.092,.016,.19,14,1,true),mx(0,.095,0),c[2]],[new T.CylinderGeometry(.086,.012,.18,14,1,true),mx(0,.097,0),'#6f9a58'],[new T.TorusGeometry(.040,.010,6,14),mx(0,.060,0,PI/2),c[3]],[new T.SphereGeometry(.020,8,6),mx(.022,.062,.040),c[3]],[new T.SphereGeometry(.020,8,6),mx(-.022,.062,.040),c[3]]]);BG[id]={g,w};}
+  q.geometry=BG[id].g;q.position.y+=.022;const w=new T.Mesh(BG[id].w,A.plain({vertexColors:true,side:T.DoubleSide}));w.raycast=()=>{};m.add(w);return m;}
+ // 고르는 창의 그림도 꽃다발로 바꿈 (한 번만 찍어 둠)
+ const BI={},FBG='#faeddc';function snapB(id){if(BI[id])return BI[id];const n=128,t=new T.WebGLRenderTarget(n,n);t.texture.encoding=renderer.outputEncoding;const s=new T.Scene(),m=bq(id),c=new T.OrthographicCamera(-.225,.225,.225,-.225,.1,5),d=new Uint8Array(n*n*4),a=new T.Color(),al=renderer.getClearAlpha(),o=renderer.getRenderTarget(),L=new T.DirectionalLight('#fff',.55);renderer.getClearColor(a);L.position.set(1,2,2);s.add(new T.HemisphereLight('#fff','#e8dccb',.85),L,m);c.position.set(0,.75,1.6);c.lookAt(0,.185,0);
+  try{renderer.setRenderTarget(t);renderer.setClearColor('#fff',0);renderer.clear();renderer.render(s,c);renderer.readRenderTargetPixels(t,0,0,n,n,d);}finally{renderer.setRenderTarget(o);renderer.setClearColor(a,al);}t.dispose();const cv=document.createElement('canvas');cv.width=cv.height=n;const g=cv.getContext('2d'),im=g.createImageData(n,n);for(let y=0;y<n;y++)im.data.set(d.subarray((n-1-y)*n*4,(n-y)*n*4),y*n*4);g.putImageData(im,0,0);return BI[id]=cv.toDataURL();}
+ function trayB(){document.querySelectorAll('.in-tray .in-row button').forEach((b,i)=>{const id=FLW[i],c=BQ[id],q=b.querySelector('i');if(!c||!q)return;b.lastChild.textContent=c[0];try{Object.assign(q.style,{backgroundImage:`url(${snapB(id)})`,backgroundPosition:'center',backgroundSize:'contain',backgroundRepeat:'no-repeat',backgroundColor:FBG});}catch(e){console.warn('꽃다발 그림',e);}});}
+
  // ════ 4. 음악회장 (들어간 곳) ════
  const W=19,D=17,SZ=-2.5,SR=1.75,SHH=.34,TZ=-6.2,PSC=.62,BS=[-1,1].flatMap(s=>[0,1,2].flatMap(r=>[0,1].map(i=>({s,r,i,x:s*(1.15+i*1.72),z:1.15+r*1.28})))),TOP1=.43,ME={x:.77,z:1.15};
  const FLW=['gd_rose','gd_tulip','gd_sunf','gd_hyd'];
@@ -160,18 +170,19 @@ const CONCERT850=(()=>{
   C.treesOut&&0;pile();if(SH.ph==='play'){SH.ph='rest';SH.t=REST-3.2;if(AU){AU.pause();try{AU.currentTime=0;}catch(e){}}}else if(SH.ph==='clap')go1('rest');SH.t=max(SH.t,REST-5.5);}
  // 무대 앞에 쌓인 꽃다발
  const spotOf=i=>{const n=15,r=floor(i/n),a=(i%n-(n-1)/2)*.165+(r%2?.08:0);return[sin(a)*(SR+.18+r*.02),SHH*.45,SZ+cos(a)*(SR+.18)+r*.02,a];};
- function pile(){for(const m of G.pile)G.root.remove(m);G.pile=[];ST.fl.slice(-30).forEach((k,i)=>{const id=FLW[k]||FLW[0],[x,y,z,a]=spotOf(i),m=mesh(id);m.position.set(x,y+(i>14?.10:0),z);m.rotation.set(0,a+(i%3-1)*.3,0,'YXZ');m.rotation.x=.35;m.scale.setScalar(.95);G.root.add(m);G.pile.push(m);});}
- function fly(m,id,x,y,z){if(!m){m=mesh(id);G.root.add(m);}G.fly.push({m,id,t:0,a:[x,y,z]});}
+ function pile(){for(const m of G.pile)G.root.remove(m);G.pile=[];ST.fl.slice(-30).forEach((k,i)=>{const id=FLW[k]||FLW[0],[x,y,z,a]=spotOf(i),m=bq(id);m.position.set(x,y+(i>14?.10:0),z);m.rotation.set(0,a+(i%3-1)*.3,0,'YXZ');m.rotation.x=.35;m.scale.setScalar(.95);G.root.add(m);G.pile.push(m);});}
+ function fly(m,id,x,y,z){if(!m){m=bq(id);G.root.add(m);}G.fly.push({m,id,t:0,a:[x,y,z]});}
  function got(id){ST.fl.push(max(0,FLW.indexOf(id)));if(ST.fl.length>30)ST.fl.splice(0,ST.fl.length-30);ST.n++;save();pile();}
- const Y1=()=>SHH+(G&&G.P?1.0*PSC:.6);
- function phase(p){if(!G)return;A.key();if(p==='clap'){G.cl=0;G.kid=1.6;if(G.P)setTimeout(()=>{if(G&&G.P)G.P.bow();},900);const L=folk();[500,1300,2300].forEach((t,i)=>setTimeout(()=>{if(G&&SH.ph==='clap'){const q=pick(L);if(q)bub(q,['브라보!','와, 정말 멋져요!','최고예요!'][i],2.2);}},t));if(PL()&&PL().k==='hear')say('연주가 끝났어요! 박수를 치거나 꽃다발을 줘 볼까요?');}
+ // 받는 자리 : 턱 아래 가슴 앞 (전에는 얼굴 높이였음). 꽃을 안고 있을 때는 고개를 숙이지 않음
+ const Y1=()=>SHH+.24,hug=()=>G&&G.fly.some(f=>f.t>0),bow1=()=>{if(G&&G.P&&!hug())G.P.bow();};
+ function phase(p){if(!G)return;A.key();if(p==='clap'){G.cl=0;G.kid=1.6;if(G.P)setTimeout(bow1,900);const L=folk();[500,1300,2300].forEach((t,i)=>setTimeout(()=>{if(G&&SH.ph==='clap'){const q=pick(L);if(q)bub(q,['브라보!','와, 정말 멋져요!','최고예요!'][i],2.2);}},t));if(PL()&&PL().k==='hear')say('연주가 끝났어요! 박수를 치거나 꽃다발을 줘 볼까요?');}
   else if(p==='play'){say(`${WHO.name}의 「${SONG.title}」 연주가 시작돼요. 쉿!`);if(PL()&&PL().k==='hear')PL().c0=0;}}
  function tick(X1,dt){if(!G)return;G.t+=dt;if(SH.ph==='rest'&&I8.open(X1.o)===false&&!EV){SH.hold=1;G.shut=1;}else if(G.shut&&(!PL()||PL().k==='hear')){G.shut=0;SH.hold=0;}show(dt,1);
   if(!G.P){if(KIT){G.P=player(A.plain);G.P.G.scale.setScalar(PSC);G.P.G.position.set(.12,SHH,SZ+.10);G.root.add(G.P.G);}else kit();}else G.P.tick(dt,SH.ph==='play'||SH.ph==='rest'&&SH.t>REST-1.4,SH.ph==='clap'||G.sm);
   if(G.at>0&&(G.at-=dt)<=0&&!PL())sit();
   lights(dt);
-  if(SH.ph==='clap'){G.cl=(G.cl||0)-dt;if(G.cl<0&&SH.t<CLAP-2.5){G.cl=.9;clapS(26,1-ez(CLAP-6,CLAP-2,SH.t)*.6);}if(G.kid>0&&(G.kid-=dt)<=0){const L=folk().filter(p=>p.age<14&&!p.give8&&p.st8);if(L.length){const p=pick(L),id=pick(FLW),m=mesh(id);G.root.add(m);p.x=p.st8.x;p.z=p.st8.z+.62;p.y=0;p.ln=0;p.pt=null;p.give8={k:0,t:0,m,id,x:p.st8.x<0?-.75:.95};}}}
-  for(const f of G.fly){f.t+=dt/.85;const u=min(1,f.t),e=u*u*(3-2*u);f.m.position.set(lerp(f.a[0],.10,e),lerp(f.a[1],Y1(),e)+sin(u*PI)*.35,lerp(f.a[2],SZ+.42,e));f.m.rotation.y=u*4;if(u>=1&&!f.d){f.d=1;f.w=1.1;SFX.tune([[76],[79],[84]],.08,.3,.09);float('♥',.1,Y1()+.75,SZ+.3,'#ff9fb0',1.3);if(G.P&&!f.q)G.P.bow();}if(f.d&&(f.w-=dt)<=0){G.root.remove(f.m);f.x=1;got(f.id);}}G.fly=G.fly.filter(f=>!f.x);}
+  if(SH.ph==='clap'){G.cl=(G.cl||0)-dt;if(G.cl<0&&SH.t<CLAP-2.5){G.cl=.9;clapS(26,1-ez(CLAP-6,CLAP-2,SH.t)*.6);}if(G.kid>0&&(G.kid-=dt)<=0){const L=folk().filter(p=>p.age<14&&!p.give8&&p.st8);if(L.length){const p=pick(L),id=pick(FLW),m=bq(id);G.root.add(m);p.x=p.st8.x;p.z=p.st8.z+.62;p.y=0;p.ln=0;p.pt=null;p.give8={k:0,t:0,m,id,x:p.st8.x<0?-.75:.95};}}}
+  for(const f of G.fly){if(!f.t&&G.P&&G.P.b>.12){f.m.position.set(...f.a);continue;}f.t+=dt/.85;const u=min(1,f.t),e=u*u*(3-2*u);f.m.position.set(lerp(f.a[0],.27,e),lerp(f.a[1],Y1(),e)+sin(u*PI)*.16,lerp(f.a[2],SZ+.50,e));f.m.rotation.set(-.22*e,(1-e)*3,-.20*e);if(u>=1&&!f.d){f.d=1;f.w=1.1;SFX.tune([[76],[79],[84]],.08,.3,.09);float('♥',.1,SHH+1.37,SZ+.3,'#ff9fb0',1.3);}if(f.d&&(f.w-=dt)<=0){G.root.remove(f.m);f.x=1;f.t=0;got(f.id);if(SH.ph!=='play')bow1();}}G.fly=G.fly.filter(f=>!f.x);}
 
  // 저녁 조명을 차례로 켬. n 밤의 정도 · G.lt 켜지기 시작한 뒤 흐른 시간
  function lights(dt){G.mx=clamp(G.mx+(EV?dt:-dt)/3.6,0,1);const h=hr(),n=clamp(1-(ez(5.6,7.4,h)*(1-ez(17.4,19.2,h))),0,1),late=EV||SH.ph!=='rest'||h<H1&&h>12?1:0;G.nt=n;
@@ -186,12 +197,12 @@ const CONCERT850=(()=>{
  function sit(){if(!G||PL())return;stop(1);const st=TOP1;let cp=0,br=0,sh=0,c1=0;const pl={k:'hear',at:[.05,ME.z+.45,PI],bye:'',c0:0,
    tick(dt){setHE(ME.x,0,ME.z,PI);HE.gy=.4;cp=max(0,cp-dt);br=max(0,br-dt);this.c0+=dt;hud(SH.ph==='play'?`${SONG.title} <b>${WHO.name}</b>`:SH.ph==='rest'?(G.shut&&!EV?'<b>내일 또 만나요</b>':'<b>곧 시작해요</b>'):'<b>짝짝짝!</b>');if(SH.ph!==c1){c1=SH.ph;A.key();}},
    pose(d){const s=HS,u=cp>0?abs(sin(G.t*13)):0,o={sit:1,live:1,h:PI,x:ME.x,y:st+.065-d.hip*s,z:ME.z-.05,nod:SH.ph==='play'?.02+sin(G.t*1.12)*.03:0,tilt:SH.ph==='play'?sin(G.t*1.12)*.03:0};if(br>0)return{...o,hr:[-.46,1.86,.10],hl:[.46,1.86,.10],hs:16,fx:5};if(cp>0)return{...o,hr:[-.06-u*.16,1.06,.50],hl:[.06+u*.16,1.06,.50],hs:34,fx:5};return{...o,hr:[-.20,.74,.34],hl:[.20,.74,.34],hs:10,fx:SH.ph==='play'?1:0};},
-   btns(){const L=[];if(SH.ph==='clap'||SH.ph==='rest'&&SH.t<REST-5)L.push(['꽃다발 주기',flowers,1],['같이 사진 찍기',photo]);if(SH.ph!=='play')L.push(['박수 치기',()=>{cp=2.2;clapS(16,1.1);for(const p of folk())if(random()<.4)p.sm=1.4;}],['브라보!',()=>{br=1.6;bub(HE,'브라보!',1.7);C.speak('브라보!',{p:1.25});SFX.tune([[72,76],[79,84]],.1,.3,.08);if(G.P&&SH.ph!=='play')G.P.bow();}]);L.push([['가까이 보기','옆에서 보기','자리에서 보기'][vw],()=>{vw=(vw+1)%3;A.key();},SH.ph==='play'],evB(),['일어나기',()=>stop()]);return L;},
+   btns(){const L=[];if(SH.ph==='clap'||SH.ph==='rest'&&SH.t<REST-5)L.push(['꽃다발 주기',flowers,1],['같이 사진 찍기',photo]);if(SH.ph!=='play')L.push(['박수 치기',()=>{cp=2.2;clapS(16,1.1);for(const p of folk())if(random()<.4)p.sm=1.4;}],['브라보!',()=>{br=1.6;bub(HE,'브라보!',1.7);C.speak('브라보!',{p:1.25});SFX.tune([[72,76],[79,84]],.1,.3,.08);if(SH.ph!=='play')bow1();}]);L.push([['가까이 보기','옆에서 보기','자리에서 보기'][vw],()=>{vw=(vw+1)%3;A.key();},SH.ph==='play'],evB(),['일어나기',()=>stop()]);return L;},
    cam(a,b){const k=tall()?1.5:1,w=sin(G.t*.10),s=vw;if(s===0){a.set(-.10+w*.22,1.98+.5*(k-1),ME.z+2.75*k);b.set(.16,.98,SZ);}else if(s===1){a.set(.95+w*.30,SHH+.98,SZ+3.35);b.set(.12,SHH+.72,SZ);}else{a.set(-4.0*k+w*.3,1.72,SZ+3.15*k);b.set(.62,.80,SZ+.55);}A.O().yaw=atan2(a.x-b.x,a.z-b.z);},
    off(){HE.gy=0;}};Q.begin({...pl,bg:.0,fast:0});HE.h=PI;}
  // ── 꽃다발 : 골라서 들고 나가 건네고 돌아옴 ──
- function flowers(){openTray('꽃 고르기','연주자에게 어떤 꽃을 줄까요?',FLW,id=>{shut();gift(id);});}
- function gift(id){if(!G)return;const was=PL()&&PL().k==='hear';stop(1);SH.hold=1;let ph=0,t=0,m=mesh(id);G.root.add(m);const P=[[was?ME.x:HE.x,was?ME.z+.55:HE.z],[.0,was?ME.z+.55:max(HE.z,SZ+SR+.62)],[.10,SZ+SR+.62]];let i=0,x=P[0][0],z=P[0][1],h=PI,sp=2.2;
+ function flowers(){openTray('꽃 고르기','연주자에게 어떤 꽃을 줄까요?',FLW,id=>{shut();gift(id);});trayB();}
+ function gift(id){if(!G)return;const was=PL()&&PL().k==='hear';stop(1);SH.hold=1;let ph=0,t=0,m=bq(id);G.root.add(m);const P=[[was?ME.x:HE.x,was?ME.z+.55:HE.z],[.0,was?ME.z+.55:max(HE.z,SZ+SR+.62)],[.10,SZ+SR+.62]];let i=0,x=P[0][0],z=P[0][1],h=PI,sp=2.2;
   Q.begin({k:'gift',at:[x,z,PI],bye:'',bg:0,
    tick(dt){t+=dt;if(ph===0||ph===3){const g=P[i],dx=g[0]-x,dz=g[1]-z,l=hypot(dx,dz);if(l<.05){i+=ph?-1:1;if(i>=P.length){ph=1;t=0;i=P.length-1;}else if(i<0){end();return;}}else{const v=min(l,sp*dt);x+=dx/l*v;z+=dz/l*v;h+=wrap(atan2(dx,dz)-h)*min(1,dt*9);}}
     else if(ph===1){h+=wrap(PI-h)*min(1,dt*9);if(t>.75){fly(m,id,x,.95,z-.34);m=null;ph=2;t=0;for(const p of folk())p.sm=2;clapS(18,1);}}
@@ -244,5 +255,5 @@ const CONCERT850=(()=>{
  GAMEPIN.add('concert',{n:'첨성대 음악회',hi:1,c:'#7a5aa6',p:'M9 4l11-2v13.200a3.300 3.300 0 1 1-2-3V6.400l-7 1.300v9.500a3.300 3.300 0 1 1-2-3z'});
  const visit=()=>{if(!built.some(o=>o.k==='starPlaza'&&o.t>=.99)){toast('첨성대 광장을 지으면 음악회가 열려요');return;}ALLEY510.go('starPlaza');};
  function begin(){const m=document.getElementById('grow271menu');if(!m||!built.some(o=>o.k==='starPlaza'))return;const b=document.createElement('button');b.type='button';b.textContent='🎵 첨성대 음악회';b.onclick=()=>{m.hidden=true;visit();};m.insertBefore(b,m.children[2]||null);}
- return{start:begin,visit,photo,info,SH,WHO,SONG,ST,CT,sit,flowers,gift,open,kit,player,get G(){return G;},get K(){return KIT;},get au(){return AU;},get vol(){return vol;}};
+ return{start:begin,visit,photo,bq,info,SH,WHO,SONG,ST,CT,sit,flowers,gift,open,kit,player,get G(){return G;},get K(){return KIT;},get au(){return AU;},get vol(){return vol;}};
 })();
