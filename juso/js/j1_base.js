@@ -1,5 +1,5 @@
 // 도로명주소 게임 : 밑바탕 — 도구 · 시군 이름표 · 모형 받기 · 그림 만들기 · 소리
-const JV='0.10.0',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const JV='0.11.0',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 const {sin,cos,min,max,abs,floor,round,hypot,atan2,sqrt,random}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,S01=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;},V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const pick=L=>L[floor(random()*L.length)],mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;},rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
