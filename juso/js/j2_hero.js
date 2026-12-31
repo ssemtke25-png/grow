@@ -1,11 +1,13 @@
 // 도로명주소 게임 : 주인공 인형 (GROW 의 79_hero320.js 에서 인형 부분만 떼어 옴)
+// 옷 : 고른 옷만 그때그때 받아 옴 (한 벌에 파일 하나)
+let WD=null;const WB={},wearJ=fetch(`data/wear/wear.json?v=${JV}`).then(r=>r.json()).then(j=>WD=j).catch(e=>console.warn('옷 목록',e)),wearGet=id=>!id||id==='_h'||WB[id]||!WD||!WD[id]?null:fetch(`data/wear/${id}.bin?v=${JV}`).then(r=>{if(!r.ok)throw id;return r.arrayBuffer();}).then(b=>{WB[id]=b;}).catch(e=>console.warn('옷',e));
 const makeHero=JH=>{
- const T=THREE,{sin,cos,min,max,abs,PI}=Math,U=f=>`../data/game/hero/${f}?v=${JV}`,PEOPLE314=null,growGender=()=>JH.sex,KEY='juso_closet1',W=2048,H=1536;
+ const T=THREE,{sin,cos,min,max,abs,PI}=Math,U=f=>`../data/game/hero/${f}?v=${JV}`,growGender=()=>JH.sex,KEY='juso_closet1',W=2048,H=1536;
  // 그림 안의 자리 [x, y(위에서), 크기]
  const AT={head:[0,0,1024],body:[1024,0,512],hat:[1536,0,512],back:[1024,512,512],hand:[1536,512,512],neck:[0,1024,512],face:[512,1024,256],leg:[1024,1024,512]};
  const HAIR=['','#2a2425','#8a4b2f','#c98a4b','#e3b45f','#7a6ab8','#e08aa6','#5a9aa8'];
  const DEF=[{body:'',leg:'',hat:'',face:'',neck:'',back:'bag_m',hand:'',hair:0},{body:'',leg:'',hat:'',face:'',neck:'',back:'bag_f',hand:'',hair:0}];
- let S=null;try{S=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}if(!Array.isArray(S)||S.length!==2)S=[{},{}];S=S.map((s,i)=>Object.assign({},DEF[i],s,JH.wear||{}));
+ let S=null;if(JH.own)try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('grow_closet1')||'null');}catch(e){}if(!Array.isArray(S)||S.length!==2)S=[{},{}];S=S.map((s,i)=>Object.assign({},DEF[i],s,JH.wear||{}));
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},G=()=>growGender(),cur=()=>S[G()];
  // 3.4.0 : 옷장에서 갈아입지 않았으면 예전 그림 주인공을 그대로 씀 (갈아입었을 때만 3D)
  // 3.9.0 : 어디서 3D 로 보일지 — 1 건물 안에서만(처음 값) · 2 어디서나 · 0 갈아입었을 때만
@@ -16,7 +18,7 @@ const makeHero=JH=>{
  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:false});
  const tex=()=>{const t=new T.CanvasTexture(cv),soft=typeof growSoft275!=='undefined'&&growSoft275.on;t.anisotropy=soft?1:4;t.minFilter=soft?T.LinearMipmapNearestFilter:T.LinearMipmapLinearFilter;return t;};
  // 그림 풀기 (풀어 둔 것은 다시 씀)
- function bmp(k,buf,at,n,ty){let p=IMG.get(k);if(p)IMG.delete(k);else p=createImageBitmap(new Blob([new Uint8Array(buf,at,n)],{type:ty}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});IMG.set(k,p);if(IMG.size>36)IMG.delete(IMG.keys().next().value);return p;}
+ function bmp(k,buf,at,n,ty){let p=IMG.get(k);if(p)IMG.delete(k);else p=createImageBitmap(new Blob([new Uint8Array(buf,at,n)],{type:ty}),{premultiplyAlpha:'none',colorSpaceConversion:'none'});IMG.set(k,p);if(IMG.size>(JH.own?36:8))IMG.delete(IMG.keys().next().value);return p;}
  const lin=(h,g)=>{const c=new T.Color(h);return[c.r*g,c.g*g,c.b*g];};
  // 색 입히기 : 그림 × (가림 그림만큼 고른 색) — 게임이 주민에게 하는 셈과 같음
  function dye(x,y,s,mask,cols){const c=document.createElement('canvas');c.width=c.height=s;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(mask,0,0,s,s);const m=g.getImageData(0,0,s,s).data,d=cx.getImageData(x,y,s,s),a=d.data,[A,B,C]=cols;for(let i=0;i<a.length;i+=4){const r=m[i]/255,q=m[i+1]/255,b=m[i+2]/255;if(r+q+b<.01)continue;for(let u=0;u<3;u++)a[i+u]=min(255,a[i+u]*(1+(A[u]-1)*r)*(1+(B[u]-1)*q)*(1+(C[u]-1)*b));}cx.putImageData(d,x,y);}
@@ -33,15 +35,15 @@ const makeHero=JH=>{
  const sig=(s,g)=>JSON.stringify([g,s.body,s.leg,s.hat,s.face,s.neck,s.back,s.hand,s.hair]);
  // 모자 자리 : 새 머리에 맞춰 [가로, 세로, 앞뒤 크기, 위로, 앞으로]
  const HATF={m:[1.27,1.06,1.30,.205,-.045],f:[1.14,1.04,1.20,.215,-.01]},HATN={m:[1.02,1.0,1.12,.12,-.05],f:[.95,1.0,1.02,.12,-.02]};
- async function build(s,gi){const g=gi?'f':'m',kd=KD[g],hat=prop(s.hat,g),cap=!!(hat&&D.p[hat].hd==='hat'),hd=D.h[g],PD=PEOPLE314&&PEOPLE314.ready()?PEOPLE314.D.p:null,raw=PD&&PEOPLE314.raw(),bd=s.body&&PD&&PD[s.body]&&raw.PIC?PD[s.body]:null;
-  const own=/^bag_[mf]$/.test(s.back||''),L=[bmp((s.hair?'kw':'kh')+g,KP,...(s.hair?kd.w:kd.h),'image/jpeg'),s.hair?bmp('km'+g,KP,...kd.m,'image/png'):null],P=[];if(bd){const[at,a,b]=bd.N;L.push(bmp('b'+s.body,raw.PIC,at,a,'image/jpeg'),bmp('bm'+s.body,raw.PIC,at+a,b,'image/png'));}else L.push(null,null);const lg=s.leg&&s.leg!==(s.body||'_h')?s.leg:'',ld=lg&&lg!=='_h'&&PD&&PD[lg]&&raw.PIC?PD[lg]:null;let lp=null;if(ld){const[at,a,b]=ld.N;lp=Promise.all([bmp('b'+lg,raw.PIC,at,a,'image/jpeg'),bmp('bm'+lg,raw.PIC,at+a,b,'image/png')]);}
+ async function build(s,gi){const g=gi?'f':'m',kd=KD[g],hat=prop(s.hat,g),cap=!!(hat&&D.p[hat].hd==='hat'),hd=D.h[g],PD=WD,bd=s.body&&PD&&PD[s.body]&&WB[s.body]?PD[s.body]:null;
+  const own=/^bag_[mf]$/.test(s.back||''),L=[bmp((s.hair?'kw':'kh')+g,KP,...(s.hair?kd.w:kd.h),'image/jpeg'),s.hair?bmp('km'+g,KP,...kd.m,'image/png'):null],P=[];if(bd){const[at,a,b]=bd.N;L.push(bmp('b'+s.body,WB[s.body],at,a,'image/jpeg'),bmp('bm'+s.body,WB[s.body],at+a,b,'image/png'));}else L.push(null,null);const lg=s.leg&&s.leg!==(s.body||'_h')?s.leg:'',ld=lg&&lg!=='_h'&&PD&&PD[lg]&&WB[lg]?PD[lg]:null;let lp=null;if(ld){const[at,a,b]=ld.N;lp=Promise.all([bmp('b'+lg,WB[lg],at,a,'image/jpeg'),bmp('bm'+lg,WB[lg],at+a,b,'image/png')]);}
   for(const k of['hat','face','neck','back','hand']){const o=k==='hat'?hat:prop(s[k],g);if(o&&!(k==='back'&&own))P.push([k,o,bmp('p'+o,PIC,...D.p[o].i,'image/jpeg')]);}
   const sw=ld||lg==='_h'&&bd,needK=!bd||own||sw&&!ld;const[hi,hm,bi,bm]=await Promise.all(L),kb=needK?await bmp('kb'+g,KP,...kd.b,'image/jpeg'):null,pi=await Promise.all(P.map(p=>p[2]));if(cv.width!==W){cv.width=W;cv.height=H;}cx.imageSmoothingQuality='high';const put=(i,b)=>cx.drawImage(i,b[0],b[1],b[2],b[2]);put(hi,AT.head);
   if(hm){const c=new T.Color(HAIR[s.hair]),q=[c.r*1.22+.02,c.g*1.22+.02,c.b*1.22+.02];dye(0,0,1024,hm,[q,ONE,ONE]);};
   // 갈아입은 옷에 새 가방·새 바지를 함께 쓸 때 : 새 몸 그림은 비어 있는 칸에
   const KBX=bd?[1536,1024,512]:AT.body;if(kb)put(kb,KBX);
   if(bi){put(bi,AT.body);const c=bd.color,q=bd.gain;dye(...AT.body,bm,[c.top?lin(c.top,q[0]):ONE,c.bottom?lin(c.bottom,q[1]):ONE,ONE]);}if(lp){const[a,m]=await lp;put(a,AT.leg);const c=ld.color,q=ld.gain;dye(...AT.leg,m,[c.top?lin(c.top,q[0]):ONE,c.bottom?lin(c.bottom,q[1]):ONE,ONE]);}P.forEach(([k],i)=>put(pi[i],AT[k]));
-  const o={p:[],n:[],u:[],f:[],x:[]},K=srcNew(kd.g),SA=bd?srcOld(raw.BIN,bd.L[0]):K,BA=bd?AT.body:KBX,SZ=ld?srcOld(raw.BIN,ld.L[0]):K,BZ=ld?AT.leg:KBX,isT=p=>p===5||!cap&&p===6;
+  const o={p:[],n:[],u:[],f:[],x:[]},K=srcNew(kd.g),SA=bd?srcOld(WB[s.body],bd.L[0]):K,BA=bd?AT.body:KBX,SZ=ld?srcOld(WB[lg],ld.L[0]):K,BZ=ld?AT.leg:KBX,isT=p=>p===5||!cap&&p===6;
   // 머리 : 얼굴(표정이 바뀌는 곳)은 13, 나머지는 5
   // 모자를 쓰면 모자 속 머리는 살짝 눌리고, 여아의 묶은 머리는 모자 아래로 내려옴
   if(!cap)part(K,AT.head,isT,o);else{const pr=(x,y,z)=>{const t=ss3((y-1.84)/.14);return[x*(1-.075*t),y-(y-1.84)*.10*t,z*(1-.075*t)];};part(K,AT.head,(p,v)=>p===5&&(K.N[v*4+3]!==21),o,undefined,pr);if(gi)part(K,AT.head,(p,v)=>K.N[v*4+3]===21,o,5,(x,y,z)=>[x*.98,1.0+(y-1.0)*.80-.10,z-.05]);}
@@ -56,7 +58,7 @@ const makeHero=JH=>{
  function arms(o){return[1,2].map(c=>{const L=[];for(let i=0;i<o.f.length;i++)if(o.f[i]===c)L.push([o.p[i*3],o.p[i*3+1],o.p[i*3+2]]);if(!L.length)return{s:[c===1?-.23:.23,1,0],e:[c===1?-.36:.36,.8,0],h:[c===1?-.47:.47,.64,0]};const av=q=>[0,1,2].map(k=>q.reduce((a,p)=>a+p[k],0)/q.length);let lo=1e9,hi=-1e9;for(const p of L){lo=min(lo,p[1]);hi=max(hi,p[1]);}const hand=av(L.filter(p=>p[1]<lo+(hi-lo)*.20)),up=av(L.filter(p=>p[1]>hi-(hi-lo)*.22)),s=[up[0]*.92,hi-.085,up[2]],e=[0,1,2].map(k=>(s[k]+hand[k])/2+(k===0?(c===1?-.018:.018):0));return{s,e,h:hand};});}
  let TEX=null;
  let TMP=null;const wearNow=g=>TMP?Object.assign({},S[g],TMP):S[g];
- async function refresh(){if(!D||busy)return;const g=G(),k=sig(wearNow(g),g)+(PEOPLE314&&PEOPLE314.ready()&&PEOPLE314.raw().PIC?1:0);if(k===made)return;busy=true;try{const n=await build(wearNow(g),g);if(!TEX)TEX=tex();TEX.needsUpdate=true;NOW=n;made=k;ready=true;for(const d of dolls)d.fit();}catch(e){console.warn('주인공 옷',e);made=k;}busy=false;}
+ let CHN=Promise.resolve();const refresh=()=>CHN=CHN.then(one);async function one(){if(!D)return;const g=G(),k=sig(wearNow(g),g);if(k===made)return;await Promise.all([wearGet(wearNow(g).body),wearGet(wearNow(g).leg)]);busy=true;try{const n=await build(wearNow(g),g);if(!TEX)TEX=tex();TEX.needsUpdate=true;NOW=n;made=k;ready=true;for(const d of dolls)d.fit();}catch(e){console.warn('주인공 옷',e);made=k;}busy=false;}
  // 재질 : uA = 오른위팔 · 오른아래팔 · 왼위팔 · 왼아래팔 · 오른다리 · 왼다리 · 머리 의 움직임, uE = 팔꿈치 자리(앞뒤를 가르는 면), fo = 표정 자리(z 는 이불 속)
  const VS390='attribute float pf;uniform mat4 uA[7];uniform vec4 uE[2];uniform vec3 fo;uniform vec2 uH;\nvoid sk390(vec3 p,vec3 n,out vec3 q,out vec3 m){float f=mod(pf,8.);if(f<.5){q=p;m=n;return;}if(f<2.5){int a=f<1.5?0:1;vec4 e=a==0?uE[0]:uE[1];float w=pf>15.5?1.:smoothstep(-.075,.075,dot(p,e.xyz)-e.w);mat4 A,B;if(a==0){A=uA[0];B=uA[1];}else{A=uA[2];B=uA[3];}q=mix((A*vec4(p,1.)).xyz,(B*vec4(p,1.)).xyz,w);m=mix(mat3(A[0].xyz,A[1].xyz,A[2].xyz)*n,mat3(B[0].xyz,B[1].xyz,B[2].xyz)*n,w);return;}mat4 L=f<3.5?uA[4]:f<4.5?uA[5]:uA[6];float w=f<4.5?1.-uH.y*smoothstep(uH.x-.02,uH.x+.075,p.y):1.;q=mix(p,(L*vec4(p,1.)).xyz,w);m=mix(n,mat3(L[0].xyz,L[1].xyz,L[2].xyz)*n,w);}\n';
  function mat(wrap,un){const m=new T.MeshLambertMaterial({map:TEX});m.onBeforeCompile=s=>{Object.assign(s.uniforms,un);s.vertexShader=VS390+s.vertexShader.replace('#include <beginnormal_vertex>','vec3 p390,objectNormal;sk390(position,normal,p390,objectNormal);objectNormal=normalize(objectNormal);').replace('#include <begin_vertex>','vec3 transformed=p390;{float f=mod(pf,8.);if(fo.z>.5&&(f<4.5||f>5.5))transformed=vec3(0.,1.12,-.1);}').replace('#include <uv_vertex>','#include <uv_vertex>\n vUv+=fo.xy*step(7.5,pf)*step(pf,15.5);');s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n diffuseColor.rgb=pow(diffuseColor.rgb,vec3(1.16,1.22,1.25))*1.03;').replace('#include <envmap_fragment>','outgoingLight=mix(outgoingLight,diffuseColor.rgb*1.03,.70)'+(wrap?'*.80':'')+';\n#include <envmap_fragment>').replace('#include <aomap_fragment>','#include <aomap_fragment>\n reflectedLight.indirectDiffuse*='+(wrap?'1.04':'1.18')+';');};m.customProgramCacheKey=()=>'kid390'+(wrap?'w':'');return wrap?wrap(m):m;}
@@ -100,7 +102,7 @@ const makeHero=JH=>{
    get hip(){return NOW?NOW.hip:.55;},
    drop(){dolls.delete(d);if(m){m.parent&&m.parent.remove(m);m.geometry.dispose();m.material.dispose();m=d.m=null;}}},MW=new T.Matrix4();dolls.add(d);if(NOW)d.fit();return d;}
  const get=(f,k)=>fetch(U(f)).then(r=>{if(!r.ok)throw f;return r[k]();});
- const loading=Promise.all([get('hero.json','json'),get('hero.bin','arrayBuffer'),get('pics.bin','arrayBuffer'),get('kid.json','json'),get('kid.bin','arrayBuffer'),get('kidpics.bin','arrayBuffer')]).then(([d,b,p,k,kb,kp])=>{D=d;BIN=b;PIC=p;KD=k;KB=kb;KP=kp;return refresh();}).catch(e=>console.warn('3D 주인공을 못 받음',e));
- return{doll,refresh,loading,get ready(){return !!NOW;}};
+ const loading=Promise.all([get('hero.json','json'),get('hero.bin','arrayBuffer'),get('pics.bin','arrayBuffer'),get('kid.json','json'),get('kid.bin','arrayBuffer'),get('kidpics.bin','arrayBuffer'),wearJ]).then(([d,b,p,k,kb,kp])=>{D=d;BIN=b;PIC=p;KD=k;KB=kb;KP=kp;return refresh();}).catch(e=>console.warn('3D 주인공을 못 받음',e));
+ return{doll,refresh,loading,HAIR,save,cur,get D(){return D;},get sex(){return JH.sex;},set sex(v){JH.sex=v;},set(k,v){cur()[k]=v;if(JH.own)save();return refresh();},reset(){S[G()]=Object.assign({},DEF[G()]);save();return refresh();},wear(o){S=DEF.map(d=>Object.assign({},d,o));return refresh();},hold(o){TMP=o;return refresh();},get ready(){return !!NOW;}};
 };
-const HERO=makeHero({sex:+(new URLSearchParams(location.search).get('sex')||0)}),KID=makeHero({sex:1-(+(new URLSearchParams(location.search).get('sex')||0)),wear:{hair:2,back:'',hat:'hat_straw'}});
+const SEX0=(()=>{const q=new URLSearchParams(location.search).get('sex');if(q!==null)return +q?1:0;try{return JSON.parse(localStorage.getItem('juso_save1')||'{}').me.sex?1:0;}catch(e){return 0;}})(),HERO=makeHero({sex:SEX0,own:1}),KID=makeHero({sex:1-SEX0,wear:{hair:2,back:'',hat:'hat_straw'}});
