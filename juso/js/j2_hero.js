@@ -5,7 +5,7 @@ const makeHero=JH=>{
  const T=THREE,{sin,cos,min,max,abs,PI}=Math,U=f=>`../data/game/hero/${f}?v=${JV}`,growGender=()=>JH.sex,KEY='juso_closet1',W=2048,H=1536;
  // 그림 안의 자리 [x, y(위에서), 크기]
  const AT={head:[0,0,1024],body:[1024,0,512],hat:[1536,0,512],back:[1024,512,512],hand:[1536,512,512],neck:[0,1024,512],face:[512,1024,256],leg:[1024,1024,512]};
- const HAIR=['','#2a2425','#8a4b2f','#c98a4b','#e3b45f','#7a6ab8','#e08aa6','#5a9aa8'];
+ const HAIR=['','#2a2425','#8a4b2f','#c98a4b','#e3b45f','#7a6ab8','#e08aa6','#5a9aa8',...(JH.hair?[JH.hair]:[])];
  const DEF=[{body:'',leg:'',hat:'',face:'',neck:'',back:'bag_m',hand:'',hair:0},{body:'',leg:'',hat:'',face:'',neck:'',back:'bag_f',hand:'',hair:0}];
  let S=null;if(JH.own)try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('grow_closet1')||'null');}catch(e){}if(!Array.isArray(S)||S.length!==2)S=[{},{}];S=S.map((s,i)=>Object.assign({},DEF[i],s,JH.wear||{}));
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}},G=()=>growGender(),cur=()=>S[G()];
