@@ -1,5 +1,5 @@
 // 도로명주소 게임 : 밑바탕 — 도구 · 시군 이름표 · 모형 받기 · 그림 만들기 · 소리
-const JV='0.15.0',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const JV='0.15.1',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 const {sin,cos,min,max,abs,floor,round,hypot,atan2,sqrt,random}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,S01=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;},V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const pick=L=>L[floor(random()*L.length)],mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;},rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -50,7 +50,10 @@ async function loadAll(tick){const st=['lane','slab','verge','stone','edge'];let
  for(const k in TX)M[k]=new T.MeshLambertMaterial({map:TX[k]});M.c=new T.MeshLambertMaterial({vertexColors:true});M.cb=new T.MeshBasicMaterial({vertexColors:true});}
 
 // ── 소리 ── 짧은 음만 만들어 씀
-const SFX=(()=>{let a=null,on=true;const ctx=()=>{if(!a)try{a=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}if(a&&a.state==='suspended')a.resume();return a;},hz=n=>440*Math.pow(2,(n-69)/12);
+// 창을 내리거나 다른 창으로 가면 소리를 모두 멈추고, 돌아오면 하던 데서 이어짐
+const AWAY=()=>document.hidden||!document.hasFocus();
+const SFX=(()=>{let a=null,on=true,aw=0;const away=()=>setTimeout(()=>{const v=AWAY();if(!a||v===!!aw)return;aw=v;(v?a.suspend():a.resume()).catch(()=>{});},120);for(const e of['blur','focus'])addEventListener(e,away);document.addEventListener('visibilitychange',away);
+ const ctx=()=>{if(!a)try{a=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}if(a&&a.state==='suspended'&&!AWAY())a.resume();return a;},hz=n=>440*Math.pow(2,(n-69)/12);
  const note=(n,t=0,d=.3,g=.12,ty='triangle')=>{const c=on&&ctx();if(!c)return;const o=c.createOscillator(),v=c.createGain(),s=c.currentTime+t;o.type=ty;o.frequency.value=hz(n);v.gain.setValueAtTime(0,s);v.gain.linearRampToValueAtTime(g,s+.012);v.gain.exponentialRampToValueAtTime(.0008,s+d);o.connect(v);v.connect(c.destination);o.start(s);o.stop(s+d+.05);};
  // 탈것 소리 : 파일 없이 바로 만들어 냄. 스르르 커졌다가 멀어지며 작아짐
  let NB=null;const noise=(c,o,t,l,g,f,q=.8,ty='bandpass',at=.012)=>{if(!NB){NB=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;}const s=c.createBufferSource(),b=c.createBiquadFilter(),v=c.createGain();s.buffer=NB;s.loop=true;b.type=ty;b.frequency.value=f;b.Q.value=q;v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(g,t+at);v.gain.exponentialRampToValueAtTime(.0008,t+l);s.connect(b);b.connect(v);v.connect(o);s.start(t,random());s.stop(t+l+.05);},
@@ -69,8 +72,10 @@ const SONGS={adv:{f:'adventure',len:60,v:.27,loop:1},village:{f:'village',len:60
 const MUS=(()=>{let on=true,go=0,A={},now='adv',tr=null,cur=0;try{on=localStorage.getItem('juso_bgm')!=='0';}catch(e){}
  const fetchS=k=>A[k]||(A[k]=get(`data/snd/${SONGS[k].f}.mp3`).then(q=>new Promise((r,x)=>{const c=SFX.ctx();c?c.decodeAudioData(q,r,x):x('소리 없음');})).catch(e=>{console.warn('배경음악',e);return null;})),stop=(t,d)=>{if(!t)return;const c=SFX.ctx().currentTime;t.g.gain.cancelScheduledValues(c);t.g.gain.setTargetAtTime(0,c,d);try{t.n.stop(c+d*6);}catch(e){}};
  const start=k=>fetchS(k).then(a=>{if(!a||now!==k||!on)return;const o=SONGS[k],c=SFX.ctx(),n=c.createBufferSource(),g=c.createGain();g.gain.value=0;n.buffer=a;let s=0;if(o.loop){const d=a.getChannelData(0),R=a.sampleRate;let i=0;while(i<R&&abs(d[i])<.003)i++;s=max(0,i/R-.029);n.loop=true;n.loopStart=s;n.loopEnd=min(a.duration,s+o.len);}n.connect(g);g.connect(c.destination);n.start(0,s);stop(tr,.5);if(tr&&tr.k!=='adv'&&tr.k!==k)delete A[tr.k];tr={k,n,g};cur=0;});
- const first=()=>{if(go||!on)return;go=1;start(now);};addEventListener('pointerdown',first,{passive:true});addEventListener('keydown',first);
- return{tick(){if(!tr)return;const b=SONGS[tr.k].v,w=!on||document.hidden||S.hold?0:!SONGS[tr.k].loop?b:DRESS.on?.16:RM?.13:H.fish?.10:VL?lerp(b,b*.45,clamp((.46-sun.intensity)/.12,0,1)):b;if(abs(w-cur)>.004){cur=w;tr.g.gain.setTargetAtTime(w,SFX.ctx().currentTime,w<cur?.5:.9);}},
+ const first=()=>{if(go||!on)return;go=1;start(now);};addEventListener('pointerdown',first,{passive:true});addEventListener('keydown',first);addEventListener('pointerup',()=>SFX.ctx(),{passive:true});
+ // 처음 화면부터 틂 : 소리가 막힌 브라우저면 false (그때는 「화면을 누르면 시작해요」)
+ const auto=()=>new Promise(r=>{const c=on&&SFX.ctx();if(!c)return r(true);let n=0;const t=setInterval(()=>{const k=c.state==='running';if(k||++n>7){clearInterval(t);if(k)first();else fetchS(now);r(k);}},50);});
+ return{auto,tick(){if(!tr)return;const b=SONGS[tr.k].v,w=!on||S.hold?0:!SONGS[tr.k].loop?b:DRESS.on?.16:RM?.13:H.fish?.10:VL?lerp(b,b*.45,clamp((.46-sun.intensity)/.12,0,1)):b;if(abs(w-cur)>.004){cur=w;tr.g.gain.setTargetAtTime(w,SFX.ctx().currentTime,w<cur?.5:.9);}},
   play(k){if(now===k)return;now=k;if(go&&on)start(k);},place(p){if(PLACE[p])this.play(PLACE[p]);},ending(p){const L=ENDS[p]||['home'];this.play(L[floor(random()*L.length)]);},ready(p){if(go&&on)(ENDS[p]||[]).forEach(fetchS);},get on(){return on;},set(v){on=v;try{localStorage.setItem('juso_bgm',v?'1':'0');}catch(e){}if(v){go=1;if(!tr||tr.k!==now)start(now);}},get src(){return tr&&tr.n;},get now(){return tr&&tr.k;},get vol(){return cur;}};})();
 // 효과음 (관장님이 지피티와 만든 소리) : fx.mp3 한 파일에 모두 담고 fx.json 의 자리로 골라 틂. 맨 앞의 딸깍 표식으로 자리를 맞춤
 const FX=(()=>{let B=null,T=null,ld=0,sh=0;const LP={},last={};

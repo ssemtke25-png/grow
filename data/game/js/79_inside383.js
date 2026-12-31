@@ -90,9 +90,10 @@
    m.more=(X,L)=>{if(A.fl()!==(m.scr??1))return;if(!X.play&&HE.sit)L.unshift(['영화 보기',()=>play(X),1]);else if(X.play){L.unshift(['크게 보기',()=>big(X),1],['그만 보기',()=>pause(X)]);}else if(!HE.sit&&!X.ht){X.ht=1;say('자리에 앉으면 영화를 볼 수 있어요');}};
    m.closed=X=>{if(VD)VD.pause();radio1(X);};return m;};}
  function still(){const x=VT.x,g=x.createLinearGradient(0,0,0,412);g.addColorStop(0,'#16324f');g.addColorStop(.6,'#3f7f8f');g.addColorStop(1,'#7fb58a');x.fillStyle=g;x.fillRect(0,0,960,412);x.fillStyle='#fff6dc';x.textAlign='center';x.font='92px Jua,JuaFull,sans-serif';x.fillText('그로우',480,210);x.font='34px Jua,JuaFull,sans-serif';x.fillText('빈 땅이 마을이 되기까지 · 곧 시작해요',480,272);VT.needsUpdate=true;}
- function play(X){const v=video();if(v.ended||v.currentTime>v.duration-.3)v.currentTime=0;try{v.volume=typeof SND!=='undefined'&&!SND?0:.8;}catch(e){}const p=v.play();X.play=1;if(typeof RADIO!=='undefined'&&RADIO.S.on){RADIO.off();X.ro=1;}if(p)p.catch(e=>{X.play=0;say('영화를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요');});say('쉿, 영화가 시작돼요');}
+ function play(X){const v=video();if(v.ended||v.currentTime>v.duration-.3)v.currentTime=0;try{v.volume=typeof SND!=='undefined'&&!SND?0:.8;}catch(e){}const p=v.play();X.play=1;if(p)p.catch(e=>{X.play=0;say('영화를 준비하고 있어요. 잠시 뒤 다시 눌러 주세요');});say('쉿, 영화가 시작돼요');}
  function pause(X){if(VD)VD.pause();X.play=0;radio1(X);}
- function radio1(X){if(X&&X.ro){X.ro=0;try{RADIO.on();}catch(e){}}}
+ function radio1(){}   // 9.2.8 : 라디오를 끄지 않고, 영화가 도는 동안만 마을 노래가 비켜 줌
+ setInterval(()=>{if(VD&&!VD.paused&&!VD.ended){MUSIC.hush('film');VD.muted=AWAY();}},400);
  function big(X){X.big=1;const d=el('div','in-big'),v=video();v.controls=true;d.append(v);btn(d,'돌아가기',()=>{v.controls=false;d.remove();X.big=0;},'m');A.hud.append(d);if(v.paused)v.play().catch(()=>{});for(const k of['pointerdown','pointerup','click'])d.addEventListener(k,e=>e.stopPropagation());}
  reg('cseat',q=>{const X=I8.X;return X.m.movie&&HE.sit?null:null;});
  reg('popcorn',()=>{const X=I8.X;return[X.corn?'팝콘 더 받기':'팝콘 받기',()=>{X.corn=1;X.ct=0;for(let i=0;i<9;i++)setTimeout(()=>noise(.03,1800+Math.random()*1800,.13),i*rnd1(60,120));jing([84,88]);X.mk=(X.mk||0)+1;say('톡톡톡! 팝콘이 가득 찼어요. 자리에 앉으면 먹을 수 있어요');}];});

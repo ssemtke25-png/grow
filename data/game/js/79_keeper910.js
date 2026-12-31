@@ -35,7 +35,7 @@ const KEEPER910=(()=>{
  // ── 지켜보기 ── 1초쯤마다 가볍게
  let tk=0;function watch(){if(!window.__ready||document.hidden)return;const add=(o,k)=>{if(k&&!o[k]){o[k]=1;dirty=1;}},c=S.c;
   for(const d of VILLAGE405.M.d){if(d.k==='trip')add(c.trip,d.n);else if(d.k==='dokdo')add(c.trip,'독도');else if(d.k==='shop')add(c.shop,d.n);else if(d.k==='play')add(c.play,d.n);}
-  const p=SCHOOL400.PL();if(p&&p.k)add(c.k,p.k);if(typeof RADIO!=='undefined'&&RADIO.S&&RADIO.S.on)add(c.k,'radio');if(grow270.active()&&!HERO320.open){const k=typeof grow270.kind==='function'?grow270.kind():grow270.kind;if(typeof k==='string'&&k)add(c.ride,k);}
+  const p=SCHOOL400.PL();if(p&&p.k)add(c.k,p.k);if(typeof RADIO!=='undefined'&&RADIO.S&&RADIO.S.on&&RADIO.S.used)add(c.k,'radio');if(grow270.active()&&!HERO320.open){const k=typeof grow270.kind==='function'?grow270.kind():grow270.kind;if(typeof k==='string'&&k)add(c.ride,k);}
   if(tk++%3===0)judge();if(dirty)save();}
  function judge(){const first=!S.v,nw=[];for(const f of F){let n=0;try{n=f[5]();}catch(e){}const t=n>=f[4][2]?3:n>=f[4][1]?2:n>=f[4][0]?1:0,o=S.got[f[0]]||0;if(t>o){for(let i=o+1;i<=t;i++)nw.push([f,i]);S.got[f[0]]=t;dirty=1;}}
   if(first){S.v=1;dirty=1;}if(!nw.length)return;const r0=S.rk,r=rank();if(r>r0){S.rk=r;}

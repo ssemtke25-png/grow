@@ -25,14 +25,14 @@ const CONCERT850=(()=>{
  let gt=0;function song(){if(AU||bad||gt)return AU;gt=1;const no=()=>{bad=1;AU=null;console.warn('연주 소리를 받지 못함');};fetch(`data/game/concert/${SONG.file}?v=${GAME_V}`).then(q=>{if(!q.ok)throw 0;return q.blob();}).then(b=>{const a=new Audio();a.preload='auto';a.onerror=no;a.src=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));AU=a;}).catch(no);return null;}
  // 크기는 소리 장치에서 줄임 (아이패드는 재생기의 크기 조절이 듣지 않음)
  function wire(){if(GN||!AU)return;const a=audio();if(!a)return;try{const s=a.createMediaElementSource(AU);GN=a.createGain();GN.gain.value=0;s.connect(GN);GN.connect(a.destination);}catch(e){console.warn('연주 소리',e);}}
- let duck=1;const radio=()=>typeof RADIO!=='undefined'&&RADIO.S&&RADIO.S.on;
- function calm(v){v=1-.92*min(1,v*1.6);if(abs(v-duck)<.02&&v!==1||v===duck)return;duck=v;const r=typeof RADIO!=='undefined'&&RADIO.S?RADIO.S.vol/.7:1;MUSIC.vol(r*v);}
+ // 9.2.8 : 연주가 들리는 곳에서는 배경음악을 완전히 끔 (연주와 박수 동안). 멀어지거나 끝나면 저절로 다시 나옴
+ function calm(v){if(v>.02)MUSIC.hush('concert',0,1200);}
  // near : 0 안 들림 ~ 1 바로 앞
- function show(dt,near){SH.t+=dt;const snd=near>.004&&(typeof SND==='undefined'||SND)&&!document.hidden&&!(radio()&&!MYHOME.on);vol+=(near-vol)*min(1,dt*3);
+ function show(dt,near){SH.t+=dt;const snd=near>.004&&(typeof SND==='undefined'||SND)&&!AWAY();vol+=(near-vol)*min(1,dt*3);
   if(SH.ph==='play'){const a=snd?song():AU;if(a&&snd){wire();const c=audio();if(c&&c.state==='suspended')c.resume();if(a.paused&&!a.ended){if(a.readyState>0&&abs(a.currentTime-SH.t)>.6)try{a.currentTime=SH.t;}catch(e){}const p=a.play();if(p)p.catch(()=>{});}else if(a.currentTime>.05)SH.t=a.currentTime;if(a.duration>1)SONG.dur=a.duration;}else if(a&&!a.paused)a.pause();
    if(GN)GN.gain.setTargetAtTime(snd?vol*SONG.vol:0,GN.context.currentTime,.12);if(SH.t>=SONG.dur-.04||a&&a.ended){if(a){a.pause();try{a.currentTime=0;}catch(e){}}go1('clap');}}
   else{if(AU&&!AU.paused)AU.pause();if(near>.05)song();if(SH.ph==='clap'){if(SH.t>CLAP&&!SH.hold)go1('rest');}else if(SH.t>REST&&!SH.hold)go1('play');}
-  calm(snd&&SH.ph==='play'?vol:0);}
+  calm(snd&&SH.ph!=='rest'?vol:0);}
  const hushAll=()=>{if(AU&&!AU.paused)AU.pause();calm(0);vol=0;};
  const clapS=(n,v)=>{for(let i=0;i<n;i++)SFX.nz(random()*1.1,.035+random()*.02,(.03+random()*.05)*v,1100+random()*1700,1000,1.1);};
 
@@ -262,7 +262,7 @@ const CONCERT850=(()=>{
  function city(dt){const now=performance.now();if(MYHOME.on||typeof VOYAGE!=='undefined'&&VOYAGE.on||grow270.active()){if(!MYHOME.on&&AU&&!AU.paused)hushAll();return;}
   const p=typeof PLAY!=='undefined'&&PLAY.on&&hero?hero.position:camera.position;
   if(now>CT.at){CT.at=now+600;let b=null,d=115;for(const o of built)if(o.k==='starPlaza'&&o.t>=.99&&o.g){const e=hypot(o.g.position.x-camera.position.x,o.g.position.y-camera.position.y,o.g.position.z-camera.position.z);if(e<d){d=e;b=o;}}if(CT.o&&!built.includes(CT.o))drop();if(b!==CT.o){if(b)place(b);else drop();}if(CT.g&&!KIT)kit();}
-  if(!CT.g){if(vol>.01||duck<1)hushAll();return;}CT.t+=dt;const on=open();if(CT.sg.visible===on){CT.sg.visible=!on;dirt();}
+  if(!CT.g){if(vol>.01)hushAll();return;}CT.t+=dt;const on=open();if(CT.sg.visible===on){CT.sg.visible=!on;dirt();}
   {const v=typeof grow270!=='undefined'?grow270.visualHour():null,h=v==null?hour():v,n=clamp(1-(ez(5.6,7.4,h)*(1-ez(17.4,19.2,h))),0,1);CT.lt=n>.35?min(6,CT.lt+dt):n<.05?0:CT.lt;const t=CT.lt,o=S01((t-3)/1.4)*n*(on?1:.35),w=round(t*30)+round(n*60)*1e3+(on?1e6:0);if(w!==CT.w){CT.w=w;CT.B.set(t,n,1-n);CT.H.set(t,n);CT.SP.forEach((m,i)=>{m.visible=o>.004;m.material.opacity=o*[.5,.42][i];});}}
   if(!CT.P&&KIT){CT.P=player(lam);CT.P.G.scale.setScalar(CS1);CT.P.G.position.set(.08,.22,CZ+.05);CT.g.add(CT.P.G);CT.NM=nameTag(2.3);CT.NM.position.set(.08,1.50,CZ+.05);CT.g.add(CT.NM);}
   if(!CT.PN&&PNO&&KIP&&CT.P){CT.PN=pianist(lam);CT.PN.G.position.set(-1.95,.22,CZ-.45);CT.PN.G.rotation.y=-PI/2;CT.PN.G.scale.setScalar(.84);CT.g.add(CT.PN.G);CT.g.updateMatrixWorld(true);dirt();}

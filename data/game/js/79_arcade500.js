@@ -6,7 +6,7 @@ const ARCADE500=(()=>{
 
  // ════ 1. 소리 ════
  const SFX=(()=>{let O=null,W=null,NB=null,L={};
-  function ac(){if(typeof SND!=='undefined'&&!SND||document.hidden)return null;const a=audio();if(!a)return null;if(a.state==='suspended')a.resume();
+  function ac(){if(typeof SND!=='undefined'&&!SND||AWAY())return null;const a=audio();if(!a)return null;if(a.state==='suspended')a.resume();
    if(!O||O.context!==a){O=a.createGain();O.gain.value=1.7;const c=a.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.release.value=.12;O.connect(c);c.connect(a.destination);
     // 작은 방 울림 : 소리마다 살짝
     const n=floor(a.sampleRate*.42),b=a.createBuffer(2,n,a.sampleRate);for(let k=0;k<2;k++){const x=b.getChannelData(k);for(let i=0;i<n;i++)x[i]=(random()*2-1)*Math.pow(1-i/n,3.4)*(i<a.sampleRate*.006?0:1);}const v=a.createConvolver();v.buffer=b;W=a.createGain();W.gain.value=.16;W.connect(v);v.connect(c);
@@ -63,8 +63,8 @@ const ARCADE500=(()=>{
   // 한 칸 = 8분음표. 노래(위) · 받침(아래) — 새로 지은 가락
   const M=[72,0,76,79,0,76,74,0, 72,0,74,76,0,72,69,0, 69,0,72,77,0,76,74,72, 74,0,76,74,0,71,67,0, 72,0,76,79,0,81,79,76, 77,0,76,74,0,72,69,0, 71,74,0,79,0,77,76,74, 72,0,79,76,72,0,0,0],B1=[48,55,45,52,53,57,43,50,48,55,53,57,43,50,48,55],st=.196;
   function v(t,l,vol,n,ty,cut){const a=SFX.O.context,o=a.createOscillator(),k=a.createGain(),b=a.createBiquadFilter();o.type=ty;o.frequency.value=SFX.midi(n);b.type='lowpass';b.frequency.value=cut;k.gain.setValueAtTime(0,t);k.gain.linearRampToValueAtTime(vol,t+.008);k.gain.exponentialRampToValueAtTime(.0004,t+l);o.connect(b);b.connect(k);k.connect(g);o.start(t);o.stop(t+l+.02);}
-  const radio=()=>typeof RADIO!=='undefined'&&RADIO.S&&!!RADIO.S.on;
-  function tick(){const w=go&&on&&!radio();const a=w&&SFX.ac();if(!a){if(g&&!w){g.gain.setTargetAtTime(0,SFX.O.context.currentTime,.12);}if(!w)nt=0;return;}if(!g||g.context!==a){g=a.createGain();g.connect(SFX.O);}g.gain.setTargetAtTime(lv*.32,a.currentTime,.2);if(!nt||nt<a.currentTime-.3)nt=a.currentTime+.08;
+  const radio=()=>false;   // 9.2.8 : 오락실에서는 오락실 노래. 마을 노래가 비켜 줌
+  function tick(){const w=go&&on&&!radio();if(w)MUSIC.hush('play');const a=w&&SFX.ac();if(!a){if(g&&!w){g.gain.setTargetAtTime(0,SFX.O.context.currentTime,.12);}if(!w)nt=0;return;}if(!g||g.context!==a){g=a.createGain();g.connect(SFX.O);}g.gain.setTargetAtTime(lv*.32,a.currentTime,.2);if(!nt||nt<a.currentTime-.3)nt=a.currentTime+.08;
    while(nt<a.currentTime+.28){const n=M[i%64],b=B1[(i>>2)%16];if(n){v(nt,.24,.060,n,'square',1500);v(nt,.20,.030,n+12,'triangle',3000);}if(i%4===0)v(nt,.30,.14,b,'triangle',900);if(i%4===2)v(nt,.14,.05,b+12,'triangle',1200);if(i%2===1){const s=a.createBufferSource(),q=a.createGain(),h=a.createBiquadFilter();s.buffer=BGM.nb||(BGM.nb=(()=>{const c=a.createBuffer(1,4000,a.sampleRate),x=c.getChannelData(0);for(let j=0;j<4000;j++)x[j]=random()*2-1;return c;})());h.type='highpass';h.frequency.value=6500;q.gain.setValueAtTime(.020,nt);q.gain.exponentialRampToValueAtTime(.0004,nt+.035);s.connect(h);h.connect(q);q.connect(g);s.start(nt);s.stop(nt+.05);}nt+=st*(i%2?.92:1.08);i++;}}
   return{tick,play(b){go=b;if(!b)tick();},vol(x){lv=x;},get on(){return on;},set(b){on=b;try{localStorage.setItem(K,b?'1':'0');}catch(e){}if(b)i=0;tick();}};})();
 

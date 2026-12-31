@@ -23,7 +23,7 @@ const CAMP600=(()=>{
  function birds(){const f=2300+random()*900;for(let i=0;i<3;i++)SFX.tn(i*.13,.09,.022,f+i*180,f*1.25,'sine',.02);}
  // 배경 음악 : 느린 자장가 같은 기타 가락 (직접 지음)
  const BG=(()=>{let nt=0,i=0,g=null,go=0;const CH=[[48,55,60,64],[45,52,57,64],[53,57,60,65],[43,50,59,62],[48,55,60,67],[45,52,60,64],[50,57,62,65],[43,55,59,65]],PT=[0,2,1,3,2,1,3,2],ML=[[2,76],[6,74],[0,72],[5,69],[2,72],[4,74],[0,0],[5,71],[2,79],[6,76],[0,76],[5,72],[2,74],[4,77],[1,0],[4,74]],st=.30;
-  return{play(b){go=b;if(!b&&g)g.gain.setTargetAtTime(0,SFX.O.context.currentTime,.2);},duck(v){this.v=v;},tick(){const w=go&&BGM.on&&!(typeof RADIO!=='undefined'&&RADIO.S&&RADIO.S.on),a=w&&SFX.ac();if(!a){if(g&&!w)g.gain.setTargetAtTime(0,SFX.O.context.currentTime,.12);if(!w)nt=0;return;}if(!g||g.context!==a){g=a.createGain();g.gain.value=0;g.connect(SFX.O);}g.gain.setTargetAtTime(this.v===undefined?(PL()?.42:.60):this.v,a.currentTime,.3);if(!nt||nt<a.currentTime-.3)nt=a.currentTime+.1;
+  return{play(b){go=b;if(!b&&g)g.gain.setTargetAtTime(0,SFX.O.context.currentTime,.2);},duck(v){this.v=v;},tick(){const w=go&&BGM.on,a=w&&SFX.ac();if(w)MUSIC.hush('play');if(!a){if(g&&!w)g.gain.setTargetAtTime(0,SFX.O.context.currentTime,.12);if(!w)nt=0;return;}if(!g||g.context!==a){g=a.createGain();g.gain.value=0;g.connect(SFX.O);}g.gain.setTargetAtTime(this.v===undefined?(PL()?.42:.60):this.v,a.currentTime,.3);if(!nt||nt<a.currentTime-.3)nt=a.currentTime+.1;
    while(nt<a.currentTime+.35){const b=floor(i/8),c=CH[b%8],k=i%8;pluck(nt-a.currentTime,c[PT[k]],k?.055:.075,g);if(floor(b/8)%2===1||b%16<8)for(const m of ML.slice((b%8)*2,(b%8)*2+2))if(m[1]&&m[0]===k)pluck(nt-a.currentTime,m[1],.075,g);nt+=st;i++;}}};})();
 
  // ════ 마당 ════

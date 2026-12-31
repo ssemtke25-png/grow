@@ -83,9 +83,11 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 @media (max-height:740px) and (min-width:701px){main{padding-top:20px;padding-bottom:18px}.left{gap:14px}.logo{font-size:80px}.menu-button{min-height:49px;padding:6px 12px}.menu-button strong{font-size:20px}.menu-button small{font-size:11px}.menu{gap:6px}.secondary button{padding:8px;min-height:39px}.brand p{margin-top:4px}.brand span.sub{margin-top:2px}.education{padding:3px}.city h2{font-size:31px}}
 @media(max-width:700px){html,body{overflow:auto}main{min-height:100dvh;height:auto;grid-template-columns:1fr;grid-template-rows:auto auto;padding:26px 19px 18px;gap:22px}.left{justify-content:flex-start;gap:20px;max-width:none;width:min(380px,100%);margin:0 auto}.veil{background:linear-gradient(180deg,#22252ecc,#22242de9 40%,#23252db0 75%,#171b24a6),linear-gradient(90deg,#1d202a70,transparent)}.logo{font-size:76px}.brand span.sub{font-size:12px}.menu-button{min-height:57px}.right{align-items:center;gap:13px}.right .review{display:none}.city{align-items:center}.city h2{font-size:26px}.city p{margin-bottom:12px}.footer{font-size:11px}.scenes button{padding:7px 12px}.photo{background-position:64% 50%}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+main{transition:opacity .45s}body.wait main{opacity:0;pointer-events:none}
+#tap{position:fixed;inset:0;z-index:5;border:0;background:none;color:#fff8e5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;font:34px Jua,JuaFull,sans-serif;text-shadow:0 3px 16px #15151d,0 1px 3px #15151d;width:100%}#tap b{font-weight:400;font-size:clamp(84px,13vw,190px);line-height:.95;letter-spacing:-.055em}#tap small{font-size:26px;letter-spacing:.04em}#tap span{margin-top:7vh;background:#f9f1da;color:#20232c;text-shadow:none;border-radius:16px;padding:15px 38px 16px;font-size:28px;box-shadow:0 8px 25px #16182080}#tap[hidden]{display:none}
 </style>
 </head>
-<body>
+<body class="wait">
 <div id="scene" aria-hidden="true"><div class="photo active" id="day"></div><div class="photo" id="dusk"></div><div class="photo" id="night"></div><div class="veil"></div></div>
 <main>
 <section class="left" aria-label="메인 메뉴">
@@ -98,15 +100,17 @@ kbd{border:1px solid #d6d2b8;border-radius:5px;padding:2px 6px;background:#f5f2e
 <div class="secondary"><button data-panel="settings"><span class="glyph" aria-hidden="true">⚙</span>환경설정</button><button data-panel="help"><span class="glyph" aria-hidden="true">ⓘ</span>게임 안내</button></div>
 <button class="education" data-panel="education">교육 체험<span>준비 중 ›</span></button>
 </nav>
-<footer class="footer"><span>GROW 9.2.5</span><span>경북형 도시건설</span></footer>
+<footer class="footer"><span>GROW 9.2.8</span><span>경북형 도시건설</span></footer>
 </section>
 <section class="right" aria-label="도시 배경">
 <div class="review">도청신도시</div>
 <div class="city"><div class="scene-label">GROW 2.5.2 도시 배경</div><h2>도청신도시</h2><p>경상북도 · 도청과 천년숲</p><div class="scenes" role="group" aria-label="배경 시간대"><button aria-pressed="true" data-scene="day">☀ 낮</button><button aria-pressed="false" data-scene="dusk">◐ 노을</button><button aria-pressed="false" data-scene="night">☾ 밤</button></div></div>
 </section>
 </main>
+<button id="tap" type="button" hidden><b>GROW</b><small>내 땅 키우기</small><span>화면을 누르면 시작해요</span></button>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="close" aria-label="닫기">×</button></div><div class="dialog-content" id="dialogContent"></div></dialog>
-<script src="data/game/js/01_places.js?v=9.2.7"></script>
+<script src="data/game/js/01_places.js?v=9.2.8"></script>
+<script src="data/game/js/02_bgm.js?v=9.2.8"></script>
 <script>
 // 2.9.3 : 메인화면을 보는 동안 게임 파일을 미리 받아 둠 → 누르면 빨리 열림
 addEventListener('load',()=>setTimeout(()=>{const v=GROW.ver;fetch('data/game/js/00_data.js?v='+v).then(r=>r.text()).then(t=>{const m=t.match(/GAME_FILES=\[([\s\S]*?)\]/);GROW.pre('data/game/lib/three.min.js','script');GROW.pre('data/game/lib/GLTFLoader.js','script');GROW.pre('game-ui.css?v='+v,'style');GROW.pre('data/game/models/kr_kit.json?v='+v);GROW.warm(GROW.last()||'docheong',m?(m[1].match(/[0-9a-z_]+/gi)||[]):[]);}).catch(()=>{});},600));
@@ -117,7 +121,11 @@ const routeOf=k=>GROW.url(k,entry.has('test')?'&test':'');
 // 새로 시작 : 그 맵에 도시가 있으면 먼저 파일로 내려받음 (다른 맵과 저장 칸은 그대로)
 function startNew(k){const old=GROW.raw(k);if(old){if(!confirm(GROW.place(k).n+'의 지금 도시를 파일로 내려받고 새로 시작할까요?'))return;try{if(!JSON.parse(old))throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([old],{type:'application/json'}));a.download='GROW_'+GROW.place(k).n+'_백업.grow';document.body.append(a);a.click();a.remove();const key='grow_backup_before_new_'+Date.now();try{for(const q of Object.keys(localStorage))if(q.startsWith('grow_backup_before_new_'))localStorage.removeItem(q);localStorage.setItem(key,GROW.pack(old));}catch(e){}}catch(e){alert('지금 도시를 내려받지 못해 그대로 두었어요.');return;}GROW.erase(k);}try{localStorage.removeItem(GROW.startKey(k));if(!GROW.any())localStorage.removeItem('grow_clock');}catch(e){}GROW.last(k);location.href=routeOf(k);}
 let scene='day',pan=false,quality='low';try{quality=localStorage.getItem('grow_q120')||'low'}catch(e){}
-function setScene(s){scene=s;document.querySelectorAll('.photo').forEach(p=>p.classList.toggle('active',p.id===s));document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===s));const selector=document.querySelector('#timeSelect');if(selector)selector.value=s;}
+// 9.2.8 : 메인 화면 배경음악 — 배경 시간대에 맞는 노래. 소리가 막힌 브라우저에서만 「화면을 누르면 시작해요」
+const SONG={day:'morning',dusk:'evening',night:'night'};
+{const tap=document.querySelector('#tap'),show=()=>{tap.hidden=true;document.body.classList.remove('wait');};GBGM.ready().then(ok=>{if(ok){show();const o=GBGM.last(),k=SONG[scene];GBGM.play(k,o&&o.k===k?o.p:0);return;}tap.hidden=false;const go=()=>{removeEventListener('keydown',go);show();GBGM.wake().then(()=>GBGM.play(SONG[scene]));};tap.onclick=go;addEventListener('keydown',go);}).catch(show);
+addEventListener('pageshow',e=>{if(e.persisted)GBGM.wake().then(()=>GBGM.play(SONG[scene]));});}
+function setScene(s){scene=s;GBGM.play(SONG[s]);document.querySelectorAll('.photo').forEach(p=>p.classList.toggle('active',p.id===s));document.querySelectorAll('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scene===s));const selector=document.querySelector('#timeSelect');if(selector)selector.value=s;}
 document.querySelectorAll('[data-scene]').forEach(b=>b.addEventListener('click',()=>setScene(b.dataset.scene)));
 const panels={
 resume:{t:'이어하기',h:()=>{const k=GROW.last(),i=GROW.info(k),d=i&&GROW.date(i.t);return'<p>'+(i?'<b>'+GROW.place(k).n+'</b>'+(i.p!=null?' · 사는 사람 '+i.p.toLocaleString()+'명':'')+' · '+d.y+'년 '+d.m+'월 '+d.dd+'일 ('+d.n+'일째)':'아직 저장된 도시가 없어요. '+GROW.place(k).n+'에서 새로 시작해요.')+'</p><div class="confirm"><a class="cta" href="./index.html?play&enter=1">게임 시작</a><button class="cta plain" id="otherMap">다른 맵 고르기</button></div>';}},
@@ -126,13 +134,13 @@ maps:{t:'맵 고르기',wide:1,h:'<div id="mapBox"></div>'},
 demo:{t:'데모 도시 둘러보기',h:'<p>도청신도시와 안동시는 길과 기차로, 울릉군은 배로 이어져 있습니다. 울릉군에서는 독도까지 배를 타고 가 볼 수 있습니다.</p><p class="muted">바꾼 것은 저장되지 않습니다.</p><div class="confirm"><a class="cta" href="./index.html?demo&enter=1">도청신도시에서 시작</a><a class="cta" href="./index.html?demo&enter=1&map=andong">안동시에서 시작</a><a class="cta" href="./index.html?demo&enter=1&map=ulleung">울릉군에서 시작</a></div>'},
 education:{t:'교육 체험',h:'<p>도로명주소, 건물번호판, 도시계획, 지적측량과 지적재조사 체험을 위한 메뉴입니다.</p><p class="muted">교육 콘텐츠는 추후 구현 예정입니다.</p>'},
 help:{t:'게임 안내',h:'<h3>도시 탐험</h3><p><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 이동 · 마우스 드래그 회전 · 휠 확대/축소 · <kbd>M</kbd> 크기 전환</p><h3>건설과 관리</h3><p>왼쪽 건설·도로·시설물 메뉴에서 원하는 시설을 골라 배치합니다. 전광판은 도시정보에서, 그래픽은 메뉴(Esc)의 화면에서 바꿀 수 있습니다.</p><h3>제작 및 출처</h3><p>GROW · 경북형 도시건설. 게임의 자체 렌더링 장면을 사용한 메인화면입니다.</p>'},
-settings:{t:'환경설정',h:()=>'<div class="setting"><label for="timeSelect">배경 시간대</label><select id="timeSelect"><option value="day">낮</option><option value="dusk">노을</option><option value="night">밤</option></select></div><div class="setting"><label for="panInput">배경 카메라 움직임</label><input id="panInput" type="checkbox" '+(pan?'checked':'')+'></div><div class="setting"><label for="qualitySelect">그래픽 품질</label><select id="qualitySelect"><option value="low">저사양 · 기본</option><option value="mid">중간</option><option value="high">높음</option><option value="ultra">최고 품질</option></select></div><p class="muted">그래픽 품질은 다음 게임 실행에 적용됩니다.</p><div class="confirm"><button class="cta" id="saveSettings">확인</button></div>'}
+settings:{t:'환경설정',h:()=>'<div class="setting"><label for="bgmInput">배경음악</label><input id="bgmInput" type="checkbox" '+(GBGM.on()?'checked':'')+'></div><div class="setting"><label for="timeSelect">배경 시간대</label><select id="timeSelect"><option value="day">낮</option><option value="dusk">노을</option><option value="night">밤</option></select></div><div class="setting"><label for="panInput">배경 카메라 움직임</label><input id="panInput" type="checkbox" '+(pan?'checked':'')+'></div><div class="setting"><label for="qualitySelect">그래픽 품질</label><select id="qualitySelect"><option value="low">저사양 · 기본</option><option value="mid">중간</option><option value="high">높음</option><option value="ultra">최고 품질</option></select></div><p class="muted">그래픽 품질은 다음 게임 실행에 적용됩니다.</p><div class="confirm"><button class="cta" id="saveSettings">확인</button></div>'}
 };
 function openPanel(id){const panel=panels[id];title.textContent=panel.t;dialog.classList.toggle('wide',!!panel.wide);content.innerHTML=typeof panel.h==='function'?panel.h():panel.h;
  if(id==='demo')content.querySelector('a.cta').href=demoRoute;if(id==='resume'){content.querySelector('a.cta').href=routeOf(GROW.last());content.querySelector('#otherMap').onclick=()=>{dialog.close();openPanel('maps');};}
  if(id==='maps'||id==='new')GROW.picker(content.querySelector('#mapBox'),{cur:GROW.last(),sel:GROW.last(),acts:(k,i)=>{const n=GROW.place(k).n,go=()=>location.href=routeOf(k);
   return id==='maps'?i?[{t:n+' 이어하기',main:1,fn:go},{t:'처음부터 다시 시작',fn:()=>startNew(k)}]:[{t:n+'에서 시작',main:1,fn:()=>startNew(k)}]:[{t:n+(i?'에서 새로 시작':'에서 시작'),main:1,fn:()=>startNew(k)}];},note:k=>id==='new'&&GROW.info(k)?'새로 시작하면 지금 도시는 파일로 내려받아 두고 비워요':''});
- if(id==='settings'){const t=content.querySelector('#timeSelect'),c=content.querySelector('#panInput'),q=content.querySelector('#qualitySelect');t.value=scene;q.value=quality;t.onchange=()=>setScene(t.value);c.onchange=()=>{pan=c.checked;document.querySelector('#scene').classList.toggle('pan',pan)};q.onchange=()=>{quality=q.value;try{localStorage.setItem('grow_q120',quality)}catch(e){}};content.querySelector('#saveSettings').onclick=()=>dialog.close()}
+ if(id==='settings'){const mi=content.querySelector('#bgmInput');mi.onchange=()=>GBGM.set(mi.checked,SONG[scene]);const t=content.querySelector('#timeSelect'),c=content.querySelector('#panInput'),q=content.querySelector('#qualitySelect');t.value=scene;q.value=quality;t.onchange=()=>setScene(t.value);c.onchange=()=>{pan=c.checked;document.querySelector('#scene').classList.toggle('pan',pan)};q.onchange=()=>{quality=q.value;try{localStorage.setItem('grow_q120',quality)}catch(e){}};content.querySelector('#saveSettings').onclick=()=>dialog.close()}
  dialog.showModal();
 }
 document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));

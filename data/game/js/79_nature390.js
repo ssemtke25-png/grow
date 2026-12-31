@@ -48,7 +48,7 @@ const NATURE390=(()=>{
    if(inHome()){const X=typeof INSIDE380!=='undefined'?INSIDE380.X:null,o=X?X.o:null;if(o&&o.g)F=o.g.position;vol=document.body.classList.contains('homelook')?.65:.20;cut=document.body.classList.contains('homelook')?6000:900;if(X&&X.play)vol=0;}
    else if(voy()||typeof TRAVEL!=='undefined'&&TRAVEL.sailing){const sh=typeof TRAVEL!=='undefined'&&TRAVEL.sailing||typeof SHIP!=='undefined'&&SHIP.on;vol=sh?.55:.10;cut=sh?5000:700;}
    else if(fishing()||PLAY.on&&!PLAY.car)vol=1;else if(PLAY.on)vol=.35;else{const d=camera.position.distanceTo(controls.target);vol=max(0,min(.9,1.12-d/190));}
-   if(typeof RADIO!=='undefined'&&RADIO.S.on)vol*=.5;if(document.hidden)vol=0;
+   if(typeof RADIO!=='undefined'&&RADIO.S.on)vol*=.75;if(AWAY())vol=0;
    S.vol=vol;S.nt=nt;S.m=m;S.h=h;S.rain=rain;S.f=F;bus.gain.setTargetAtTime(vol*1.5,AC.currentTime,.7);lp.frequency.setTargetAtTime(cut,AC.currentTime,.5);
    if(vol>.01)near(F.x,F.z);const w=wt.d<30?1-wt.d/30:0,wn=w*w,cold=m===12||m<=2;
    layer('stream',wt.k==='r'?wn*.85:0);layer('lake',wt.k==='l'?wn*.34:0);layer('sea',wt.k==='s'||voy()?max(wn,voy()?.4:0)*.62:0);

@@ -86,7 +86,8 @@ function buildAnim(b,dt){const slow=!!b.site;b.t=Math.min(1,b.t+dt*(slow?.75:2.5
 //  6. 소리 (만들어 내는 소리 · 파일 없음) : 효과음(짓기·길·승격·단추) · 새소리·풀벌레·빗소리 · 배경음악(오르골)
 // ════════════════════════════════════════════════════════════════
 let SND=localStorage.getItem('grow_snd')!=='0',BGM=false,AC=null,master=null,rainN=null,bgmT=0,ambT=0;
-function audio(){if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);}catch(e){AC=null;}return AC;}
+function audio(){if(AC)return AC;try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.5;master.connect(AC.destination);const re=AC.resume.bind(AC);AC.resume=()=>AWAY()?Promise.resolve():re();}catch(e){AC=null;}return AC;}
+onAway(v=>{if(AC)(v?AC.suspend():AC.resume()).catch(()=>{});});   // 9.2.8 : 창을 내리거나 다른 창으로 가면 소리를 모두 멈춤
 addEventListener('pointerdown',()=>{if(SND||BGM){audio();if(AC&&AC.state==='suspended')AC.resume();}},{passive:true});
 function tone(f,t0,d,type='sine',v=.15,f2){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
   g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.01);g.gain.exponentialRampToValueAtTime(.001,t0+d);o.connect(g);g.connect(master);o.start(t0);o.stop(t0+d+.05);}

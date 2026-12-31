@@ -5,7 +5,7 @@
 //   가락은 모두 새로 지은 것 (도·레·미·솔·라 오음계)
 // ════════════════════════════════════════════════════════════════
 const MUSIC=(()=>{
-  let MV=1,bus=null,dry,wet,cur=null,fading=0,want=null;
+  let MV=1,HV=1,bus=null,dry,wet,cur=null,fading=0,want=null;
   const mtof=m=>440*Math.pow(2,(m-69)/12),NN={C:0,D:2,E:4,F:5,G:7,A:9,B:11},rnd=a=>(Math.random()*2-1)*a;
   const midi=s=>{const m=s.match(/^([A-G])(#|b)?(\d)$/);return 12*(+m[3]+1)+NN[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0);};
   function init(){if(bus||!audio())return;bus=AC.createGain();bus.gain.value=0;bus.connect(master);
@@ -50,17 +50,22 @@ const MUSIC=(()=>{
   // 9.2.7 : 지은 곡 파일이 있는 때는 그 곡을 이어 틂 (관장님이 지피티와 지은 곡). 못 받으면 예전처럼 코드로 연주
   const FILE={morning:'morning.mp3',day:'day.mp3',evening:'evening.mp3',night:'night.mp3',rain:'rain.mp3'},FN={morning:'우리 마을 아침',day:'우리 마을 낮',evening:'우리 마을 저녁',night:'우리 마을 밤',rain:'비 오는 우리 마을'},FB={};
   function song(k){if(FB[k])return FB[k];return FB[k]=fetch(`data/game/ost/${FILE[k]}?v=${GAME_V}`).then(q=>{if(!q.ok)throw new Error(q.status);return q.arrayBuffer();}).then(b=>new Promise((y,n)=>AC.decodeAudioData(b,y,n))).then(b=>{const d=b.getChannelData(0),R=b.sampleRate;let i=0;while(i<R&&Math.abs(d[i])<.003)i++;b.s0=Math.max(0,i/R-.026);return b;}).catch(e=>{console.warn('배경음악',e);delete FILE[k];return null;});}
-  function playFile(k){cur={k,file:1};const c=cur;song(k).then(b=>{if(cur!==c)return;if(!b){cur=null;return;}const n=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.5);n.buffer=b;n.loop=true;n.loopStart=b.s0;n.loopEnd=Math.min(b.duration,b.s0+60);n.connect(g);g.connect(bus);bus.gain.cancelScheduledValues(t);bus.gain.setTargetAtTime(.55*MV,t,.3);n.start(t,b.s0);c.n=n;c.g=g;});}
+  function playFile(k){cur={k,file:1};const c=cur;song(k).then(b=>{if(cur!==c)return;if(!b){cur=null;return;}const n=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.5);n.buffer=b;n.loop=true;n.loopStart=b.s0;n.loopEnd=Math.min(b.duration,b.s0+60);n.connect(g);g.connect(bus);bus.gain.cancelScheduledValues(t);bus.gain.setTargetAtTime(.55*MV*HV,t,.3);const G=typeof GBGM!=='undefined'?GBGM:null,w=G&&(G.pos()||(first?G.last():null)),p=w&&w.k===k?w.p+(G.now?.02:0):0;first=0;if(G){G.put(null);G.stop(1.2);}c.len=n.loopEnd-b.s0;c.at=p;c.t=t;n.start(t,b.s0+p%c.len);c.n=n;c.g=g;});}
   function endFile(d=2){const c=cur;if(!c||!c.file)return;const t=AC.currentTime;if(c.n){c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(c.g.gain.value,t);c.g.gain.linearRampToValueAtTime(0,t+d);try{c.n.stop(t+d+.1);}catch(e){}}delete FB[c.k];cur=null;}
-  function start(k){if(FILE[k]){playFile(k);return;}const s=T[k];cur={k,s,t0:AC.currentTime+.1,loop:0,bar:0,next:0};bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setValueAtTime(bus.gain.value,AC.currentTime);bus.gain.linearRampToValueAtTime(.55*MV,AC.currentTime+1.5);}
+  // 연주회·영화·오락실처럼 제 소리가 있는 곳에서는 비켜 줌 : 부르는 쪽이 계속 알리는 동안만 줄고, 그치면 저절로 돌아옴
+  const HS={};let first=1;function duck(){const n=performance.now();let v=1;for(const k in HS){if(n>HS[k].t)delete HS[k];else v=Math.min(v,HS[k].v);}if(v===HV)return;const up=v>HV;HV=v;if(cur&&bus){bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setTargetAtTime(.55*MV*HV,AC.currentTime,up?.9:.28);}}
+  function hush(k,v=0,ms=900){HS[k]={v,t:performance.now()+ms};duck();}
+  addEventListener('pagehide',()=>{if(cur&&cur.file&&cur.n&&typeof GBGM!=='undefined')GBGM.put({k:cur.k,p:(cur.at+AC.currentTime-cur.t)%cur.len,t:Date.now()});});
+  function start(k){if(FILE[k]){playFile(k);return;}const s=T[k];cur={k,s,t0:AC.currentTime+.1,loop:0,bar:0,next:0};bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setValueAtTime(bus.gain.value,AC.currentTime);bus.gain.linearRampToValueAtTime(.55*MV*HV,AC.currentTime+1.5);}
   function sched(){const c=cur,s=c.s,ahead=AC.currentTime+.3;
     while(true){const L=c.t0+c.loop*s.bars*s.barLen,bt=L+c.bar*s.barLen;
-      if(c.bar<s.bars&&bt<ahead){if(fading&&bt>fading-.05)break;if(want!==c.k&&!fading){fading=bt+2;bus.gain.setValueAtTime(.55*MV,bt);bus.gain.linearRampToValueAtTime(0,bt+2);break;}s.bar_(c.bar,bt,s.spb);c.bar++;continue;}
+      if(c.bar<s.bars&&bt<ahead){if(fading&&bt>fading-.05)break;if(want!==c.k&&!fading){fading=bt+2;bus.gain.setValueAtTime(.55*MV*HV,bt);bus.gain.linearRampToValueAtTime(0,bt+2);break;}s.bar_(c.bar,bt,s.spb);c.bar++;continue;}
       const e=s.ev[c.next];if(e){const t=L+e.t;if(t>=ahead)break;if(e.n!=null&&!(fading&&t>fading)){INST[s.inst](mtof(e.n),t+rnd(.007),(.3+Math.random()*.08)*(e.d>=6?1.1:1),rnd(.15));if(c.loop%2&&s.inst==='musicbox'&&e.d>=4)INST.musicbox(mtof(e.n+12),t+.01,.08,.3);}c.next++;continue;}
       if(c.bar>=s.bars){c.loop++;c.bar=0;c.next=0;continue;}break;}}
-  return{tick(){if(!BGM||!audio()||AC.state!=='running'){if(cur&&cur.file)endFile(.6);if(cur&&bus&&!BGM){bus.gain.setTargetAtTime(0,AC.currentTime,.3);cur=null;fading=0;}return;}
+  setInterval(()=>{duck();if(BGM)MUSIC.tick();},300);
+  return{hush,get hv(){return HV;},tick(){if(typeof gameMin!=='number'||AWAY()||BGM&&audio()&&AC.state!=='running')return;if(!BGM||!audio()){if(cur&&cur.file)endFile(.6);if(cur&&bus&&!BGM){bus.gain.setTargetAtTime(0,AC.currentTime,.3);cur=null;fading=0;}return;}
       init();want=pick();if(cur&&cur.file){if(want===cur.k)return;endFile(2);fading=AC.currentTime+1.6;return;}if(!cur&&!fading){start(want);}if(fading&&AC.currentTime>fading){fading=0;start(want);}if(cur&&!cur.file)sched();},
-    vol(v){MV=v;if(cur&&bus)bus.gain.setTargetAtTime(.55*MV,AC.currentTime,.1);},now:()=>cur?cur.file?FN[cur.k]:T[cur.k].name:'',get cur(){return cur;}};})();
+    vol(v){MV=v;if(cur&&bus)bus.gain.setTargetAtTime(.55*MV*HV,AC.currentTime,.1);},now:()=>cur?cur.file?FN[cur.k]:T[cur.k].name:'',get cur(){return cur;}};})();
 bgmTick=function(dt){MUSIC.tick();};
-// 아래 오른쪽 단추 : 2.9.8 부터 라디오 (79_radio298.js 가 그림과 누름을 맡음) · 이 음악은 라디오의 오르골 채널
+// 아래 오른쪽 단추 : 2.9.8 부터 라디오 (79_radio298.js 가 그림과 누름을 맡음) · 9.2.8 : 라디오의 음악이 이 노래 · 처음부터 켜져 있음
 {const tl=document.getElementById('tools'),b=document.createElement('button');b.id='bMus';b.type='button';tl.insertBefore(b,tl.firstChild);}
