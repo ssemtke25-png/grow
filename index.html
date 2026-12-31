@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=8.8.6">
+<link rel="stylesheet" href="game-ui.css?v=8.9.0">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><svg class="bootSprout" viewBox="0 0 120 104" aria-hidden="true"><ellipse cx="60" cy="90" rx="48" ry="12" fill="#6e5a42"/><ellipse cx="60" cy="87" rx="40" ry="8" fill="#8a7253"/><path d="M60 88C58 70 59 56 61 38" stroke="#cdb06f" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M60 50C38 54 14 42 8 12c26-2 50 10 52 38z" fill="#f4e5bd"/><path d="M61 42c2-24 22-38 50-38 0 26-20 42-50 38z" fill="#e6c17a"/><path d="M20 20c14 6 28 16 38 28M100 12C86 18 72 28 63 40" stroke="#b9965266" stroke-width="3" stroke-linecap="round" fill="none"/></svg><div class="bootBrand">GROW</div><p id="bootStatus">나만의 도시를 준비하고 있어요!</p><div id="bootGo"><div class="bootLine"><span id="bootStep">지도를 펼치는 중…</span><b id="bootPct">0%</b></div><div id="bootProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><small>조금만 기다려 주세요.</small></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=8.8.6"></script>
+<script src="data/game/js/01_places.js?v=8.9.0"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -56,14 +56,14 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
-<script src="data/game/lib/OrbitControls.js?v=8.8.6"></script>
+<script src="data/game/lib/OrbitControls.js?v=8.9.0"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=8.8.6"></script>
+<script src="data/game/js/00_data.js?v=8.9.0"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
   if(!gameEntry)return;
-  // 8.8.6 : 진짜 진행률 — 일이 하나 끝날 때마다 채우고, 뒤로는 가지 않음. 단계마다 걸린 시간은 growBoot 에 남김 (진단)
+  // 8.9.0 : 진짜 진행률 — 일이 하나 끝날 때마다 채우고, 뒤로는 가지 않음. 단계마다 걸린 시간은 growBoot 에 남김 (진단)
   const BOOT=window.growBoot={pct:0,at:{},ms:0},$b=id=>document.getElementById(id),go=(p,t)=>{p=Math.max(BOOT.pct,Math.min(100,p));if(t&&$b('bootStep')&&$b('bootStep').textContent!==t)$b('bootStep').textContent=t;if(p===BOOT.pct)return;BOOT.pct=p;const e=$b('bootProgress');if(!e||!e.firstElementChild)return;e.firstElementChild.style.transform=`scaleX(${(p/100).toFixed(4)})`;const n=Math.floor(p);$b('bootPct').textContent=n+'%';e.setAttribute('aria-valuenow',n);},mark=k=>{BOOT.at[k]=Math.round(performance.now());},paint=()=>new Promise(r=>{let d=0;const f=()=>{if(!d){d=1;r();}};requestAnimationFrame(()=>requestAnimationFrame(f));setTimeout(f,120);});
   // 단계마다 차지하는 칸 [자료, 파일, 마을, 그림, 숲] — 재 본 시간에 맞춤. 둘러보기를 안 하는 기기는 앞 단계를 넓게
   const RQ=entryQuery.get('ready880'),LOOK=!(RQ==='0'||RQ===null&&matchMedia('(pointer:coarse), (hover:none) and (any-pointer:coarse)').matches),W=LOOK?[16,32,52,68,72]:[22,46,72,92,97];
@@ -113,7 +113,7 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   if(typeof FOREST_JOB!=='undefined'&&FOREST_JOB)await Promise.race([FOREST_JOB,new Promise(r=>setTimeout(r,8000))]);mark('숲');go(W[4]);   // 2.9.9 : 땅 그림이 다 될 때까지
   if(window.growUI252)growUI252.updateCounts();
   const off=()=>{const b=document.getElementById('bootScreen');if(!b)return;go(100);BOOT.ms=Math.round(performance.now());document.body.classList.remove('booting');b.remove();};
-  // 8.8.6 · 8.8.6 세 장 (컴퓨터에서만 · 주소에 ready880=0 이면 끔) : 여는 화면을 거두기 전에 멀리서 본 도시를 몇 장 그려 둠 → 처음 휠을 돌릴 때 한꺼번에 올리지 않게. 길어야 8초 (숫자를 적으면 그 초만큼)
+  // 8.9.0 · 8.9.0 세 장 (컴퓨터에서만 · 주소에 ready880=0 이면 끔) : 여는 화면을 거두기 전에 멀리서 본 도시를 몇 장 그려 둠 → 처음 휠을 돌릴 때 한꺼번에 올리지 않게. 길어야 8초 (숫자를 적으면 그 초만큼)
   const look=async()=>{const sec=+entryQuery.get('ready880'),lim=(sec>1?sec:8)*1000,t0=performance.now(),raf=()=>new Promise(r=>requestAnimationFrame(r)),c0=camera.position.clone(),d=c0.clone().sub(controls.target),L=d.length(),K=[1.6,3.4,7],I=window.growReady880={n:0,of:K.length,ms:0,each:[],lim,on:1};
     mark('첫 장면');go(W[4]+1,'도시를 한 바퀴 둘러보는 중…');
     try{for(const k of K){const t1=performance.now();camera.position.copy(d).multiplyScalar(Math.max(1,Math.min(k,controls.maxDistance/L))).add(controls.target);controls.update();await raf();await raf();I.n++;I.each.push(Math.round(performance.now()-t1));go(W[4]+1+(98-W[4])*I.n/K.length);if(performance.now()-t0>lim)break;}}
