@@ -7,7 +7,7 @@ const IZ=3000;let IN=null;function intro(){if(IN)return IN;const G=new T.Group()
  const q=(b,x0,z0,x1,z1,y,s,c)=>b.quad([x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],0,1,0,[x0/s,-z1/s,x1/s,-z1/s,x1/s,-z0/s,x0/s,-z0/s],c);
  for(let x=-600;x<600;x+=100)for(let z=-300;z<300;z+=100)q(B.verge,x,z,x+100,z+100,-.05,14);
  // 집 앞 마당과 길
- B.town.add(model('hanok'),mat4(0,.6,-9,0,3.6));B.town.add(model('hybrid'),mat4(-22,.6,-11,.12,3.3));B.town.add(model('modern'),mat4(23,.6,-10,-.10,3.3));
+ for(const[k,t,x,z,r]of[['home_b','home_b',0,-7.6,0],['home_a','home_a2',-21,-9,.12],['home_a','home_a',22,-8.5,-.10]])for(const q of['h','hw']){const m=new T.Mesh(bgeo(k,q),bmat(t,q==='hw'?'w':''));m.position.set(x,-.02,z);m.rotation.y=r;m.scale.setScalar(1.25);G.add(m);}
  for(let i=0;i<40;i++){const a=-80+i*4,z=x=>4.2+sin(x/17)*1.8;B.lane.quad([a,.05,z(a)+3.6],[a+4,.05,z(a+4)+3.6],[a+4,.05,z(a+4)-3.6],[a,.05,z(a)-3.6],0,1,0,[a/8.5,.42,(a+4)/8.5,.42,(a+4)/8.5,-.42,a/8.5,-.42]);}
  // 우체통 (뚜껑은 따로 움직임)
  B.c.add(new T.BoxGeometry(.9,.25,.9),mat4(4.4,.14,1.0),'#b9b2a2');B.c.add(new T.CylinderGeometry(.22,.26,.7,10),mat4(4.4,.6,1.0),'#b03a2c');B.c.add(new T.BoxGeometry(.95,1.05,.75),mat4(4.4,1.45,1.0),'#d0442f');B.c.add(new T.CylinderGeometry(.475,.475,.75,20,1,false,0,PI),mat4(4.4,1.97,1.0,0,1,1,1,PI/2,PI/2),'#d0442f');B.c.add(new T.BoxGeometry(.62,.09,.04),mat4(4.4,1.80,1.39),'#4a1a12');B.c.add(new T.BoxGeometry(.6,.5,.03),mat4(4.4,1.32,1.385),'#b8382a');
