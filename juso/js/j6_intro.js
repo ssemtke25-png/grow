@@ -40,7 +40,7 @@ async function atHome(){const I=intro();I.G.visible=true;if(TW)TW.root.visible=f
  icam([-9,7.5,19],[1,2.6,-4],[1.6,3.4,10.5],[2.6,1.9,0],4.6,{hold:1});await fade(0,700);await step(2600);SFX.seq([79,84],.14,.4);say('juso','앗, 우체통에 편지가 와 있어요!',3);await step(1500);H.auto=1;H.go=[[1.2,IZ+3.4],[4.1,IZ+2.75]];H.gi=1;H.sp=4;await step(1500);H.auto=0;H.sp=0;H.go=null;H.h=PI;I.env.visible=true;S.env=0;SFX.seq([72,76,79],.1);await step(1400);S.env=null;FRS.forEach((f,i)=>f.look=[1.6+i*.6,IZ+10]);letter();}
 // 떠나기 : 탈것이 들판을 가로지름
 async function ride(){const I=intro(),v=I.V[S.sg.by]||I.V.기차;cardOff();await fade(1,400);I.env.visible=false;for(const k in I.V)I.V[k].g.visible=false;v.g.visible=true;I.sea.visible=v.n==='배';I.ride={v,p:0};v.g.position.x=-70;FRS.forEach(f=>{f.at=[0,IZ+60];f.x=0;f.z=IZ+60;});H.z=IZ+60;bars(1);const z=v.z;
- icam([-46,5.5,z+27],[-44,3.2,z],[46,7.5,z+30],[48,3,z],7,{hold:1});await fade(0,500);if(v.n==='기차')SFX.seq([[76,79],[76,79]],.5,.55,.06);say('myeong',`${v.n}${josa(v.n,'을','를')} 타고 ${S.sg.s}${uro(S.sg.s)} 가요!`,4);await step(5600);await fade(1,600);I.ride=null;I.G.visible=false;S.free3=0;arrive();}
+ icam([-46,5.5,z+27],[-44,3.2,z],[46,7.5,z+30],[48,3,z],7,{hold:1});await fade(0,500);SFX.ride(v.n,7.2);say('myeong',`${v.n}${josa(v.n,'을','를')} 타고 ${S.sg.s}${uro(S.sg.s)} 가요!`,4);await step(5600);await fade(1,600);I.ride=null;I.G.visible=false;S.free3=0;arrive();}
 // ── 첫 화면 ──
 function title(){S.ph='title';S.lock=true;const e=$('title');e.hidden=false;const n=SV.n();$('stn').textContent=n?`모은 우표 ${n}장`:'';}
 // ── 경북 지도 ──
