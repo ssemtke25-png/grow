@@ -9,7 +9,7 @@ const WP=(x,z)=>z>1500?[x,z]:[x+Gx(z),z+Fz(x)],dF=x=>(Fz(x+.5)-Fz(x-.5)),dG=z=>(
 // 자리와 그 자리에서 길이 튼 각도
 const loc=(x,z)=>{const p=WP(x,z);return[p[0],p[1],abs(z)<34?-Math.atan(dF(x)):Math.atan(dG(z))];},wm4=(x,y,z,ry=0,...o)=>{const q=loc(x,z);return mat4(q[0],y,q[1],ry+q[2],...o);};
 const lotNo=(base,i,left)=>base+i*2+(left?1:2);
-function buildTown(sg,seed=1){const R=rng(seed*7919+13),root=new T.Group(),B={town:new Grid(),tree:new Grid(),nat:new Grid(),stn:new Bag(),lane:new Bag(),slab:new Bag(),verge:new Grid(0,200),stone:new Bag(),edge:new Bag(),c:new Grid(1,110)},t={root,sg,lots:[],lanes:[],cross:[],lamps:[],signs:[]};
+function buildTown(sg,seed=1){const R=rng(seed*7919+13),root=new T.Group(),B={town:new Grid(),tree:new Grid(),nat:new Grid(),stn:new Bag(),lane:new Bag(),slab:new Bag(),verge:new Grid(0,200),stone:new Bag(),edge:new Bag(),c:new Grid(1,110),lt:new Grid(0,150)},t={root,sg,lots:[],lanes:[],cross:[],lamps:[],signs:[]};
  // 큰길 번호 : 시청·군청 건물이 제 번호가 되도록 맞춤 (오른쪽 넷째 자리 또는 왼쪽)
  const odd=sg.no%2===1,hi=min(3,floor((sg.no-1)/2)),base=max(0,sg.no-(odd?1:2)-hi*2);t.base=base-base%2;
  const LX=[[4,1],[8,0],[11,1]],nm=[...LANES];for(let i=nm.length;i--;){const j=floor(R()*(i+1));[nm[i],nm[j]]=[nm[j],nm[i]];}
@@ -72,7 +72,7 @@ function buildTown(sg,seed=1){const R=rng(seed*7919+13),root=new T.Group(),B={to
  // 기차역은 예전 역, 버스와 배는 지피티 터미널 (간판에 고장 이름)
  if(sg.by==='기차')B.stn.add(model('stMain'),mat4(-62,.2,0,PI/2,1.25));else{const m=sg.by==='버스'?'terminal':'harbor',G=new T.Group(),e={G,k:m,hi:-1,L:null,b:new T.Mesh(bgeo(m,'l'),bmat(m)),w:new T.Mesh(bgeo(m,'lw'),bmat(m,'w'))},q=BT[m].sh,W=q[3]-q[0],H=q[4]-q[1],p=new T.Mesh(new T.PlaneGeometry(W*.94,H*.88),new T.MeshLambertMaterial({map:canvasTex(768,round(768*H/W),(g,a,b)=>{g.fillStyle=m==='harbor'?'#1d4fa0':'#7a3f1e';g.fillRect(0,0,a,b);g.fillStyle='#fff8e6';g.textAlign='center';g.textBaseline='middle';fitT(g,sg.s+(m==='harbor'?' 여객선 터미널':' 버스 터미널'),a/2,b/2+4,b*.62,a-50);})}));p.position.set((q[0]+q[3])/2,(q[1]+q[4])/2,q[2]+.03);G.add(e.b,e.w,p);G.position.set(-63,.16,0);G.rotation.y=PI/2;G.scale.setScalar(1.35);root.add(G);t.hb.push(e);}t.stn=[-62,0];
  // ── 나무 · 가로등 · 의자 · 꽃 ──
- const TR=[['trOak',2.0],['trMaple',2.2],['trBirch',2.0],['trCherry',2.3],['trPine',2.1]],far=(x,z,s=1)=>{const k=pick2(R,['tree1','tree2','tree3','tree2','blossom']);B.town.add(model(k),wm4(x,0,z,R()*6.28,(k==='tree1'?1.15:1.6)*s));},tree=(x,z,k,s=1)=>{const q=k||pick2(R,TR),v=s*(.88+R()*.26);B.tree.add(model(q[0]),wm4(x,0,z,R()*6.28,q[1]*v));};
+ const TR=[['trOak',2.0],['trMaple',2.2],['trBirch',2.0],['trCherry',2.3],['trPine',2.1]],far=(x,z,s=1)=>{const k=pick2(R,['tree1','tree2','tree3','tree2','blossom']);B.lt.add(ltm(k,'lo'),wm4(x,0,z,R()*6.28,(k==='tree1'?1.25:1.7)*s));},tree=(x,z,k,s=1)=>{const q=k||pick2(R,TR),v=s*(.88+R()*.26);B.tree.add(model(q[0]),wm4(x,0,z,R()*6.28,q[1]*v));};
  const free=(x,z,r=9)=>abs(x-CX(z))>13&&!t.lots.some(L=>hypot(L.x-x,L.z-z)<(L.k==='school'||L.k==='library'?24:L.k==='police'||L.k==='admin'?18:r+3))&&!t.lanes.some(l=>abs(x-l.x)<LANE_W+3&&z*l.dir>0&&abs(z)<l.z1+20);
  for(let i=0;i<15;i++)for(const e of[-1,1]){const x=i*20+.2;if(t.lanes.some(l=>abs(l.x-x)<11&&l.dir===e))continue;const z=e*(SW-1.7);if(i%2){lamp(x,z,e);}else tree(x,z,TR[3],.72);}
  function lamp(x,z,e){B.nat.add(model('wfLamp'),wm4(x,.16,z,e<0?-PI/2:PI/2,1.75));t.lamps.push([x,5.0,z]);}
@@ -84,7 +84,7 @@ function buildTown(sg,seed=1){const R=rng(seed*7919+13),root=new T.Group(),B={to
  // 나무 울타리와 꽃밭 : 집이 없는 길가에
  for(const[x0,x1,e]of[[-32,-2,-1],[-32,-2,1],[LEN-2,LEN+12,1],[LEN+2,LEN+12,-1]])for(let x=x0;x<x1;x+=3.6){B.nat.add(model('wfRail'),wm4(x,.05,e*(SW+.9),0,2.0));for(let k=0;k<3;k++)if(abs(x+k*1.2+20)>11)B.nat.add(model('fsFlower'),wm4(x+k*1.2-1+R()*.5,.0,e*(SW+1.9+R()*1.6),R()*6,3.4+R()));}
  // 먼 산
- {const H=new Bag(1);for(let k=0;k<3;k++)for(let i=0;i<26;i++){const a=i/26*PI*2+k*.13,r=430+k*110+R()*50,w=95+R()*75,h=(26+R()*34)*(1+k*.55),g=new T.SphereGeometry(1,18,8,0,PI*2,0,PI/2);H.add(g,mat4(150+cos(a)*r*1.12,-6,sin(a)*r,R()*3,w,h,w*.9),['#8fb77e','#9fc0a0','#b4cdbf'][k]);}t.hill=H.mesh(M.c,root);}
+ lmount(root,'green',{r:820,x:60,turn:.31});t.hill=null;
  for(const k in B){B[k].mesh(M[k],root);}
  // ── 걸을 수 있는 곳 ──
  const post=[...t.signs.map(q=>[q.x,q.z,.6]),...t.lamps.map(q=>[q[0],q[2],.55])];
