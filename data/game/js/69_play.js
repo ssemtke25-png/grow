@@ -64,6 +64,7 @@ function playStart(p,quiet){if(!hero)return;stopAll();closeInfo();if(typeof tour
     const K=KC[PLAY.car],col=(PCARS.find(x=>x[0]===PLAY.car)||[])[2]||'#ffffff';playCarM=new THREE.Group();
     if(K.tex)playCarM.add(new THREE.Mesh(K.a.geometry,K.tex));else playCarM.add(new THREE.Mesh(K.a.geometry,new THREE.MeshStandardMaterial({vertexColors:true,color:col,roughness:.55})),new THREE.Mesh(K.b.geometry,K.b.material));playCarM.traverse(o=>{if(o.isMesh)o.castShadow=true;});playCarM.scale.setScalar(K.tex?1:.86);scene.add(playCarM);hero.visible=false;}
   else{PLAY.base=PLAY.s0*(HERO_H||1.3)/H;PLAY.k=LANES.k(hero.position.x,hero.position.z);hero.scale.setScalar(PLAY.base*PLAY.k);}   // 3.1.1 : 주민과 같은 키 · 한옥마을 골목에서는 주민처럼 함께 커짐
+  if(PLAY.car)DRIVE901.enter(hero.position);
   const P=hero.position;P.y=PLAY.car?surfY(P.x,P.z):growSocial273.yAt(P.x,P.z);PLAY.last=P.clone();
   PLAY.ctl={min:controls.minDistance,max:controls.maxDistance,pan:controls.enablePan,pol:controls.maxPolarAngle};controls.minDistance=2.2;controls.maxDistance=40;controls.enablePan=false;controls.maxPolarAngle=Math.PI*.49;
   const kk=PLAY.car?1:PLAY.k,D=PLAY.car?6:3.9*kk,UPV=PLAY.car?2.6:1.55*kk,LK=PLAY.car?.8:.8*kk;controls.target.set(P.x,P.y+LK,P.z);camera.position.set(P.x-Math.sin(PLAY.h)*D,P.y+LK+UPV,P.z-Math.cos(PLAY.h)*D);controls.update();
@@ -77,13 +78,44 @@ function playEnd(){if(!PLAY.on)return;PLAY.on=false;hero.scale.setScalar(PLAY.s0
   controls.enabled=true;document.body.classList.remove('playing');const bp=document.getElementById('bPlay');bp.classList.remove('on');if(bp.dataset.html)bp.innerHTML=bp.dataset.html;document.getElementById('playHud').style.display='none';
   hero.position.y=groundAt(hero.position.x,hero.position.z);hero.rotation.x=0;const h=hero.position;controls.target.set(h.x,h.y+3,h.z);camera.position.set(h.x-Math.sin(PLAY.h)*24,h.y+16,h.z-Math.cos(PLAY.h)*24);follow=true;bFollow.classList.add('on');
   PLAY.DYN.clear();toast('마을지킴이로 돌아왔어요');}
+// 9.0.1 : 차 크기대로 길 안에 있는지 봄 — 전에는 차 한가운데만 봐서, 긴 차의 앞머리가 가게로 들어갔음
+//   코끝·꼬리는 찻길 안에, 네 모서리는 인도 끝까지만. 좁은 길 모퉁이는 긴 차도 돌 수 있게 차 길이만큼 봐줌
+const DRIVE901=(()=>{let TG=null,MD=[],C=[],cx0=1e9,cz0=0,ids=null,at0=0,SZ=null,sk=0;
+ const size=()=>{const g=KC[PLAY.car].a.geometry;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,k=KC[PLAY.car].tex?1:.86;SZ={k:PLAY.car,f:b.max.z*k,b:-b.min.z*k,w:Math.max(b.max.x,-b.min.x)*k};};
+ function around(x,z,now){if(Math.hypot(x-cx0,z-cz0)<6&&now-at0<4000)return;cx0=x;cz0=z;at0=now;ids=new Set();C=[];MD=RD.medians.filter(([L,a,b])=>{const n=RD.near(L,x,z);return n.d<14&&n.s>a-14&&n.s<b+14;});for(const L of RD.lines){const n=RD.near(L,x,z);if(n&&n.d<L.hw+16){const id=L.R?L.R.id:0,K=L.R?roadKind(L.R):null;C.push([L,K&&K.side==='walk'?SIDEW:0]);ids.add(id);}}}
+ // 길 밖으로 나간 길이 (0 이하이면 괜찮음). nose : 코끝·꼬리
+ function out(x,z,nose,len){let m=1e9;for(const[L,sw]of C){const n=RD.near(L,x,z);if(!n)continue;const lim=nose?Math.max(L.hw-sw+.10,len*.72):Math.max(L.hw+.05,len*.72);m=Math.min(m,n.d-lim);}
+  if(m>0){const c=roads.get(key(...cellOf(x,z)));if(c&&!ids.has(c.id))return 0;}return Math.max(0,m);}
+ // 큰길 가운데 화단에 걸린 길이
+ function med(x,z,h){if(!MD.length)return 0;const s=Math.sin(h),c=Math.cos(h),q=SZ;let m=0;for(const d of[q.f,q.f*.33,-q.b*.33,-q.b])for(const w of[q.w,0,-q.w]){const X=x+s*d+c*w,Z=z+c*d-s*w;for(const[L,a,b]of MD){const n=RD.near(L,X,Z);if(n.s>a&&n.s<b)m=Math.max(m,.42-n.d);}}return m;}
+ function pen(x,z,h){const s=Math.sin(h),c=Math.cos(h),q=SZ;let m=med(x,z,h);for(const d of[q.f,-q.b])m=Math.max(m,out(x+s*d,z+c*d,1,Math.abs(d)));for(const d of[q.f,-q.b])for(const w of[q.w,-q.w])m=Math.max(m,out(x+s*d+c*w,z+c*d-s*w,0,Math.abs(d)+q.w));return m;}
+ const road=(x,z)=>Math.abs(x)<HX-2&&Math.abs(z)<HZ-2&&(roads.has(key(...cellOf(x,z)))||C.some(([L])=>{const n=RD.near(L,x,z);return n.d<L.hw&&n.s>0&&n.s<L.len;}));   // 굽은 길 모서리는 칸에는 없어도 찻길임
+ // 그 길에서 차가 있어야 할 자리 : 지금 쪽 차로, 화단과 인도 사이
+ function lane(l,o,e,P){const md=MD.some(q=>q[0]===l),K=l.R?roadKind(l.R):null,hi=Math.max(0,l.hw-(K&&K.side==='walk'?SIDEW:0)-SZ.w-.10),T=Math.max(Math.min(e.d,hi),md?Math.min(1.25+SZ.w*.3,hi):0),nx=e.d>.05?(P.x-o.x)/e.d:-o.tz,nz=e.d>.05?(P.z-o.z)/e.d:o.tx;return[o.x+nx*T,o.z+nz*T];}
+ // 한 걸음 : 막히면 멈추지 않고 길을 따라 돌아감. 돌 곳이 없을 때만 멈춤
+ function step(P,t,dt,now){if(!SZ||SZ.k!==PLAY.car)size();around(P.x,P.z,now);const v=PLAY.v,p0=pen(P.x,P.z,PLAY.h),h1=PLAY.h-t*dt*1.7*Math.max(-1,Math.min(1,v/3)),rd0=road(P.x,P.z),ok=(x,z,h,e=0)=>(road(x,z)||!rd0)&&pen(x,z,h)<=Math.max(e,p0)+1e-6,mv=(h,k=1)=>[P.x+Math.sin(h)*v*dt*k,P.z+Math.cos(h)*v*dt*k];
+  let q=mv(h1);if(ok(q[0],q[1],h1)){P.x=q[0];P.z=q[1];PLAY.h=h1;sk=0;return;}
+  if(Math.abs(v)<.05){if(ok(P.x,P.z,h1))PLAY.h=h1;return;}
+  // 가까운 길들 가운데 앞이 트인 쪽으로 머리를 돌리고, 길 안쪽으로 살짝 밀어 주며 나아감 (한번 고르면 잠깐 그대로)
+  const g=Math.sign(v),wr=x=>Math.atan2(Math.sin(x),Math.cos(x)),hv=PLAY.h+(g<0?Math.PI:0);if(!TG||now>TG.t||TG.t>now+1000||Math.abs(wr(TG.h-hv))<.02||g!==TG.g){TG=null;let bs=1e9;for(const[l]of C){const e=RD.near(l,P.x,P.z);if(e.d>l.hw+.3)continue;const o=RD.at(l,Math.max(.01,Math.min(l.len-.01,e.s))),[ax,az]=lane(l,o,e,P);for(const f of[0,Math.PI]){const th=Math.atan2(o.tx,o.tz)+f,df=Math.abs(wr(th-hv));if(df>1.95)continue;let sc=df*.35+Math.max(0,e.d-l.hw);for(const d of[1.2,2.4]){const x=ax+Math.sin(th)*d,z=az+Math.cos(th)*d;sc+=pen(x,z,g<0?th+Math.PI:th)*1.5+(road(x,z)?0:2);}if(sc<bs){bs=sc;TG={h:th,l,g,t:now+900};}}}if(bs>3)TG=null;}
+  if(TG){const e=RD.near(TG.l,P.x,P.z),o=RD.at(TG.l,Math.max(.01,Math.min(TG.l.len-.01,e.s))),df=wr(TG.h-hv),h=PLAY.h+Math.max(-dt*2.4,Math.min(dt*2.4,df)),Q=lane(TG.l,o,e,P),dx=Q[0]-P.x,dz=Q[1]-P.z,D=Math.hypot(dx,dz)||1,u=Math.min(D,dt*.9),go=(k,h2,e2)=>{const x=P.x+Math.sin(h2)*v*dt*k+dx/D*u,z=P.z+Math.cos(h2)*v*dt*k+dz/D*u;if(!ok(x,z,h2,e2))return false;P.x=x;P.z=z;PLAY.h=h2;PLAY.v*=1-Math.min(.5,dt*(k===1?.8:2.4));if(Math.abs(PLAY.v)<1.6)PLAY.v=1.6*g;sk=0;return true;};
+   if(go(1,h,.16)||go(.6,h,.16)||go(.3,h,.16)||Math.abs(df)>.01&&go(0,h,.30)||D>.03&&go(0,PLAY.h,.02))return;}
+  // 어느 쪽으로 돌면 길이 트이는지 조금 앞을 내다봄
+  let b=null;for(const a of[.25,.5,.85,1.3,1.8])for(const s of[1,-1]){const h=PLAY.h+a*s*Math.sign(v),d=1.1*Math.sign(v),e=pen(P.x+Math.sin(h)*d,P.z+Math.cos(h)*d,h)+(road(P.x+Math.sin(h)*d,P.z+Math.cos(h)*d)?0:3)+a*.12;if(!b||e<b.e)b={e,s:s*Math.sign(v),a};}
+  if(b&&b.e<Math.max(.35,p0+.1)){const h=PLAY.h+b.s*Math.min(b.a,dt*2.4);for(const k of[1,.5,.2,0]){q=mv(h,k);if(ok(q[0],q[1],h,.16)){P.x=q[0];P.z=q[1];PLAY.h=h;PLAY.v*=1-Math.min(.5,dt*(k===1?1.0:2.2));if(Math.abs(PLAY.v)<1.4)PLAY.v=1.4*Math.sign(v);sk=0;return;}}}
+  PLAY.v=0;sk+=dt;
+  // 그래도 못 움직이면 제 차로로 스르르 자세를 고쳐 잡음 (어디서도 갇히지 않게)
+  if(sk>.35){let L=null,n=null,m=1e9;for(const[l]of C){const e=RD.near(l,P.x,P.z),d=e.d-l.hw;if(d<m){m=d;L=l;n=e;}}if(L){const o=RD.at(L,Math.max(.01,Math.min(L.len-.01,n.s))),Q=lane(L,o,n,P),dx=Q[0]-P.x,dz=Q[1]-P.z,D=Math.hypot(dx,dz),u=Math.min(D,dt*1.1);if(D>.01){P.x+=dx/D*u;P.z+=dz/D*u;}let th=Math.atan2(o.tx,o.tz);if(Math.cos(th-PLAY.h)<0)th+=Math.PI;const df=wr(th-PLAY.h);PLAY.h+=Math.max(-dt*1.6,Math.min(dt*1.6,df));if(D>.05||Math.abs(df)>.05){TG=null;return;}}}
+  if(sk>.8&&now-PLAY.warn>2500){PLAY.warn=now;toast('길 밖으로는 못 가요');}}
+ // 탈 때 : 화단이나 연석에 걸친 채 시작하지 않게 제 차로로 옮겨 놓음
+ function enter(P){try{size();cx0=1e9;TG=null;around(P.x,P.z,performance.now());let b=null;for(const[l]of C){const e=RD.near(l,P.x,P.z);if(!b||e.d-l.hw<b.e.d-b.l.hw)b={l,e};}if(!b||b.e.d>b.l.hw+2)return;const o=RD.at(b.l,Math.max(.01,Math.min(b.l.len-.01,b.e.s))),q=lane(b.l,o,b.e,P);P.x=q[0];P.z=q[1];PLAY.h=Math.atan2(o.tx,o.tz);if((P.x-o.x)*-o.tz+(P.z-o.z)*o.tx<-.05)PLAY.h+=Math.PI;}catch(e){console.warn('차 타기',e);}}
+ return{step,pen,around,size,enter,get SZ(){return SZ;}};})();
 function playTick(dt){if(!PLAY.on||!hero)return;dt=Math.max(0,Math.min(.1,dt));const U=hero.userData;let f=0,t=0;
   if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD||keys.ArrowRight)t+=1;if(keys.KeyA||keys.ArrowLeft)t-=1;f-=jy;t+=jx;f=Math.max(-1,Math.min(1,f));t=Math.max(-1,Math.min(1,t));
   const P=hero.position,now=performance.now();
   if(PLAY.car){const zone=typeof inZone==='function'&&inZone(P.x,P.z),vmax=zone?4:9;
     if(f>0)PLAY.v=Math.min(vmax,PLAY.v+dt*5);else if(f<0)PLAY.v=Math.max(-2.5,PLAY.v-dt*(PLAY.v>0?9:3));else PLAY.v*=Math.max(0,1-dt*1.2);if(PLAY.v>vmax)PLAY.v=Math.max(vmax,PLAY.v-dt*8);
-    PLAY.h-=t*dt*1.7*Math.max(-1,Math.min(1,PLAY.v/3));const nx=P.x+Math.sin(PLAY.h)*PLAY.v*dt,nz=P.z+Math.cos(PLAY.h)*PLAY.v*dt,r=roads.get(key(...cellOf(nx,nz)));
-    if(r&&Math.abs(nx)<HX-2&&Math.abs(nz)<HZ-2){P.x=nx;P.z=nz;}else if(Math.abs(PLAY.v)>.2){PLAY.v=0;if(now-PLAY.warn>2500){PLAY.warn=now;toast('길 밖으로는 못 가요');}}
+    DRIVE901.step(P,t,dt,now);
     P.y=surfY(P.x,P.z);playCarM.position.copy(P);playCarM.rotation.y=PLAY.h;}
   else{const cd=new THREE.Vector3();camera.getWorldDirection(cd);cd.y=0;cd.normalize();const rt=new THREE.Vector3(-cd.z,0,cd.x),mv=Math.min(1,Math.hypot(f,t));
     if(mv>.05){const dir=cd.multiplyScalar(f).add(rt.multiplyScalar(t)).normalize(),sp=((keys.ShiftLeft||keys.ShiftRight)?6:3.2)*mv*PLAY.k;

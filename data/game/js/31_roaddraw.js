@@ -17,7 +17,7 @@ const RD=(()=>{
 
  // ── 1. 칸 · 터널 앞 깎은 길 ──
  let HB=false;   // 다리 칸이 있는지
- function prep(){HG++;HB=false;CEL=new Map();OWN=new Map();PC=new Map();HM=new Map();LF=new Map();TRN=new Map();DK=new Map();NM=new Map();RCN=new Set();CLS=new Set();OPN=new Set();DKC=new Set();EX=new Map();EXC=new Map();HI=new Map();NI=new Map();GR=new Map();GX=new Map();SH=[];LN=[];JN=[];ELB=new Map();ARC=new Set();XC=new Set();CUTS=[];TL=new Map();LAMPS=[];CROSS=[];EDG=[];DID=new Map();
+ function prep(){HG++;HB=false;CEL=new Map();OWN=new Map();PC=new Map();HM=new Map();LF=new Map();TRN=new Map();DK=new Map();NM=new Map();RCN=new Set();CLS=new Set();OPN=new Set();DKC=new Set();EX=new Map();EXC=new Map();HI=new Map();NI=new Map();GR=new Map();GX=new Map();SH=[];LN=[];MED=[];JN=[];ELB=new Map();ARC=new Set();XC=new Set();CUTS=[];TL=new Map();LAMPS=[];CROSS=[];EDG=[];DID=new Map();
   for(const[k,r]of roads){const c=k.indexOf(','),i=+k.slice(0,c),j=+k.slice(c+1),o={r,i,j,k:kc(i,j),key:k,isl:ISL.has(k)};if(r.br)HB=true;CEL.set(o.k,o);let L=OWN.get(r.id);if(!L)OWN.set(r.id,L=[]);L.push(o);}}
  const cel=(x,z)=>CEL.get(kc(fl(x/CS),fl(z/CS)));
  // 터널 들머리 : 땅이 길보다 높은 곳은 길을 산속으로 비스듬히 내려 깎음 (전에는 땅 위로 올라갔다가 갑자기 땅속으로 떨어졌음)
@@ -411,7 +411,7 @@ const RD=(()=>{
   for(const m of CROSS){const L=m.L;if(L.g<2)continue;const q=at(L,m.s);q.id=L.id;for(const d of[-1,1]){const n=3,l=XL/n/2;for(let k=0;k<n;k++){const p=at(L,m.s-XL/2+l+k*2*l);p.id=L.id;const o=d*(L.hw-SW+.17),[x,z]=off(p,o),[x2,z2]=off(p,d*(L.hw-SW+.03));if(zone(x,z)!==1||zone(x2,z2)!==1)continue;const c=cel(x,z);if(!c||c.r.id!==L.id)continue;decal(p,o,l,.07,DU(1,1,1,.55),topOf(L.id)+.008);}}}}
 
  // 대로 가운데 화단 : 양 끝이 둥근 돌 테두리 + 잔디 · 나무는 60m 마다
- function median(L,a,b,deco){const w=.33,h=.26,K=[];const ring=(s,k)=>{const q=at(L,s),r=w*Math.sqrt(max(0,1-k*k));K.push([s,r]);};for(const k of[-1,-.8,-.5,0])ring(a+w+k*w,k);for(let s=a+w+1;s<b-w-.3;s+=1.5)K.push([s,w]);for(const k of[0,.5,.8,1])ring(b-w+k*w,k);
+ let MED=[];function median(L,a,b,deco){MED.push([L,a,b]);const w=.33,h=.26,K=[];const ring=(s,k)=>{const q=at(L,s),r=w*Math.sqrt(max(0,1-k*k));K.push([s,r]);};for(const k of[-1,-.8,-.5,0])ring(a+w+k*w,k);for(let s=a+w+1;s<b-w-.3;s+=1.5)K.push([s,w]);for(const k of[0,.5,.8,1])ring(b-w+k*w,k);
   const P=K.map(([s,r])=>{const q=at(L,s),f=(o,y)=>{const[x,z]=off(q,o);return[x,H(x,z,L.id)+y,z];};return{l:f(-r,h),r:f(r,h),l0:f(-r,0),r0:f(r,0),li:f(-max(0,r-.09),h+.015),ri:f(max(0,r-.09),h+.015),n:[-q.tz,0,q.tx]};}),U=[0,1,0];
   for(let n=0;n<P.length-1;n++){const p=P[n],q=P[n+1];quad('A',p.l,q.l,q.l0,p.l0,CURB,[-p.n[0],0,-p.n[2]]);quad('A',p.r,q.r,q.r0,p.r0,CURB,p.n);quad('A',p.l,q.l,q.r,p.r,CAPC,U);quad('A',p.li,q.li,q.ri,p.ri,GRASS,U);}
   for(let s=a+1.6;s<b-1.2;s+=6){const q=at(L,s),t=new T.Group();treeAt(t,0,0,.8,'#3f8f3f',L.id);t.position.set(q.x,H(q.x,q.z,L.id)+h,q.z);deco.add(t);}}
@@ -588,5 +588,5 @@ const RD=(()=>{
  const under=p=>{const t=trench(p.x,p.z);return t===1?p.y<groundAt(p.x,p.z)-.1||p.y<H(p.x,p.z)+.6:t===2&&abs(p.y-H(p.x,p.z))<abs(p.y-groundAt(p.x,p.z));};
  function canStep(p,x,z){const t=trench(x,z);if(under(p)){const k=zone(x,z);if(trench(p.x,p.z)===2||t===2)return k>0&&zone(x+(x-p.x)*2,z+(z-p.z)*2)>0;return k>0||groundAt(x,z)-p.y<.7;}return!(t===1&&p.y-H(x,z)>.9);}
  function camIn(a,b){let o=null;for(let t=.08;t<=1.001;t+=.04){const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t,c=cel(x,z),k=trench(x,z);const ok=k===2&&y<groundAt(x,z)-.2?zone(x,z)>0&&y<ceil(x,z)-.3:k===1?zone(x,z)>0||y>groundAt(x,z)+.2:y>groundAt(x,z)+.2;if(!ok)break;o={x,y,z,t};}return o&&o.t<.99?o:null;}
- return{build,clear,seen,H,open:(i,j)=>OPN.size>0&&OPN.has(kc(i,j)),zone,foot,at,near,signSite,pave,RAIL,under,canStep,camIn,get lines(){return LN;},get shapes(){return SH;},get joints(){return JN;},get cuts(){return CUTS;},get cells(){return PC;},trench,elbow:(x,z)=>ELB.size?ELB.get(kc(Math.round(x),Math.round(z))):undefined,onCross:(x,z)=>XC.has(kc(fl(x/CS),fl(z/CS)))};
+ return{build,clear,seen,H,open:(i,j)=>OPN.size>0&&OPN.has(kc(i,j)),zone,foot,at,near,signSite,pave,RAIL,under,canStep,camIn,get lines(){return LN;},get medians(){return MED;},get shapes(){return SH;},get joints(){return JN;},get cuts(){return CUTS;},get cells(){return PC;},trench,elbow:(x,z)=>ELB.size?ELB.get(kc(Math.round(x),Math.round(z))):undefined,onCross:(x,z)=>XC.has(kc(fl(x/CS),fl(z/CS)))};
 })();

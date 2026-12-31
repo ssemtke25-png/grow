@@ -114,7 +114,7 @@ save=DIAG.wrap("save",save);
   DIAG.end();
 })(last);
 document.getElementById('ver').textContent=`${GAME_V}판`;
-growCity268.ui();grow270.ui();growSocial273.ui();try{SCREEN890.ui();}catch(e){console.warn('화면 정리',e);}try{TRAVEL.arrive();}catch(e){console.warn('도착',e);}
-window.__ready=true;try{ALLEY510.start();}catch(e){console.warn('놀이 고르기',e);}try{if(typeof MUSE830!=='undefined'&&MUSE830)MUSE830.start();}catch(e){console.warn('박물관 마을',e);}
+growCity268.ui();grow270.ui();growSocial273.ui();try{SCREEN890.ui();}catch(e){console.warn('화면 정리',e);}try{KEEPER910.ui();}catch(e){console.warn('지킴이',e);}try{TRAVEL.arrive();}catch(e){console.warn('도착',e);}
+window.__ready=true;try{ALLEY510.start();}catch(e){console.warn('놀이 고르기',e);}try{if(typeof MUSE830!=='undefined'&&MUSE830)MUSE830.start();}catch(e){console.warn('박물관 마을',e);}try{if(typeof CONCERT850!=='undefined'&&CONCERT850)CONCERT850.start();}catch(e){console.warn('음악회',e);}
 window.__g={startPlace,startRoad,moveGhost,dropGhost,rotGhost,strokeCells,addStroke,rebuildRoads,roads,RR,built,showInfo,addressOf,refreshAll,cellOf,groundHit,camera,controls,get hero(){return hero},
   setTime:m=>{gameMin=m;},key,stopAll,scene,get RES(){return RES},drawn,addBuilt,check,B,tunnelProfile,groundAt,pickWalker,stateOf,buildTown,get sel(){return sel},lookAtPos};

@@ -26,7 +26,7 @@ const VILLAGE405=(()=>{
   if(g.m===12&&g.dd===7)L.push('메리 크리스마스!');if(g.m===1&&g.dd===1)L.push('새해 복 많이 받으세요!');
   if(W.rain)L.push(...(k?['비 온다! 웅덩이 조심!','나 우산 샀어요!']:['비 오는데 조심히 다니세요!','우산 챙기셨어요?']));else if(W.snow)L.push(...(k?['눈이다! 눈싸움해요!']:['눈길 미끄러우니 조심하세요!','눈 오는 날엔 붕어빵이죠!']));
   if(h<10&&h>=5)L.push('좋은 아침이에요!');else if(h>=18&&h<21)L.push('좋은 저녁이에요!','저녁은 드셨어요?');else if(h>=21||h<5)L.push(k?'졸려요… 안녕!':'늦었어요. 조심히 들어가세요!');
-  if(p&&p.n>0)L.push(...(k?[HERO+'다! 또 만났다!','안녕! 보고 싶었어요!']:['또 만났네요, 반가워요!',HERO+'님, 안녕하세요!','오늘도 마을을 돌아보시네요!']));else L.push(...(k?['우와, '+HERO+'다!','안녕하세요!']:['안녕하세요, '+HERO+'님!','처음 뵙네요. 반가워요!']));return pick(L);}
+  {const t=typeof KEEPER910!=='undefined'?KEEPER910.title:'';if(t)L.push(k?`우와, ${jo(t,'이다','다')}!`:`${t}님 아니세요? 반가워요!`);}if(p&&p.n>0)L.push(...(k?[HERO+'다! 또 만났다!','안녕! 보고 싶었어요!']:['또 만났네요, 반가워요!',HERO+'님, 안녕하세요!','오늘도 마을을 돌아보시네요!']));else L.push(...(k?['우와, '+HERO+'다!','안녕하세요!']:['안녕하세요, '+HERO+'님!','처음 뵙네요. 반가워요!']));return pick(L);}
  // 내 이야기를 먼저, 없으면 인사
  function line(r){const p=P(r),a=mine(r);if(a&&(!p||p.th!==(M.d.find(q=>q.rid===r.id)||{}).d||random()<.35))return[a,1];if(random()<(p?.55:.35)){const b=news1(r);if(b)return[b,0];}return[hi(r),0];}
  function met(r,th){const p=M.p[r.id]||(M.p[r.id]={n:0});p.n++;p.d=day();if(th)p.th=(M.d.find(q=>q.rid===r.id)||{}).d;const K=Object.keys(M.p);if(K.length>240)for(const k of K.sort((a,b)=>(M.p[a].d||0)-(M.p[b].d||0)).slice(0,60))delete M.p[k];save1();}

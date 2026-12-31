@@ -45,7 +45,7 @@ body.gm #growPlay{top:auto;bottom:calc(var(--dock) + 6px);left:var(--sl);right:v
  const typing=e=>/^(INPUT|TEXTAREA|SELECT)$/.test((e.target||{}).tagName||'');
 
  // ── 메뉴 (Esc) ── 열려 있는 동안 도시의 시간은 멈춤
- function open(){if(on||away())return;if(view&&!view.hidden)look(false);on=true;sub='';old=speed;speed=0;stopAll();closeInfo();B9.classList.remove('play890');menu.hidden=false;draw();const b=box.querySelector('button');if(b&&!TOUCH.on)b.focus({preventScroll:true});}
+ function open(){if(on||away())return;if(typeof KEEPER910!=='undefined')KEEPER910.close();if(view&&!view.hidden)look(false);on=true;sub='';old=speed;speed=0;stopAll();closeInfo();B9.classList.remove('play890');menu.hidden=false;draw();const b=box.querySelector('button');if(b&&!TOUCH.on)b.focus({preventScroll:true});}
  function close(){if(!on)return;on=false;menu.hidden=true;if(speed===0)speed=old;}
  const row=(t,s,f,c)=>{const b=btn(box,t,f,c);if(s)b.append(mk('small','',s));return b;},pass=f=>()=>{close();f();};
  function draw(){box.replaceChildren();const back=()=>{sub='';draw();};
@@ -64,6 +64,7 @@ body.gm #growPlay{top:auto;bottom:calc(var(--dock) + 6px);left:var(--sl);right:v
  // 키보드 : 가장 먼저 받음 (00_data). 열린 것이 있으면 원래대로 그것부터 닫히고, 아무것도 없을 때만 메뉴
  function key(e){if(!menu||!window.__ready)return;const esc=e.code==='Escape'||e.key==='Escape',tab=e.code==='Tab'||e.key==='Tab',eat=()=>{e.stopImmediatePropagation();e.preventDefault();};
   if(on){if(esc){eat();if(!e.repeat){if(sub){sub='';draw();}else close();}}else if(!tab&&!/^(Enter|Space|F\d+)$/.test(e.code))e.stopImmediatePropagation();else if(!/^F/.test(e.code))e.stopImmediatePropagation();return;}
+  if(typeof KEEPER910!=='undefined'&&KEEPER910.on){if(esc&&!typing(e)){eat();KEEPER910.close();}else if(!typing(e))e.stopImmediatePropagation();return;}
   if(!view.hidden){if(esc||tab){eat();if(!e.repeat)look(false);}return;}
   if(e.repeat||e.ctrlKey||e.altKey||e.metaKey)return;
   if(tab){if(typing(e)||away()||modal())return;eat();look(true);return;}
@@ -73,7 +74,7 @@ body.gm #growPlay{top:auto;bottom:calc(var(--dock) + 6px);left:var(--sl);right:v
   const f=btn(top,'',()=>ext('건물 찾기').click(),'t890');f.innerHTML=svg(IC.find)+'건물 찾기';f.id='find890';f.title='이름이나 주소로 건물 찾기';const m=btn(top,'',open,'t890');m.id='menu890b';m.innerHTML=svg(IC.menu)+`<span>${TOUCH.on?'설정':'메뉴'}</span>`+(TOUCH.on?'':' <small>Esc</small>');m.title='저장 · 소리 · 화면 · 조작법 · 메인화면';
   const P=mk('div');P.id='growPlay';const done=()=>B9.classList.remove('play890'),add=(k,t,fn,ti,c)=>{const b=btn(P,'',()=>{done();if(k!=='trip'&&$('grow271menu'))$('grow271menu').hidden=true;fn();},c);b.innerHTML=svg(IC[k])+`<span>${t}</span>`;b.title=ti;b.dataset.k=k;return b;};
   add('walk','주민<br>되어 보기',()=>$('bPlay').click(),'주민 크기로 작아져서 걷거나 차를 타요','big');
-  add('me','내 지킴이',()=>{if(!hero){$('bWho').click();return;}HERO320.show();},'옷 · 모자 · 가방 · 머리 · 남아 여아');
+  add('me','내 지킴이',()=>{if(typeof KEEPER910!=='undefined'){KEEPER910.show();return;}HERO320.show();},'칭호 · 등급 · 옷 갈아입기');
   add('go','놀러 가기',()=>{ALLEY510.show();const g=document.querySelector('#playPick510 button.go');if(g){const w=mk('div','gos');g.before(w);w.append(g);btn(w,'다른 건물 들어가기',()=>{g.click();INSIDE380.tour();},'go go2');}},'박물관 · 오락실 · 캠핑 · 낚시 · 기차');
   add('trip','힐링 여행',()=>$('grow271launch').click(),'기차 · 보트 · 관람차 · 케이블카 · 도시 둘러보기');
   const fo=add('look','따라가기',()=>$('bFollow').click(),'지킴이를 따라다니며 봐요'),sy=()=>fo.classList.toggle('on',$('bFollow').classList.contains('on'));new MutationObserver(sy).observe($('bFollow'),{attributes:true,attributeFilter:['class']});sy();B9.append(P);
