@@ -3,7 +3,7 @@
 // 3.8.0 : 날짜 바꾸기 — 지난 날수(gameMin)는 그대로 두고 달력만 CALSH 날만큼 옮김 (밭·축제가 흐트러지지 않음)
 let CALSH=0;try{if(!/[?&]demo/.test(location.search))CALSH=Math.round(+localStorage.getItem('grow_cal'))||0;}catch(e){}
 const GD=d0=>{const d=Math.max(0,d0+CALSH);return{y:2027+Math.floor(d/84),m:Math.floor((d%84)/7)+1,dd:d%7+1,dow:(5+d)%7,n:d0+1};};
-const GAME_V='9.1.0';
+const GAME_V='9.2.0';
 addEventListener('keydown',e=>{if(typeof SCREEN890!=='undefined')SCREEN890.key(e);},{capture:true});   // 8.9.0 : Esc 메뉴 · Tab 감상 (다른 단축키보다 먼저 살펴봄)
 // 본보기 마을 : 주소 뒤에 ?demo → data/game/sample_docheong.json 을 열어 보여 줌 (내 마을 저장과 따로 · 본보기는 저장 안 함)
 const DEMO=new URLSearchParams(location.search).has('demo');   // 판 번호 : 바꾸면 index.html 의 00_data.js?v= 도 같이 바꾸기

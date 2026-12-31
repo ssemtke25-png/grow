@@ -2,7 +2,7 @@
 // 79. 첨성대 음악회 (8.5.0) — 첨성대 광장 앞에서 늘 열리는 클라리넷 연주회
 //   · 가까이 가면 연주가 들리고, 「음악회 들어가기」를 누르면 주민들 사이에 앉아서 들음
 //   · 한 곡이 끝나면 박수 · 브라보 · 꽃다발. 준 꽃은 무대 앞에 쌓임 (이 컴퓨터에 저장)
-//   · 아침 7시부터 밤 9시까지. 밤에는 빈 무대에 팻말만
+//   · 아침 7시부터 밤 9시까지. 해가 지면 조명이 하나씩 켜짐 (낮에도 「저녁 조명」 단추로 볼 수 있음)
 //   · 연주자 : 주민 모형(data/game/people)의 몸 · 팔 · 머리를 바꿔 끼우고 클라리넷을 쥐여 줌 → 아래 WHO 만 고치면 됨
 //   · 소리 : data/game/concert 의 녹음 하나 → 아래 SONG 만 고치면 됨
 // ════════════════════════════════════════════════════════════════
@@ -92,6 +92,25 @@ const CONCERT850=(()=>{
  // 이젤에 세운 포스터
  function easel(mk,s=1){const g=new T.Group(),w='#9a6a42',L=[[new T.BoxGeometry(.05,1.5,.04),mx(-.36,.74,.02,-.13,0,.06),w],[new T.BoxGeometry(.05,1.5,.04),mx(.36,.74,.02,-.13,0,-.06),w],[new T.BoxGeometry(.05,1.45,.04),mx(0,.72,-.24,.20),w],[new T.BoxGeometry(.86,.05,.07),mx(0,.42,.08,-.13),w]],m=new T.Mesh(fuse(L),mk({vertexColors:true})),p=new T.Mesh(new T.PlaneGeometry(.72,.96),mk({map:poster()}));p.position.set(0,.92,.055);p.rotation.x=-.13;m.raycast=p.raycast=()=>{};g.add(m,p);g.scale.setScalar(s);return g;}
 
+ // ── 저녁 조명 (9.2.0) ── 불빛 번짐은 점 묶음 하나로, 빛 웅덩이 · 빛줄기는 그림 한 장으로 그림 (진짜 등을 늘리지 않아 느려지지 않음)
+ // 켜지는 차례 : 초롱 → 무대 줄전구 → 객석 줄전구 → 무대 빛 → 첨성대. 하나씩 천천히 밝아짐 (번쩍이지 않음)
+ const EVH=19.6;let EV=0;
+ const soft=(k,w,h,f)=>paper(k,w,h,(g)=>{const im=g.createImageData(w,h),d=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=f((x+.5)/w*2-1,(y+.5)/h),o=(y*w+x)*4,q=max(0,min(1,v))*255;d[o]=d[o+1]=d[o+2]=q;d[o+3]=255;}g.putImageData(im,0,0);});
+ const S01=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
+ const haloT=()=>soft('nlha',64,64,(x,v)=>{const q=hypot(x,v*2-1),e=max(0,1-q);return e*e*(.62+.38*e);});
+ // 빛 웅덩이 · 빛줄기 : 꼭짓점 색으로만 번지게 해서 그림 한 장도 읽지 않음 (느린 컴퓨터용)
+ const poolG=r=>{const a=[0,0,0],c=[1,1,1],ix=[],n=20,k=6;for(let j=1;j<=k;j++)for(let i=0;i<n;i++){const q=i/n*PI*2,u=j/k,v=S01(1-u);a.push(sin(q)*r*u,0,cos(q)*r*u);c.push(v,v,v);const p=1+(j-1)*n+i,p1=1+(j-1)*n+(i+1)%n;if(j===1)ix.push(0,p,p1);else ix.push(p-n,p,p1,p-n,p1,p1-n);}return geo3(a,c,ix);};
+ const beamG=()=>{const a=[],c=[],ix=[],X=[-1,-.72,-.40,0,.40,.72,1],Y=[0,.05,.12,.3,.5,.68,.8,.9,1],m=X.length;Y.forEach((v,j)=>{const w=.05+.42*v,k=S01(v*9)*(.95-.55*v)*S01((1-v)*3.2);X.forEach((x,i)=>{const b=S01(1-abs(x))*k;a.push(x*w,.5-v,0);c.push(b,b,b);if(i&&j){const p=j*m+i;ix.push(p-m-1,p-1,p,p-m-1,p,p-m);}});});return geo3(a,c,ix);};
+ const geo3=(a,c,ix)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.setIndex(ix);return g;};
+ const add=(map,c,o={})=>new T.MeshBasicMaterial({map,color:c,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,toneMapped:false,fog:false,...o});
+ // 번짐 묶음 : L=[x,y,z,켜지는 때]. set(때, 밝기)
+ function halos(L,size,c,at){const g=new T.BufferGeometry(),n=L.length,P=new Float32Array(n*3),K=new Float32Array(n*3),q=new T.Color(c);L.forEach((p,i)=>P.set(p.slice(0,3),i*3));g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('color',new T.BufferAttribute(K,3));const m=new T.Points(g,new T.PointsMaterial({size,map:haloT(),vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,fog:false}));m.raycast=()=>{};m.visible=false;let o=-1;
+  m.set=(t,k)=>{const w=k<.004?0:t*64+k*4096;if(w===o)return;o=w;m.visible=w>0;if(!w)return;for(let i=0;i<n;i++){const u=S01((t-L[i][3])/.9)*k;K[i*3]=q.r*u;K[i*3+1]=q.g*u;K[i*3+2]=q.b*u;}g.attributes.color.needsUpdate=true;};at.add(m);return m;}
+ // 줄전구 한 줄 : a→b 로 처지는 줄. L 에 줄 모양을, B 에 전구 자리를 넣음
+ function wire1(L,B,a,b,n,sag,t0,dt,r=.008){const pt=u=>[lerp(a[0],b[0],u),lerp(a[1],b[1],u)-sin(u*PI)*sag,lerp(a[2],b[2],u)];for(let i=0;i<n;i++){const p=pt(i/n),q=pt((i+1)/n),v=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length();L.push([cyl(r,r,l,5),new T.Matrix4().compose(V((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2),new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize()),V(1,1,1)),'#5a4636']);if(i)B.push([p[0],p[1]-.075,p[2],t0+i*dt]);}}
+ // 전구 알 : 낮에는 우윳빛, 켜지면 노란빛
+ function bulbs(B,r,at){const m=new T.InstancedMesh(new T.SphereGeometry(r,10,8),new T.MeshBasicMaterial({color:'#fff',toneMapped:false}),B.length),c=new T.Color();B.forEach((p,i)=>{m.setMatrixAt(i,mx(p[0],p[1],p[2]));m.setColorAt(i,c.set('#fff'));});m.raycast=()=>{};let o=-1;m.set=(t,n,day)=>{const w=t*64+n*4096+day*99991;if(w===o)return;o=w;for(let i=0;i<B.length;i++){const u=S01((t-B[i][3])/.7)*n,d=lerp(.42,.93,day);m.setColorAt(i,c.setRGB(lerp(d,1,u),lerp(d*.95,.90,u),lerp(d*.82,.60,u)));}m.instanceColor.needsUpdate=true;};at.add(m);return m;}
+
  // ════ 4. 음악회장 (들어간 곳) ════
  const W=19,D=17,SZ=-2.5,SR=1.75,SHH=.34,TZ=-6.2,PSC=.62,BS=[-1,1].flatMap(s=>[0,1,2].flatMap(r=>[0,1].map(i=>({s,r,i,x:s*(1.15+i*1.72),z:1.15+r*1.28})))),TOP1=.43,ME={x:.77,z:1.15};
  const FLW=['gd_rose','gd_tulip','gd_sunf','gd_hyd'];
@@ -99,14 +118,16 @@ const CONCERT850=(()=>{
   for(const b of BS)p.put('ybench',b.x,b.z,2,0);for(const e of[-1,1]){p.put('chorong',e*3.0,-2.9,e<0?2:0,0);p.put('chorong',e*5.6,1.2,e<0?2:0,1);p.put('chorong',e*1.9,6.9,e<0?2:0,0);p.put('yflow',e*4.6,-3.7,0,e<0?0:1);p.put('yflow',e*6.7,-3.7,0,2);p.put('ytree2',e*8.5,-6.6,0,s);p.put('ytree2',e*8.6,2.6,0,s);p.put('ytree2',e*8.4,7.2,0,s);p.put('ytree2',e*6.0,-7.4,0,s);}
   for(let z=-D/2+1;z<D/2;z+=2){p.put('ddol',-W/2+.3,z,1);p.put('ddol',W/2-.3,z,1);}for(let x=-W/2+1.5;x<W/2;x+=2)if(abs(x)>1.6)p.put('ddol',x,D/2-.3);
   p.spot(-6,4.6).spot(6,4.6).spot(-5.6,-1.2).spot(5.8,-1.2);p.t.obs=[[-SR-.3,SZ-SR-.2,SR+.3,SZ+SR+.2,.3],[-2.6,TZ-2.6,2.6,TZ+2.2,.3],[3.0,-.75,4.1,.05,.3]];p.post(-3.5,-1.35,.5);p.cast=cast;p.build=build;
-  const m=C.hooks({fl:[p],fix:1,hi:'첨성대 음악회에 잘 오셨어요!',job:'좋은 연주를 편하게 들으실 수 있게 자리를 안내해요!',talk:['연주를 가까이에서 들을 수 있어서 정말 좋아요!'],need:[...FLW]});m.title=()=>'첨성대 음악회';m.ground=paint;m.light=(X1,q)=>{C.outLight(q,.56);};const cl=m.closed;m.closed=()=>{const q=PL();if(q&&q.off){S().pl=null;try{q.off();}catch(e){console.warn(e);}}document.body.classList.remove('arcplay');G=null;SH.on=null;SH.hold=0;lamp0(0);document.body.classList.remove('con850');cl();};
+  const m=C.hooks({fl:[p],fix:1,hi:'첨성대 음악회에 잘 오셨어요!',job:'좋은 연주를 편하게 들으실 수 있게 자리를 안내해요!',talk:['연주를 가까이에서 들을 수 있어서 정말 좋아요!'],need:[...FLW]});m.title=()=>'첨성대 음악회';m.ground=paint;m.light=(X1,q)=>{const g=gameMin;gameMin=hr()*60;try{C.outLight(q,.56);}finally{gameMin=g;}};const cl=m.closed;m.closed=()=>{const q=PL();if(q&&q.off){S().pl=null;try{q.off();}catch(e){console.warn(e);}}document.body.classList.remove('arcplay');G=null;SH.on=null;SH.hold=0;lamp0(0);document.body.classList.remove('con850');cl();};
   m.tick=(X1,dt)=>{dt=min(dt,.1);tick(X1,dt);C.base(X1,dt);Q.floatTick(dt);};
-  m.more=(X1,L)=>{if(C.comB(X1,L))return;L.push(['자리에 앉아 듣기',()=>A.fade(()=>sit(),260),1]);if(SH.ph!=='play')L.push(['꽃다발 주기',()=>flowers()],['같이 사진 찍기',()=>photo()]);if(hypot(HE.x-3.5,HE.z+.2)<2.2)L.unshift(['포스터 보기',info]);};
+  m.more=(X1,L)=>{if(C.comB(X1,L))return;L.push(['자리에 앉아 듣기',()=>A.fade(()=>sit(),260),1],evB());if(SH.ph!=='play')L.push(['꽃다발 주기',()=>flowers()],['같이 사진 찍기',()=>photo()]);if(hypot(HE.x-3.5,HE.z+.2)<2.2)L.unshift(['포스터 보기',info]);};
   m.sp=()=>2.8;m.bar=(X1,b,bt)=>{bt(b,'오늘의 연주',info);};return m;};
  const paint=()=>C.ground(W,D,'concert',(g,rn)=>{g.fillStyle='#d9cdb6';C.rrect(g,-1.35,-1,2.7,D/2+1,.2);g.fill();g.beginPath();g.ellipse(0,SZ,4.2,3.3,0,0,7);g.fill();g.beginPath();g.ellipse(0,TZ,3.6,2.9,0,0,7);g.fill();C.rrect(g,-4.4,.35,8.8,4.2,.6);g.fill();
   // 돌바닥 결 : 크고 엷게
   g.save();g.beginPath();g.rect(-1.35,-1,2.7,D/2+1);g.ellipse(0,SZ,4.2,3.3,0,0,7);g.rect(-4.4,.35,8.8,4.2);g.clip();g.strokeStyle='rgba(120,100,74,.20)';g.lineWidth=.035;for(let j=-8;j<9;j++){g.beginPath();g.moveTo(-W/2,j*1.05);g.lineTo(W/2,j*1.05);g.stroke();for(let i=-8;i<9;i++){const x=i*1.5+(j&1?.75:0);g.beginPath();g.moveTo(x,j*1.05);g.lineTo(x,j*1.05+1.05);g.stroke();if(rn()<.35){g.fillStyle=rn()<.5?'rgba(255,250,235,.22)':'rgba(140,116,84,.12)';g.fillRect(x+.03,j*1.05+.03,1.44,.99);}}}g.restore();});
  let G=null;
+ // 저녁 조명 단추 : 낮에 들어와도 볼 수 있게. 해가 지듯 천천히 바뀜
+ const hr=()=>G&&G.mx>0?lerp(hour(),EVH,S01(G.mx)):hour(),evB=()=>[EV?'조명 끄기':'저녁 조명',()=>{EV=EV?0:1;A.key();}];
  // 저녁 무대 조명 : 방 재질에 따뜻한 빛 한 점을 보탬 (낮에는 끔)
  const LU=()=>MYHOME.kit.LU;function lamp0(on){const L=LU();if(!L||!L.uFi||L.fOn===on)return;L.fOn=on;L.uFc.value.setRGB(0,0,0);const sc=MYHOME.kit.sc&&MYHOME.kit.sc();if(sc)sc.traverse(o=>{if(o.material)for(const m of[].concat(o.material))m.needsUpdate=true;});}
  {const s=document.createElement('style');s.textContent='body.con850 .mh-top small{font-size:0!important}';document.head.append(s);}
@@ -118,13 +139,24 @@ const CONCERT850=(()=>{
  const listen=(p,dt)=>{const s=p.st8;if(p.give8){give8(p,dt);return;}const c=SH.ph==='clap'&&SH.t<CLAP-2.5,t=G?G.t:0;hipKid(p,s.x,TOP1+.075,s.z,PI+sin(t*.4+p.ph8)*.05,SH.ph==='play'?sin(t*1.12+p.ph8*.2)*.035:0);p.sw=c?9+abs(sin(t*8+p.ph8))*.32:2.6;p.sm=c?1:SH.ph==='play'?((t*.1+p.ph8)%1<.4?1:0):p.sm;};
  // 아이 하나가 꽃다발을 들고 나감
  function give8(p,dt){const g=p.give8;g.t+=dt;p.y=0;p.ln=0;if(g.k===0){if(run(p,g.x,SZ+SR+.62,2.3,dt)){g.k=1;g.t=0;}}else if(g.k===1){p.h+=wrap(PI-p.h)*min(1,dt*8);p.sw=6;p.sm=1;if(g.t>.5&&!g.f){g.f=1;fly(g.m,g.id,p.x,.85,p.z-.2);g.m=null;}if(g.t>1.7)g.k=2;}else if(run(p,p.st8.x,p.st8.z+.62,2.1,dt)||g.t>9)p.give8=null;if(g.m)g.m.position.set(p.x+sin(p.h)*.30,.62,p.z+cos(p.h)*.30);}
- function build(X1){const s=C.reset(),root=A.O().root;s.cc=1;G={root,t:0,fly:[],P:null,pile:[],seat:0,at:.55};SH.on=[phase];document.body.classList.add('con850');lamp0(hour()>=16.6||hour()<7.2?1:0);
+ function build(X1){const s=C.reset(),root=A.O().root;s.cc=1;G={root,t:0,fly:[],P:null,pile:[],seat:0,at:.55};SH.on=[phase];document.body.classList.add('con850');G.mx=EV;G.lt=0;lamp0(EV||hour()>=16.6||hour()<7.2?1:0);
   const cm=new T.Mesh(MINI300.geo('cheom'),MYHOME.kit.lit(new T.MeshLambertMaterial({map:MINI300.sheet('duty7')})));cm.scale.setScalar(.80);cm.position.set(0,0,TZ);cm.raycast=()=>{};root.add(cm);
   const st=stageG(A.plain,SR,SHH);st.position.set(0,0,SZ);root.add(st);const e=easel(A.plain,.92);e.position.set(3.5,0,-.35);e.rotation.y=-.42;root.add(e);
-  // 줄전구 : 무대 양옆 기둥에서 첨성대 앞으로
-  const P=[[-3.0,-1.3],[-2.9,-4.2],[2.9,-4.2],[3.0,-1.3]],L=[],B8=[];for(const[x,z]of P)L.push([cyl(.035,.045,2.75,10),mx(x,1.375,z),'#8a5a38'],[new T.SphereGeometry(.06,10,8),mx(x,2.77,z),'#f0d9a6']);for(let k=0;k<3;k++){const a=P[k],b=P[k+1],n=9,pt=u=>[lerp(a[0],b[0],u),2.70-sin(u*PI)*.34,lerp(a[1],b[1],u)];for(let i=0;i<n;i++){const p=pt(i/n),q=pt((i+1)/n),v=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=v.length();L.push([cyl(.008,.008,l,5),new T.Matrix4().compose(V((p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2),new T.Quaternion().setFromUnitVectors(V(0,1,0),v.normalize()),V(1,1,1)),'#5a4636']);if(i)B8.push([p[0],p[1]-.075,p[2]]);}}
-  const pm=new T.Mesh(fuse(L),A.plain({vertexColors:true}));pm.raycast=()=>{};root.add(pm);G.bm=new T.MeshBasicMaterial({color:'#ffe6a6'});const bl=new T.InstancedMesh(new T.SphereGeometry(.055,10,8),G.bm,B8.length);B8.forEach((p,i)=>bl.setMatrixAt(i,mx(...p)));bl.raycast=()=>{};root.add(bl);
-  const gt=paper('gl',64,64,(g,w)=>{const q=g.createRadialGradient(32,32,1,32,32,31);q.addColorStop(0,'rgba(255,222,150,.85)');q.addColorStop(.4,'rgba(255,205,120,.28)');q.addColorStop(1,'rgba(255,200,110,0)');g.fillStyle=q;g.fillRect(0,0,w,w);});G.gm=new T.SpriteMaterial({map:gt,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0});B8.forEach((p,i)=>{if(i%2)return;const s=new T.Sprite(G.gm);s.position.set(...p);s.scale.setScalar(.75);s.raycast=()=>{};root.add(s);});
+  // 줄전구 : 무대 양옆 기둥에서 첨성대 앞으로, 그리고 객석 위로
+  const P=[[-3.0,-1.3],[-2.9,-4.2],[2.9,-4.2],[3.0,-1.3]],PB=[[-4.5,5.3],[4.5,5.3]],L=[],B=[],h=2.70;for(const[x,z]of[...P,...PB])L.push([cyl(.035,.045,2.75,10),mx(x,1.375,z),'#8a5a38'],[new T.SphereGeometry(.06,10,8),mx(x,2.77,z),'#f0d9a6']);
+  const at=p=>[p[0],h,p[1]];for(let k=0;k<3;k++)wire1(L,B,at(P[k]),at(P[k+1]),9,.34,1.3+k*.5,.055);
+  wire1(L,B,at(P[0]),at(PB[0]),11,.36,2.9,.08);wire1(L,B,at(P[3]),at(PB[1]),11,.36,2.9,.08);wire1(L,B,at(PB[0]),at(PB[1]),13,.42,3.8,.05);
+  const pm=new T.Mesh(fuse(L),A.plain({vertexColors:true}));pm.raycast=()=>{};root.add(pm);G.B=bulbs(B,.055,root);G.H1=halos(B.slice(0,24),.95,'#ffcf86',root);G.H3=halos(B.slice(24),.5,'#ffcf86',root);
+  // 초롱 여섯 : 속에서 번지는 빛 + 바닥에 떨어지는 빛
+  const J=[[3.0,-2.9],[5.6,1.2],[1.9,6.9]].flatMap(([x,z],i)=>[-1,1].map(e=>[e*(x+.27),1.65,z,.2+i*.3]));G.H2=halos(J,1.5,'#ff9f5c',root);G.JP=J.map(p=>pool(p[0],.022,p[2],1.1,'#ffb070',p[3]));
+  // 무대 : 바닥 빛 · 둘레 빛 · 빛줄기 둘
+  G.SP=[pool(.12,SHH+.012,SZ+.10,1.62,'#ffdfa0',4.6),pool(0,.020,SZ+.5,3.0,'#ffb765',4.4)];G.BE=[-1,1].map(e=>{const a=V(e*2.96,2.62,-1.42),b=V(.12-e*.10,SHH,SZ+.12),m=new T.Mesh(beamG(),add(null,'#ffe2ac',{side:T.DoubleSide,vertexColors:true}));m.raycast=()=>{};m.visible=false;m.matrixAutoUpdate=false;root.add(m);return{m,a,b};});
+  // 첨성대 : 아래에서 올려 비춘 빛 (같은 모양을 한 겹 더해 아래만 밝게)
+  {const g0=MINI300.geo('cheom'),g=new T.BufferGeometry(),p=g0.attributes.position,c=new Float32Array(p.count*3);if(g0.index)g.setIndex(g0.index);g.setAttribute('position',p);g.setAttribute('uv',g0.attributes.uv);for(let i=0;i<p.count;i++){const u=clamp(p.getY(i)/4,0,1),k=.95*Math.pow(1-u*.86,1.5);c[i*3]=k;c[i*3+1]=k*lerp(.72,.62,u);c[i*3+2]=k*lerp(.40,.62,u);}g.setAttribute('color',new T.BufferAttribute(c,3));const m=new T.Mesh(g,add(MINI300.sheet('duty7'),'#fff',{vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));m.scale.setScalar(.80);m.position.set(0,0,TZ);m.raycast=()=>{};m.visible=false;root.add(m);G.CL=m;}
+  // 별과 달
+  {const n=170,a=new Float32Array(n*3),c=new Float32Array(n*3);let s1=7;const rn=()=>(s1=(s1*16807)%2147483647)/2147483647;for(let i=0;i<n;i++){const t=rn()*PI*2,e=.03+rn()*rn()*1.2,k=.35+rn()*.65;a.set([sin(t)*cos(e)*52,sin(e)*52,cos(t)*cos(e)*52],i*3);c.set([k,k*.96,k*(.84+rn()*.16)],i*3);}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));g.setAttribute('color',new T.BufferAttribute(c,3));G.ST=new T.Points(g,new T.PointsMaterial({size:5,sizeAttenuation:false,map:haloT(),vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,opacity:0,toneMapped:false,fog:false}));G.ST.frustumCulled=false;G.ST.visible=false;G.ST.raycast=()=>{};root.add(G.ST);
+   const mt=paper('nlmo',128,128,(g,w)=>{const q=g.createRadialGradient(64,64,20,64,64,62);q.addColorStop(0,'rgba(255,240,205,.42)');q.addColorStop(1,'rgba(255,240,205,0)');g.fillStyle=q;g.fillRect(0,0,w,w);g.fillStyle='#fff4d6';g.beginPath();g.arc(64,64,22,0,7);g.fill();g.fillStyle='rgba(226,205,160,.55)';for(const[x,y,r]of[[57,58,5],[70,66,6.5],[62,74,4]]){g.beginPath();g.arc(x,y,r,0,7);g.fill();}});G.MO=new T.Sprite(new T.SpriteMaterial({map:mt,transparent:true,depthWrite:false,opacity:0,toneMapped:false,fog:false}));G.MO.scale.setScalar(9);G.MO.position.set(-16.5,7.3,-44);G.MO.raycast=()=>{};G.MO.visible=false;root.add(G.MO);}
+  function pool(x,y,z,r,c,t){const m=new T.Mesh(poolG(r),add(null,c,{vertexColors:true}));m.position.set(x,y,z);m.raycast=()=>{};m.visible=false;m.t0=t;root.add(m);return m;}
   C.treesOut&&0;pile();if(SH.ph==='play'){SH.ph='rest';SH.t=REST-3.2;if(AU){AU.pause();try{AU.currentTime=0;}catch(e){}}}else if(SH.ph==='clap')go1('rest');SH.t=max(SH.t,REST-5.5);}
  // 무대 앞에 쌓인 꽃다발
  const spotOf=i=>{const n=15,r=floor(i/n),a=(i%n-(n-1)/2)*.165+(r%2?.08:0);return[sin(a)*(SR+.18+r*.02),SHH*.45,SZ+cos(a)*(SR+.18)+r*.02,a];};
@@ -134,19 +166,27 @@ const CONCERT850=(()=>{
  const Y1=()=>SHH+(G&&G.P?1.0*PSC:.6);
  function phase(p){if(!G)return;A.key();if(p==='clap'){G.cl=0;G.kid=1.6;if(G.P)setTimeout(()=>{if(G&&G.P)G.P.bow();},900);const L=folk();[500,1300,2300].forEach((t,i)=>setTimeout(()=>{if(G&&SH.ph==='clap'){const q=pick(L);if(q)bub(q,['브라보!','와, 정말 멋져요!','최고예요!'][i],2.2);}},t));if(PL()&&PL().k==='hear')say('연주가 끝났어요! 박수를 치거나 꽃다발을 줘 볼까요?');}
   else if(p==='play'){say(`${WHO.name}의 「${SONG.title}」 연주가 시작돼요. 쉿!`);if(PL()&&PL().k==='hear')PL().c0=0;}}
- function tick(X1,dt){if(!G)return;G.t+=dt;if(SH.ph==='rest'&&I8.open(X1.o)===false)SH.hold=1;show(dt,1);
+ function tick(X1,dt){if(!G)return;G.t+=dt;if(SH.ph==='rest'&&I8.open(X1.o)===false&&!EV){SH.hold=1;G.shut=1;}else if(G.shut&&(!PL()||PL().k==='hear')){G.shut=0;SH.hold=0;}show(dt,1);
   if(!G.P){if(KIT){G.P=player(A.plain);G.P.G.scale.setScalar(PSC);G.P.G.position.set(.12,SHH,SZ+.10);G.root.add(G.P.G);}else kit();}else G.P.tick(dt,SH.ph==='play'||SH.ph==='rest'&&SH.t>REST-1.4,SH.ph==='clap'||G.sm);
   if(G.at>0&&(G.at-=dt)<=0&&!PL())sit();
-  const n=clamp(1-(ez(5.6,7.4,hour())*(1-ez(17.4,19.2,hour()))),0,1);G.bm.color.setRGB(lerp(.98,1.25,n),lerp(.90,1.02,n),lerp(.72,.66,n));G.gm.opacity=n*.75;{const L=LU();if(L&&L.fOn){L.uFi.value.set(.1,1.75,SZ+1.5,6.6);const k=n*.46;L.uFc.value.setRGB(k,.74*k,.46*k);}else if(n>.15)lamp0(1);}
+  lights(dt);
   if(SH.ph==='clap'){G.cl=(G.cl||0)-dt;if(G.cl<0&&SH.t<CLAP-2.5){G.cl=.9;clapS(26,1-ez(CLAP-6,CLAP-2,SH.t)*.6);}if(G.kid>0&&(G.kid-=dt)<=0){const L=folk().filter(p=>p.age<14&&!p.give8&&p.st8);if(L.length){const p=pick(L),id=pick(FLW),m=mesh(id);G.root.add(m);p.x=p.st8.x;p.z=p.st8.z+.62;p.y=0;p.ln=0;p.pt=null;p.give8={k:0,t:0,m,id,x:p.st8.x<0?-.75:.95};}}}
   for(const f of G.fly){f.t+=dt/.85;const u=min(1,f.t),e=u*u*(3-2*u);f.m.position.set(lerp(f.a[0],.10,e),lerp(f.a[1],Y1(),e)+sin(u*PI)*.35,lerp(f.a[2],SZ+.42,e));f.m.rotation.y=u*4;if(u>=1&&!f.d){f.d=1;f.w=1.1;SFX.tune([[76],[79],[84]],.08,.3,.09);float('♥',.1,Y1()+.75,SZ+.3,'#ff9fb0',1.3);if(G.P&&!f.q)G.P.bow();}if(f.d&&(f.w-=dt)<=0){G.root.remove(f.m);f.x=1;got(f.id);}}G.fly=G.fly.filter(f=>!f.x);}
+
+ // 저녁 조명을 차례로 켬. n 밤의 정도 · G.lt 켜지기 시작한 뒤 흐른 시간
+ function lights(dt){G.mx=clamp(G.mx+(EV?dt:-dt)/3.6,0,1);const h=hr(),n=clamp(1-(ez(5.6,7.4,h)*(1-ez(17.4,19.2,h))),0,1),late=EV||SH.ph!=='rest'||h<H1&&h>12?1:0;G.nt=n;
+  if(n>.45){if(!G.lt&&G.t>.8)say(late?'저녁 조명이 하나씩 켜져요!':'오늘 음악회는 끝났어요. 내일 또 만나요!');if(G.t>.8)G.lt=min(9,G.lt+dt);}else if(n<.05)G.lt=0;G.la=(G.la===undefined?late:G.la+(late-G.la)*min(1,dt*1.2));if(abs(G.la-late)<.01)G.la=late;
+  const t=G.lt,la=G.la,k=u=>S01((t-u)/1.4)*n;G.B.set(t,n,1-n);G.H1.set(t,n);G.H3.set(t,n);G.H2.set(t,n);for(const m of G.JP){const o=k(m.t0)*.34;m.visible=o>.004;m.material.opacity=o;}G.SP.forEach((m,i)=>{const o=k(m.t0)*[.42,.36][i]*la;m.visible=o>.004;m.material.opacity=o;});
+  {const o=k(5.2)*.80;G.CL.visible=o>.004;G.CL.material.opacity=o;}{const o=S01((n-.5)*2);G.ST.visible=G.MO.visible=o>.01;G.ST.material.opacity=o*.95;G.MO.material.opacity=o;}
+  const cam=A.cam?A.cam():null;if(cam)G.H2.position.set(cam.position.x,cam.position.y-1.65,cam.position.z+.8).setLength(.26);for(const q of G.BE){const o=k(4.5)*.26*la;q.m.visible=o>.004;q.m.material.opacity=o;if(!q.m.visible)continue;const c=q.c||(q.c=V(0,0,0)),y=q.y||(q.y=q.a.clone().sub(q.b)),l=y.length();const e=cam?cam.position:V(0,2,5);c.copy(q.a).add(q.b).multiplyScalar(.5);const z=V(e.x-c.x,e.y-c.y,e.z-c.z),x=V(0,0,0).crossVectors(y,z).normalize().multiplyScalar(1.25);z.crossVectors(x,y).normalize();q.m.matrix.makeBasis(x,y,z).setPosition(c);q.m.matrixWorldNeedsUpdate=true;}
+  const L=LU();if(L&&L.fOn){L.uFi.value.set(.1,1.75,SZ+1.5,6.6);const u=k(.6)*(.22+.20*S01((t-4.4)/1.6)*la);L.uFc.value.setRGB(u,.74*u,.46*u);}else if(n>.15)lamp0(1);}
 
  // ── 앉아서 듣기 ──
  let vw=0;
  function sit(){if(!G||PL())return;stop(1);const st=TOP1;let cp=0,br=0,sh=0,c1=0;const pl={k:'hear',at:[.05,ME.z+.45,PI],bye:'',c0:0,
-   tick(dt){setHE(ME.x,0,ME.z,PI);HE.gy=.4;cp=max(0,cp-dt);br=max(0,br-dt);this.c0+=dt;hud(SH.ph==='play'?`${SONG.title} <b>${WHO.name}</b>`:SH.ph==='rest'?'<b>곧 시작해요</b>':'<b>짝짝짝!</b>');if(SH.ph!==c1){c1=SH.ph;A.key();}},
+   tick(dt){setHE(ME.x,0,ME.z,PI);HE.gy=.4;cp=max(0,cp-dt);br=max(0,br-dt);this.c0+=dt;hud(SH.ph==='play'?`${SONG.title} <b>${WHO.name}</b>`:SH.ph==='rest'?(G.shut&&!EV?'<b>내일 또 만나요</b>':'<b>곧 시작해요</b>'):'<b>짝짝짝!</b>');if(SH.ph!==c1){c1=SH.ph;A.key();}},
    pose(d){const s=HS,u=cp>0?abs(sin(G.t*13)):0,o={sit:1,live:1,h:PI,x:ME.x,y:st+.065-d.hip*s,z:ME.z-.05,nod:SH.ph==='play'?.02+sin(G.t*1.12)*.03:0,tilt:SH.ph==='play'?sin(G.t*1.12)*.03:0};if(br>0)return{...o,hr:[-.46,1.86,.10],hl:[.46,1.86,.10],hs:16,fx:5};if(cp>0)return{...o,hr:[-.06-u*.16,1.06,.50],hl:[.06+u*.16,1.06,.50],hs:34,fx:5};return{...o,hr:[-.20,.74,.34],hl:[.20,.74,.34],hs:10,fx:SH.ph==='play'?1:0};},
-   btns(){const L=[];if(SH.ph==='clap'||SH.ph==='rest'&&SH.t<REST-5)L.push(['꽃다발 주기',flowers,1],['같이 사진 찍기',photo]);if(SH.ph!=='play')L.push(['박수 치기',()=>{cp=2.2;clapS(16,1.1);for(const p of folk())if(random()<.4)p.sm=1.4;}],['브라보!',()=>{br=1.6;bub(HE,'브라보!',1.7);C.speak('브라보!',{p:1.25});SFX.tune([[72,76],[79,84]],.1,.3,.08);if(G.P&&SH.ph!=='play')G.P.bow();}]);L.push([['가까이 보기','옆에서 보기','자리에서 보기'][vw],()=>{vw=(vw+1)%3;A.key();},SH.ph==='play'],['일어나기',()=>stop()]);return L;},
+   btns(){const L=[];if(SH.ph==='clap'||SH.ph==='rest'&&SH.t<REST-5)L.push(['꽃다발 주기',flowers,1],['같이 사진 찍기',photo]);if(SH.ph!=='play')L.push(['박수 치기',()=>{cp=2.2;clapS(16,1.1);for(const p of folk())if(random()<.4)p.sm=1.4;}],['브라보!',()=>{br=1.6;bub(HE,'브라보!',1.7);C.speak('브라보!',{p:1.25});SFX.tune([[72,76],[79,84]],.1,.3,.08);if(G.P&&SH.ph!=='play')G.P.bow();}]);L.push([['가까이 보기','옆에서 보기','자리에서 보기'][vw],()=>{vw=(vw+1)%3;A.key();},SH.ph==='play'],evB(),['일어나기',()=>stop()]);return L;},
    cam(a,b){const k=tall()?1.5:1,w=sin(G.t*.10),s=vw;if(s===0){a.set(-.10+w*.22,1.98+.5*(k-1),ME.z+2.75*k);b.set(.16,.98,SZ);}else if(s===1){a.set(.95+w*.30,SHH+.98,SZ+3.35);b.set(.12,SHH+.72,SZ);}else{a.set(-4.0*k+w*.3,1.72,SZ+3.15*k);b.set(.62,.80,SZ+.55);}A.O().yaw=atan2(a.x-b.x,a.z-b.z);},
    off(){HE.gy=0;}};Q.begin({...pl,bg:.0,fast:0});HE.h=PI;}
  // ── 꽃다발 : 골라서 들고 나가 건네고 돌아옴 ──
@@ -179,6 +219,8 @@ const CONCERT850=(()=>{
   const st=stageG(o=>lam({...o,color:'#cfc3b6'}),1.25,.22);st.position.set(0,0,CZ);g.add(st);const e=easel(lam,.86);e.position.set(2.15,0,CZ+.75);e.rotation.y=-.35;g.add(e);
   if(typeof GREEN520!=='undefined'&&GREEN520&&GREEN520.bag){const L=benchP.map(([x,z,a])=>['fsBench',x,0,z,PI-a,.92]);for(const s of[-1,1])L.push(['fsFlower',s*1.75,0,CZ+.95,s,1.5],['fsBush',s*1.95,0,CZ-.1,s,.62],['fsFlower',s*2.0,0,CZ+.45,s*2,1.3]);const m=GREEN520.bag(L,'nat');m.raycast=()=>{};g.add(m);}
   CT.sg=new T.Group();const pw=paper('zz',256,128,(g,w,h)=>{g.fillStyle='#fff6df';g.fillRect(0,0,w,h);g.strokeStyle='#a8744a';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);g.fillStyle='#6a4a2c';g.textAlign='center';g.textBaseline='middle';fitT(g,'내일 또 만나요',w/2,h/2+3,38,w-40);});const pm=new T.Mesh(fuse([[cyl(.03,.03,.62,8),mx(0,.31,0),'#9a6a42'],[new T.BoxGeometry(.98,.50,.04),mx(0,.80,0),'#9a6a42']]),lam({vertexColors:true})),pp=new T.Mesh(new T.PlaneGeometry(.92,.45),lam({map:pw}));pp.position.set(0,.80,.024);CT.sg.add(pm,pp);CT.sg.position.set(0,.22,CZ+.1);g.add(CT.sg);
+  // 저녁 조명 : 무대를 두른 기둥 넷과 줄전구 · 무대 빛
+  {const P=[[-1.75,CZ+1.05],[-1.55,CZ-1.45],[1.55,CZ-1.45],[1.75,CZ+1.05]],L=[],B=[],h=2.15,at=p=>[p[0],h,p[1]];for(const[x,z]of P)L.push([cyl(.03,.04,h+.04,8),mx(x,h/2,z),'#8a5a38'],[new T.SphereGeometry(.05,8,6),mx(x,h+.05,z),'#f0d9a6']);for(let k=0;k<3;k++)wire1(L,B,at(P[k]),at(P[k+1]),7,.26,.2+k*.6,.09,.009);wire1(L,B,at(P[0]),at(P[3]),8,.22,2.0,.09,.009);const m=new T.Mesh(fuse(L),lam({vertexColors:true}));g.add(m);CT.B=bulbs(B,.055,g);CT.H=halos(B,.62,'#ffcf86',g);const po=(r,y,z,c)=>{const q=new T.Mesh(poolG(r),add(null,c,{vertexColors:true}));q.position.set(0,y,z);q.visible=false;g.add(q);return q;};CT.SP=[po(1.22,.235,CZ+.05,'#ffdfa0'),po(3.4,.05,CZ+.9,'#ffb765')];CT.lt=0;CT.w=-1;}
   // 앉아서 듣는 주민 여덟
   const K=[['girl',9],['boy',10],['woman',34],['man',41],['grandma',68],['boy',8],['woman',52],['girl',11]];CT.L=benchP.flatMap(([x,z,a],i)=>[-.36,.36].map((d,j)=>{const k=K[i*2+j];return{r:{id:'광장음악'+i+j+o.i0,age:k[1],place:''},k:k[0],h:-a,x:x+d*cos(a),z:z-.02+d*sin(a),ph:(i*2+j)*1.7,s:k[1]<14?.43:.58};}));
   g.traverse(m=>{if(m.isMesh){m.receiveShadow=true;m.raycast=()=>{};}});scene.add(g);g.updateMatrixWorld(true);dirt();}
@@ -188,6 +230,7 @@ const CONCERT850=(()=>{
   const p=typeof PLAY!=='undefined'&&PLAY.on&&hero?hero.position:camera.position;
   if(now>CT.at){CT.at=now+600;let b=null,d=115;for(const o of built)if(o.k==='starPlaza'&&o.t>=.99&&o.g){const e=hypot(o.g.position.x-camera.position.x,o.g.position.y-camera.position.y,o.g.position.z-camera.position.z);if(e<d){d=e;b=o;}}if(CT.o&&!built.includes(CT.o))drop();if(b!==CT.o){if(b)place(b);else drop();}if(CT.g&&!KIT)kit();}
   if(!CT.g){if(vol>.01||duck<1)hushAll();return;}CT.t+=dt;const on=open();if(CT.sg.visible===on){CT.sg.visible=!on;dirt();}
+  {const v=typeof grow270!=='undefined'?grow270.visualHour():null,h=v==null?hour():v,n=clamp(1-(ez(5.6,7.4,h)*(1-ez(17.4,19.2,h))),0,1);CT.lt=n>.35?min(6,CT.lt+dt):n<.05?0:CT.lt;const t=CT.lt,o=S01((t-3)/1.4)*n*(on?1:.35),w=round(t*30)+round(n*60)*1e3+(on?1e6:0);if(w!==CT.w){CT.w=w;CT.B.set(t,n,1-n);CT.H.set(t,n);CT.SP.forEach((m,i)=>{m.visible=o>.004;m.material.opacity=o*[.5,.42][i];});}}
   if(!CT.P&&KIT){CT.P=player(lam);CT.P.G.scale.setScalar(CS1);CT.P.G.position.set(.08,.22,CZ+.05);CT.g.add(CT.P.G);}
   wv.set(0,1,CZ).applyMatrix4(CT.g.matrixWorld);const d=hypot(wv.x-p.x,wv.y-p.y,wv.z-p.z),near=on?Math.pow(clamp(1-(d-9)/46,0,1),1.7)*.95:0;
   if(CT.P){const v=on&&hypot(wv.x-camera.position.x,wv.y-camera.position.y,wv.z-camera.position.z)<75;CT.P.G.visible=v;if(v)CT.P.tick(dt,SH.ph==='play',SH.ph==='clap');}
