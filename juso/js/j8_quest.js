@@ -7,8 +7,8 @@ const kidS=()=>S.kid.n.slice(1),shuffle=L=>{for(let i=L.length;i--;){const j=flo
 SV.put=()=>{try{localStorage.setItem('juso_save1',JSON.stringify(SV.d));}catch(e){}};
 // ── 심부름 차례 ──
 function questUp(){const i=S.sg.i,p=TW.lots.find(L=>L.k==='post'),b=[...TW.lots].reverse().find(L=>L.k==='bakery'&&L.lane===undefined),l=TW.lanes.filter(l=>l.k!==S.tgt.lane).sort((a,b)=>b.x-a.x)[0];S.jobs=[{t:'shop',L:p,n:'우체국',chev:1,w:'myeong'},{t:'shop',L:b,n:'빵집',chev:1,no:1,w:'juso'},{t:'spot',l,n:'숲속 쉼터',w:'jijeom'},{t:'home',L:S.tgt,n:'친구네 집'}];S.ji=0;S.job=null;const q=NPN[i].split(' '),r=rng(i*31+7+l.x),a=x=>String(+x+floor(r()*30)).padStart(4,'0');S.npn=`${q[0]} ${a(q[1])} ${a(q[2])}`;spotUp(l);}
-function jobGo(i,quiet){S.ji=i;const J=S.job=S.jobs[i];S.ph='go';S.path=null;S.rt=0;S.jt=S.t;S.nav=!!J.chev||J.t!=='shop';SV.d.run={i:S.sg.i,ji:i,seed:S.seed,kid:S.kid,tgt:TW.lots.indexOf(S.tgt)};SV.put();goal();if(quiet)return;
- if(i===0)say('juso',`${S.sg.s}에 왔어요! 먼저 우체국에 들러 소포를 찾아요. 노란 화살표를 따라가요.`,6);
+function jobGo(i,quiet){S.ji=i;H.face=1;const J=S.job=S.jobs[i];S.ph='go';S.path=null;S.rt=0;S.jt=S.t;S.nav=!!J.chev||J.t!=='shop';SV.d.run={i:S.sg.i,ji:i,seed:S.seed,kid:S.kid,tgt:TW.lots.indexOf(S.tgt)};SV.put();goal();if(quiet)return;
+ if(i===0)say('juso',`${S.sg.s}에 왔어요! 먼저 우체국에 들러 소포를 찾아요. 키보드 ↑만 꾹 누르면 노란 화살표를 따라가요!`,7);
  if(i===1){const n=S.jobs[0].L.no,m=J.L.no;say('juso',`이제 빵집이에요! 우체국이 ${n}번, 빵집이 ${m}번이니까 ${round((m-n)/10)*100}미터쯤 앞이에요. 화살표를 따라가면서 번호가 커지는 걸 봐요.`,8);}
  if(i===2)say('jijeom',`어? ${J.l.n} 끝 숲에서 누가 부르는 소리가 나요. 가 봐요!`,6);
  if(i===3)say('juso',`이제 ${kidS()}네 집으로 가요! 주소는 ${S.tgt.road} ${S.tgt.no}번이에요.`,6);}

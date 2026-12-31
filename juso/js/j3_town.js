@@ -79,7 +79,7 @@ function buildTown(sg,seed=1){const R=rng(seed*7919+13),root=new T.Group(),B={to
  for(let n=0;n<230;n++){const x=-120+R()*560,z=(R()<.5?-1:1)*(40+R()*230);if(!free(x,z,11)||hypot(x-PX,z)<PR+8||x<-20&&abs(z)<50)continue;far(x,z,1.1+R()*.6);}
  for(const l of t.lanes)for(const e of[-1,1]){B.nat.add(model('fsBench'),wm4(l.x+e*6.5,.17,l.dir*(l.z1+8),e<0?PI/2:-PI/2,1.9));}
  for(let i=0;i<15;i++)for(const e of[-1,1]){const x=i*20+10;if(t.lanes.some(l=>abs(l.x-x)<11&&l.dir===e))continue;B.nat.add(model('wfPlant'),wm4(x-5,.16,e*(SW-.5),e<0?PI:0,1.9));if(R()<.5)B.nat.add(model('fsBench'),wm4(x-7.6,.16,e*(SW-1.5),e<0?0:PI,1.8));}
- for(const L of t.lots)if(L.lane!==undefined)for(const k of[-1,1])B.nat.add(model(R()<.5?'fsFlower':'fsBush'),wm4(L.px+(L.face>0?-1:1)*.7,.1,L.pz+k*(1.6+R())+(k>0?9:0)*L.x*0,R()*6,3.2));
+ for(const L of t.lots)if(L.lane!==undefined)for(const k of[-1,1])B.nat.add(model(R()<.5?'fsFlower':'fsBush'),wm4(L.px+(L.face>0?-1:1)*.7,.1,L.pz+k*(1.6+R())+(k>0?9:0)*L.x*0,R()*6,2.2));
  // 나무 울타리와 꽃밭 : 집이 없는 길가에
  for(const[x0,x1,e]of[[-32,-2,-1],[-32,-2,1],[LEN-2,LEN+12,1],[LEN+2,LEN+12,-1]])for(let x=x0;x<x1;x+=3.6){B.nat.add(model('wfRail'),wm4(x,.05,e*(SW+.9),0,2.0));for(let k=0;k<3;k++)if(abs(x+k*1.2+20)>11)B.nat.add(model('fsFlower'),wm4(x+k*1.2-1+R()*.5,.0,e*(SW+1.9+R()*1.6),R()*6,3.4+R()));}
  // 먼 산

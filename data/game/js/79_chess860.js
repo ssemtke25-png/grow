@@ -113,6 +113,7 @@ const CHESS860=(()=>{
 
  // ════ 5. 한 판 ════
  function fresh(){P.st=E.parse(E.FEN);P.keys=[E.key(P.st)];P.cap=[];P.hs=[];P.last=null;lay();}
+ {const st=document.createElement('style');st.textContent='.in-card.chpro{bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(620px,92vw)}.in-card.chpro.up{transform:translate(-50%,-50%) rotate(180deg)}.in-card.chpro h4{font-size:30px}.in-card.chpro p{font-size:21px}#myHome .in-card.chpro .in-quiz button{font-size:24px;padding:13px 24px}';document.head.append(st);}
  function chess(md){if(!P||!P.pc.length){say('체스 말을 꺼내고 있어요. 잠깐만요!');return;}if(PL())stop(1);hush();fresh();P.on=1;document.body.classList.add('chessplay');const tw=md.two||0,me=tw?1:(ST.chess.me||1),lv=LV[md.lv];let op=null,nm='';
   for(const q of folk())if(q.at9||hypot(q.x-TX,q.z-TZ)<1.5){free(q);q.busy=1;q.op=1;let g=0;q.ctl=(p,dt)=>{if(g)return;if(run(p,TX+2.0,TZ+(p.age<14?.9:-.9),2.4,dt)){g=1;p.h=-PI/2;p.sw=0;}};}
   if(!tw){op=folk().filter(p=>lv.who(p)).sort((a,b)=>(a.hard?1:0)-(b.hard?1:0))[0]||folk()[0];if(op){free(op);op.busy=1;op.op=1;op.hard=1;op.ctl=(p,dt)=>{const z=TZ-me*SEAT;if(!p.at5){if(run(p,TX+.55,z,3.4,dt))p.at5=1;return;}hipKid(p,TX,.60,z,me>0?0:PI,ph==='think'?.16:.05);p.sw=p.up5>0?6+sin(X().t*12)*.4:0;if(p.up5>0)p.up5-=dt;};nm=first(op)+(op.age>=60?(op.kind==='grandma'?' 할머니':' 할아버지'):op.age>=19?' 님':'');}}
@@ -129,7 +130,11 @@ const CHESS860=(()=>{
     if(r.k===2)float('성 옮기기!',fx(m>>7&127),BY+.3,fz(m>>7&127),'#fff6d8',.8);else if(r.k===1)float('지나가는 폰 잡기!',fx(m>>7&127),BY+.3,fz(m>>7&127),'#fff6d8',.75);
     if(op&&!res){if(s===me){if(r.z)bub(op,pick(['우와, 퀸이 또 생겼네!','끝까지 왔구나!']));else if(abs(r.x)===5)bub(op,pick(['으악, 내 퀸!','아이고, 퀸을 놓쳤네!']));else if(r.x&&abs(r.x)>1&&random()<.6)bub(op,pick(['앗, 못 봤다!','제법인데요?','이런!']));else if(chk>=0)bub(op,pick(['어이쿠, 체크!','킹이 도망가야겠네.']));}else{if(chk>=0){bub(op,'체크!');op.up5=1;}else if(abs(r.x)===5){op.up5=1.4;bub(op,pick(['퀸을 잡았어요!','하하, 퀸이다!']));}else if(r.x&&random()<.35)bub(op,pick(['이 말은 제가 가져갈게요.','잡았다!','좋았어!']));}}
     if(s===me&&r.x&&abs(r.x)>2)cheer(1.2);};
-  const tryGo=(f,q,fast)=>{const L=legal.filter(m=>(m&127)===f&&(m>>7&127)===q);if(!L.length)return false;if(L[0]>>14&7){pr={L,fast};ph='promo';SFX.tap();A.key();return true;}go(L[0],fast);return true;};
+  // 9.2.6 : 폰이 끝까지 가면 판 한가운데에 크게 물어봄 (마주 앉은 검은 말 차례에는 그쪽에서 바로 보이게 돌림)
+  const promo=(L,f,q,fast)=>{pr={L,fast};ph='promo';SFX.gold();const o=at(f),x=P.st.b[q]?at(q):null;if(x)x.k=0;if(o)o.a={t:0,d:.22,x0:o.x,z0:o.z,y0:o.y,x1:fx(q),z1:fz(q),y1:BY+.002,h:.05,s:.6};for(const h of hl)h.visible=false;mark(q,GS,mat.s,.0040);A.key();
+   openCard('폰이 끝까지 왔어요!','<p>무엇으로 바꿀까요? 퀸이 가장 세요.</p>',[...[5,4,3,2].map(k=>[NAME[k],()=>pickP(k),k===5]),['다시 둘래요',()=>{shut();pr=null;ph='aim';lay();choose(-1);}]],'in-card chpro'+(tw===1&&P.st.s<0?' up':''));};
+  const pickP=k=>{const p=pr;if(!p)return;shut();go(p.L.find(m=>(m>>14&7)===k),p.fast||1);};
+  const tryGo=(f,q,fast)=>{const L=legal.filter(m=>(m&127)===f&&(m>>7&127)===q);if(!L.length)return false;if(L[0]>>14&7){promo(L,f,q,fast);return true;}go(L[0],fast);return true;};
   // 눈에 보이는 말 먼저, 없으면 판의 칸
   const seeP=e=>{const r=rayOf(e);let b=-1,bd=1e9;for(const o of P.pc){if(o.q<0||o.a)continue;const h=GEO[abs(o.p)].hi*SC,rk=SC*(e.pointerType==='touch'?1.2:1);for(let i=0;i<=5;i++){const rd=rk*(abs(o.p)===1?(i>3?.22:.36-.05*i):.40-.042*i),y=o.y+h*i/5*.94,dx=o.x-r.origin.x,dy=y-r.origin.y,dz=o.z-r.origin.z,k=dx*r.direction.x+dy*r.direction.y+dz*r.direction.z,d=dx*dx+dy*dy+dz*dz-k*k;if(d<rd*rd&&k<bd-.02){bd=k;b=o.q;}}}return b;};
   const seeQ=e=>{const h=onY(e,BY);if(!h)return-1;const c=floor((h.x-TX)/U+4),r=floor(4-(h.z-TZ)/U);return c<0||c>7||r<0||r>7?-1:r*16+c;};
@@ -139,7 +144,7 @@ const CHESS860=(()=>{
    off(){hush();P.on=0;document.body.classList.remove('chessplay');for(const o of hl)P.g.remove(o);for(const k in mat)mat[k].dispose();GS.dispose();GD.dispose();GR.dispose();for(const o of P.pc)o.a=null;lay();P.w=7;P.gone=1;if(op){op.x=TX+.6;op.z=TZ-me*SEAT;op.y=0;}},
    tick(dt){t+=dt;const mv=anim(dt),s=P.st.s;
     const nw=ph==='promo'?'무엇으로 바꿀까요?':res?'':frst&&!tw?'곧 시작해요':tw?`${who(s)} 차례`:s===me?'내 차례':`${nm} 생각 중`;const info=sel>=0&&ph!=='promo'?`<span>${NAME[abs(P.st.b[sel])]} : ${TIP[abs(P.st.b[sel])]}</span>`:'';
-    if(tw===1){hud(`<span>흰 말${s>0&&ph!=='end'?' <b>내 차례!</b>':''}</span>`);two(`검은 말${s<0&&ph!=='end'?' · <b style="color:#ffe6a0;font-weight:400">내 차례!</b>':''}`);}else hud(nw||info?`<span>${nw}</span>${info}`:'');
+    if(tw===1){hud(`<span>흰 말${s>0&&ph!=='end'?` <b>${ph==='promo'?'무엇으로 바꿀까요?':'내 차례!'}</b>`:''}</span>`);two(`검은 말${s<0&&ph!=='end'?' · <b style="color:#ffe6a0;font-weight:400">내 차례!</b>':''}`);}else hud(nw||info?`<span>${nw}</span>${info}`:'');
     if(tw===2)cy+=wrap((s<0&&ph!=='end'?PI:0)-cy)*min(1,dt*4);
     if(ph==='move'){if(!mv){ph='wait';t=0;}}
     else if(ph==='wait'){if(res){ph='end';t=0;fin=null;return;}if(op&&!op.at5&&t<6)return;if(t>(frst?.7:.12)){frst=0;if(mine()){ph='aim';}else{ph='think';t=0;ans=null;ask(E.fen(P.st),lv,P.keys,r=>{ans=r;});}A.key();}}
@@ -151,7 +156,7 @@ const CHESS860=(()=>{
     move(e){if(e.pointerId!==pid||!drag||ph!=='aim'||sel<0)return;if(!drag.on&&hypot(e.clientX-sx,e.clientY-sy)<9)return;const h=onY(e,BY+.05);if(!h)return;drag.on=1;drag.x=clamp(h.x,TX-HW,TX+HW);drag.z=clamp(h.z,TZ-HD,TZ+HD);},
     up(e,c){if(e.pointerId!==pid)return;pid=null;const d=drag;drag=null;if(!d||sel<0||ph!=='aim')return;if(!d.on){if(d.re)choose(-1);return;}const o=at(sel),q=seeQ({clientX:e.clientX,clientY:e.clientY}),h=onY(e,BY+.05),q2=h?(()=>{const a=floor((h.x-TX)/U+4),r=floor(4-(h.z-TZ)/U);return a<0||a>7||r<0||r>7?-1:r*16+a;})():q;if(!c&&q2>=0&&q2!==sel&&tryGo(sel,q2,1))return;if(o)o.a={t:0,d:.18,x0:o.x,z0:o.z,y0:o.y,x1:fx(sel),z1:fz(sel),y1:BY+.002,h:0,s:.4};}},
    pose(){return{x:TX+1.9,y:-6,z:TZ,h:0};},
-   btns(){if(ph==='promo')return[5,4,3,2].map(k=>[NAME[k],()=>{const p=pr;if(!p)return;go(p.L.find(m=>(m>>14&7)===k),p.fast);}]);const L=[];if(ph==='aim'&&P.hs.length>(!tw&&me<0?1:0))L.push(['무르기',back]);if(ph==='aim'&&!tw)L.push(['한 수 알려줘',tell]);L.push(C.stopB());return L;},
+   btns(){if(ph==='promo')return[5,4,3,2].map(k=>[NAME[k],()=>pickP(k)]);const L=[];if(ph==='aim'&&P.hs.length>(!tw&&me<0?1:0))L.push(['무르기',back]);if(ph==='aim'&&!tw)L.push(['한 수 알려줘',tell]);L.push(C.stopB());return L;},
    cam(a,b){const f=tw===1,v=tall();look(a,b,TX,BY+.03,TZ-(op&&!v?.05*me:0),v?U*4.75:HW*.98,U*(f?4.7:5.0),f?1.32:v?1.16:1.03,cy,f?1.05:1.07,f?0:.02);if(tw===2)a.y+=abs(sin(cy))*.35;}});
   function over(){const w=res==='mate'?-P.st.s:0,why={stale:'둘 곳이 없는데 체크는 아니에요 (스테일메이트)',dead:'남은 말로는 아무도 이길 수 없어요',fifty:'쉰 수 동안 잡은 말도, 움직인 폰도 없어요',three:'똑같은 모습이 세 번 나왔어요'}[res]||'';const n=(P.keys.length)>>1;stop(1);
    if(tw){SFX.win();cheer(3);openCard(w?`${w>0?'흰 말':'검은 말'} 승리!`:'비겼어요!',`<p>${w?`${n}수 만에 체크메이트! 멋진 한 판이었어요.`:why}</p>`,[['한 판 더',()=>{shut();chess(md);},1],['바꾸기',()=>{shut();chessMenu();}],['그만할래요',shut]]);note('체스');return;}
