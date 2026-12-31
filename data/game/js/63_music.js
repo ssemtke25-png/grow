@@ -1,5 +1,5 @@
 // ════════════════════════════════════════════════════════════════
-// 63. 배경음악 (0.9.8) — 음원 파일 없이 코드로 연주 · 시간과 날씨에 맞춰 곡이 바뀜
+// 63. 배경음악 (0.9.8) — 시간과 날씨에 맞춰 곡이 바뀜 · 9.2.7 부터 지은 곡 다섯(data/game/ost), 못 받으면 코드로 연주
 //   아침(6~10시) 오르골 · 낮(10~17시) 마림바 · 저녁(17~20시) 칼림바 · 밤(20~6시) 오르골 자장가 · 비 오는 낮 = 마림바 빗방울
 //   곡이 바뀔 때는 마디가 끝나는 곳에서 2초 동안 줄였다가 새 곡으로 · 「🎵 배경음악」 단추(저장 창)로 켜고 끔
 //   가락은 모두 새로 지은 것 (도·레·미·솔·라 오음계)
@@ -47,15 +47,20 @@ const MUSIC=(()=>{
   for(const k in T){const s=T[k],ev=parse(s.mel),u=60/s.bpm/s.unit;let tot=0;for(const e of ev){e.t=tot;tot+=e.d*u;}s.ev=ev;s.u=u;s.spb=60/s.bpm;s.barLen=s.bar*u;s.bars=Math.round(tot/s.barLen);}
   function pick(){const h=(gameMin/60)%24,d=Math.floor(gameMin/1440),w=WX(d),m=GD(d).m,snow=(m===12||m<=2)&&w.rain;
     if(h<6||h>=20)return'night';if(w.rain&&!snow)return'rain';if(h<10)return'morning';if(h<17)return'day';return'evening';}
-  function start(k){const s=T[k];cur={k,s,t0:AC.currentTime+.1,loop:0,bar:0,next:0};bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setValueAtTime(bus.gain.value,AC.currentTime);bus.gain.linearRampToValueAtTime(.55*MV,AC.currentTime+1.5);}
+  // 9.2.7 : 지은 곡 파일이 있는 때는 그 곡을 이어 틂 (관장님이 지피티와 지은 곡). 못 받으면 예전처럼 코드로 연주
+  const FILE={morning:'morning.mp3',day:'day.mp3',evening:'evening.mp3',night:'night.mp3',rain:'rain.mp3'},FN={morning:'우리 마을 아침',day:'우리 마을 낮',evening:'우리 마을 저녁',night:'우리 마을 밤',rain:'비 오는 우리 마을'},FB={};
+  function song(k){if(FB[k])return FB[k];return FB[k]=fetch(`data/game/ost/${FILE[k]}?v=${GAME_V}`).then(q=>{if(!q.ok)throw new Error(q.status);return q.arrayBuffer();}).then(b=>new Promise((y,n)=>AC.decodeAudioData(b,y,n))).then(b=>{const d=b.getChannelData(0),R=b.sampleRate;let i=0;while(i<R&&Math.abs(d[i])<.003)i++;b.s0=Math.max(0,i/R-.026);return b;}).catch(e=>{console.warn('배경음악',e);delete FILE[k];return null;});}
+  function playFile(k){cur={k,file:1};const c=cur;song(k).then(b=>{if(cur!==c)return;if(!b){cur=null;return;}const n=AC.createBufferSource(),g=AC.createGain(),t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+1.5);n.buffer=b;n.loop=true;n.loopStart=b.s0;n.loopEnd=Math.min(b.duration,b.s0+60);n.connect(g);g.connect(bus);bus.gain.cancelScheduledValues(t);bus.gain.setTargetAtTime(.55*MV,t,.3);n.start(t,b.s0);c.n=n;c.g=g;});}
+  function endFile(d=2){const c=cur;if(!c||!c.file)return;const t=AC.currentTime;if(c.n){c.g.gain.cancelScheduledValues(t);c.g.gain.setValueAtTime(c.g.gain.value,t);c.g.gain.linearRampToValueAtTime(0,t+d);try{c.n.stop(t+d+.1);}catch(e){}}delete FB[c.k];cur=null;}
+  function start(k){if(FILE[k]){playFile(k);return;}const s=T[k];cur={k,s,t0:AC.currentTime+.1,loop:0,bar:0,next:0};bus.gain.cancelScheduledValues(AC.currentTime);bus.gain.setValueAtTime(bus.gain.value,AC.currentTime);bus.gain.linearRampToValueAtTime(.55*MV,AC.currentTime+1.5);}
   function sched(){const c=cur,s=c.s,ahead=AC.currentTime+.3;
     while(true){const L=c.t0+c.loop*s.bars*s.barLen,bt=L+c.bar*s.barLen;
       if(c.bar<s.bars&&bt<ahead){if(fading&&bt>fading-.05)break;if(want!==c.k&&!fading){fading=bt+2;bus.gain.setValueAtTime(.55*MV,bt);bus.gain.linearRampToValueAtTime(0,bt+2);break;}s.bar_(c.bar,bt,s.spb);c.bar++;continue;}
       const e=s.ev[c.next];if(e){const t=L+e.t;if(t>=ahead)break;if(e.n!=null&&!(fading&&t>fading)){INST[s.inst](mtof(e.n),t+rnd(.007),(.3+Math.random()*.08)*(e.d>=6?1.1:1),rnd(.15));if(c.loop%2&&s.inst==='musicbox'&&e.d>=4)INST.musicbox(mtof(e.n+12),t+.01,.08,.3);}c.next++;continue;}
       if(c.bar>=s.bars){c.loop++;c.bar=0;c.next=0;continue;}break;}}
-  return{tick(){if(!BGM||!audio()||AC.state!=='running'){if(cur&&bus&&!BGM){bus.gain.setTargetAtTime(0,AC.currentTime,.3);cur=null;fading=0;}return;}
-      init();want=pick();if(!cur){start(want);}if(fading&&AC.currentTime>fading){fading=0;start(want);}sched();},
-    vol(v){MV=v;if(cur&&bus)bus.gain.setTargetAtTime(.55*MV,AC.currentTime,.1);},now:()=>cur?T[cur.k].name:''};})();
+  return{tick(){if(!BGM||!audio()||AC.state!=='running'){if(cur&&cur.file)endFile(.6);if(cur&&bus&&!BGM){bus.gain.setTargetAtTime(0,AC.currentTime,.3);cur=null;fading=0;}return;}
+      init();want=pick();if(cur&&cur.file){if(want===cur.k)return;endFile(2);fading=AC.currentTime+1.6;return;}if(!cur&&!fading){start(want);}if(fading&&AC.currentTime>fading){fading=0;start(want);}if(cur&&!cur.file)sched();},
+    vol(v){MV=v;if(cur&&bus)bus.gain.setTargetAtTime(.55*MV,AC.currentTime,.1);},now:()=>cur?cur.file?FN[cur.k]:T[cur.k].name:'',get cur(){return cur;}};})();
 bgmTick=function(dt){MUSIC.tick();};
 // 아래 오른쪽 단추 : 2.9.8 부터 라디오 (79_radio298.js 가 그림과 누름을 맡음) · 이 음악은 라디오의 오르골 채널
 {const tl=document.getElementById('tools'),b=document.createElement('button');b.id='bMus';b.type='button';tl.insertBefore(b,tl.firstChild);}

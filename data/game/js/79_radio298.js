@@ -4,8 +4,8 @@
 //   처음에는 꺼져 있음 · 한 번 켜면 그다음부터 기차·차·배를 탈 때 저절로 켜지고, 내리면 다시 조용해짐 · 켜기 전에는 아무것도 안 받음
 // ════════════════════════════════════════════════════════════════
 const RADIO=(()=>{
- const CH=[{k:'heal',n:'잔잔한 음악',s:'음악'},{k:'classic',n:'클래식',s:'클래식'},{k:'news',n:'마을 소식',s:'소식'},{k:'orgel',n:'오르골',s:'오르골'}];
- const S={on:false,ch:0,vol:.7,auto:false,used:false,cap:true};   // 3.9.0 : 라디오는 단추를 켤 때만 (타면 저절로 켜기는 라디오 창에서 고를 수 있음)
+ const CH=[{k:'heal',n:'잔잔한 음악',s:'음악'},{k:'classic',n:'클래식',s:'클래식'},{k:'news',n:'마을 소식',s:'소식'},{k:'orgel',n:'우리 마을 노래',s:'마을 노래'}];
+ const S={on:false,ch:3,vol:.7,auto:false,used:false,cap:true};   // 3.9.0 : 라디오는 단추를 켤 때만 (타면 저절로 켜기는 라디오 창에서 고를 수 있음)
  try{const o=JSON.parse(localStorage.getItem('grow_radio')||'{}');for(const k of['ch','vol','used'])if(typeof o[k]===typeof S[k])S[k]=o[k];S.auto=o.auto390===true;}catch(e){}
  S.ch=Math.max(0,Math.min(3,S.ch|0));S.vol=Math.max(0,Math.min(1,S.vol));
  const keep=()=>{try{localStorage.setItem('grow_radio',JSON.stringify({ch:S.ch,vol:S.vol,auto390:S.auto,used:S.used}));}catch(e){}};
@@ -115,7 +115,7 @@ body.grow270-travel #radioBox{bottom:auto;top:84px}body.grow270-travel #radioCap
  // 배를 타는 동안에는 오른쪽 위에 켜고 끄는 단추가 늘 보임
  const sb=document.createElement('div');sb.id='seaRadio';sb.hidden=true;sb.innerHTML='<button type="button"></button><button type="button">채널</button>';sb.children[0].onclick=()=>S.on?(rode=false,off()):on();sb.children[1].onclick=()=>open();document.body.append(sb);
  function draw(){sb.hidden=!TRAVEL.sailing;sb.children[0].textContent=S.on?'📻 라디오 끄기':'📻 라디오 켜기';sb.children[0].classList.toggle('on',S.on);if(b){b.classList.toggle('play',S.on);b.classList.toggle('on',S.on);b.title=S.on?'라디오 : '+CH[S.ch].n+(P?' · '+P.s.n:''):'라디오';b.setAttribute('aria-label',b.title);}if(bRide)bRide.classList.toggle('on',S.on);if(!panel)return;panel.classList.toggle('lit',S.on);pw.textContent=S.on?'■':'▶';pw.setAttribute('aria-label',S.on?'라디오 끄기':'라디오 켜기');[...keysEl.children].forEach((k,i)=>k.setAttribute('aria-pressed',S.on&&i===S.ch));
-  const g=CH[S.ch].k==='orgel';ti.textContent=!S.on?'꺼져 있어요':g?MUSIC.now()||'마을 오르골':P?P.s.n:'소리를 받고 있어요…';by.textContent=!S.on?CH[S.ch].n+' · 단추를 누르면 켜져요':g?'시간과 날씨에 맞춰 바뀌어요':P?(CH[S.ch].k==='news'?'마을 소식 · ':'')+(P.s.by==='GROW'?'우리 게임 음악':P.s.by):CH[S.ch].n;if(!P)bar.style.width='0';}
+  const g=CH[S.ch].k==='orgel';ti.textContent=!S.on?'꺼져 있어요':g?MUSIC.now()||'우리 마을 노래':P?P.s.n:'소리를 받고 있어요…';by.textContent=!S.on?CH[S.ch].n+' · 단추를 누르면 켜져요':g?'시간과 날씨에 맞춰 바뀌어요':P?(CH[S.ch].k==='news'?'마을 소식 · ':'')+(P.s.by==='GROW'?'우리 게임 음악':P.s.by):CH[S.ch].n;if(!P)bar.style.width='0';}
  if(b){b.innerHTML=ICO+'<small>라디오</small>';b.onclick=()=>open();}
  function rideBtn(){if(bRide)return;const t=document.getElementById('grow270travel');if(!t)return;bRide=document.createElement('button');bRide.type='button';bRide.textContent='📻 라디오';bRide.onclick=()=>open();t.insertBefore(bRide,[...t.children].find(x=>/사진/.test(x.textContent))||null);}
  MUSIC.vol(S.vol/.7);setInterval(()=>{if(S.on&&CH[S.ch].k==='orgel')draw();},3000);setTimeout(resume,600);
