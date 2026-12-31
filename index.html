@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=9.2.1">
+<link rel="stylesheet" href="game-ui.css?v=9.2.3">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><svg class="bootSprout" viewBox="0 0 120 104" aria-hidden="true"><ellipse cx="60" cy="90" rx="48" ry="12" fill="#6e5a42"/><ellipse cx="60" cy="87" rx="40" ry="8" fill="#8a7253"/><path d="M60 88C58 70 59 56 61 38" stroke="#cdb06f" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M60 50C38 54 14 42 8 12c26-2 50 10 52 38z" fill="#f4e5bd"/><path d="M61 42c2-24 22-38 50-38 0 26-20 42-50 38z" fill="#e6c17a"/><path d="M20 20c14 6 28 16 38 28M100 12C86 18 72 28 63 40" stroke="#b9965266" stroke-width="3" stroke-linecap="round" fill="none"/></svg><div class="bootBrand">GROW</div><p id="bootStatus">나만의 도시를 준비하고 있어요!</p><div id="bootGo"><div class="bootLine"><span id="bootStep">지도를 펼치는 중…</span><b id="bootPct">0%</b></div><div id="bootProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><small>조금만 기다려 주세요.</small></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=9.2.1"></script>
+<script src="data/game/js/01_places.js?v=9.2.3"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -56,9 +56,9 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
-<script src="data/game/lib/OrbitControls.js?v=9.2.1"></script>
+<script src="data/game/lib/OrbitControls.js?v=9.2.3"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=9.2.1"></script>
+<script src="data/game/js/00_data.js?v=9.2.3"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
