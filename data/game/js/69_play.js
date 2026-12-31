@@ -44,7 +44,7 @@ const PCARS=[['sedan','승용차','#1f3d6b'],['suv','SUV','#f2f2f2'],['hatchback
 document.body.insertAdjacentHTML('beforeend',`<div id="playPick"><div class="in"><button class="x">닫기 ✕</button><h2>주민 되어 보기</h2><p>마을지킴이가 주민 크기로 작아져요 · 그동안 다른 주민과 차는 잠깐 숨어요</p>
 <div class="row"><button data-p="walk">${skIcon('walk')} 걸어서 다니기</button></div><p>차를 골라 타고 내가 만든 길을 달려요 (길 밖으로는 못 가요)</p>
 <div class="row">${typeof KC!=='undefined'&&KC.sedan?PCARS.map(([t,n,c])=>`<button data-p="${t}"><i style="background:${c}"></i>${n}</button>`).join(''):'<small>차 모형을 불러오지 못했어요</small>'}</div></div></div>
-<div id="playHud"><div><b id="phWhere">-</b><br><small id="phHelp"></small></div><button id="phOut">나오기</button></div>`);
+<div id="playHud"><div><b id="phWhere">-</b><br><small id="phHelp"></small></div><button id="phOut">지킴이로 돌아가기</button></div>`);
 {const pp=document.getElementById('playPick');pp.querySelector('.x').onclick=()=>pp.style.display='none';pp.querySelectorAll('.row button').forEach(b=>b.onclick=()=>{pp.style.display='none';playStart(b.dataset.p);});
   document.getElementById('phOut').onclick=()=>playEnd();addEventListener('keydown',e=>{if(e.code==='Escape'&&PLAY.on)playEnd();});}
 let playCarM=null;

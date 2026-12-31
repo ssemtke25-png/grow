@@ -13,12 +13,12 @@ if(!gameEntry){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>내 땅 키우기 · 도청신도시 꾸미기 (시험판)</title>
-<link rel="stylesheet" href="game-ui.css?v=9.2.4">
+<link rel="stylesheet" href="game-ui.css?v=9.2.5">
 <link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#202429"><link rel="icon" href="data/game/icon-192.png">
 </head>
 <body class="booting">
 <div id="bootScreen" role="status" aria-live="polite"><svg class="bootSprout" viewBox="0 0 120 104" aria-hidden="true"><ellipse cx="60" cy="90" rx="48" ry="12" fill="#6e5a42"/><ellipse cx="60" cy="87" rx="40" ry="8" fill="#8a7253"/><path d="M60 88C58 70 59 56 61 38" stroke="#cdb06f" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M60 50C38 54 14 42 8 12c26-2 50 10 52 38z" fill="#f4e5bd"/><path d="M61 42c2-24 22-38 50-38 0 26-20 42-50 38z" fill="#e6c17a"/><path d="M20 20c14 6 28 16 38 28M100 12C86 18 72 28 63 40" stroke="#b9965266" stroke-width="3" stroke-linecap="round" fill="none"/></svg><div class="bootBrand">GROW</div><p id="bootStatus">나만의 도시를 준비하고 있어요!</p><div id="bootGo"><div class="bootLine"><span id="bootStep">지도를 펼치는 중…</span><b id="bootPct">0%</b></div><div id="bootProgress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><small>조금만 기다려 주세요.</small></div><a href="./menu.html">메인화면으로</a></div>
-<script src="data/game/js/01_places.js?v=9.2.4"></script>
+<script src="data/game/js/01_places.js?v=9.2.5"></script>
 <script>
 // 2.9.0 : 기차·차·버스·배로 오는 길이면 떠날 때 보던 이동 그림을 곧바로 이어서 보여 줌
 try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map')||'docheong';if(gameEntry&&/^(car|rail|bus|walk|ship)$/.test(v||'')&&GROW.place(f)&&GROW.place(k)&&f!==k){const x=document.createElement('div');x.className='bootWay';GROW.way(x,v,f,k);document.querySelector('.bootBrand').replaceWith(x);}}catch(e){}
@@ -56,9 +56,9 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
 <div id="foot"><span class="fl">놀이용 화면입니다 · 실제 지형·하천과 다를 수 있음 · 주민 누르면 정보 · 화면 끝으로 마우스 → 지도 이동 · WASD 달리기 · 왼쪽 끌기 돌리기 · 오른쪽 끌기 옮기기 · 휠 확대</span><span class="fr">출처 : 지형 Mapzen Terrain Tiles(SRTM 등 공개 자료) · 하천 © OpenStreetMap 기여자 · 모형 일부 Kenney · KayKit(Kay Lousberg) (CC0·MIT) · three.js (MIT) · <span id="ver"></span></span></div>
 
 <script src="data/game/lib/three.min.js"></script>
-<script src="data/game/lib/OrbitControls.js?v=9.2.4"></script>
+<script src="data/game/lib/OrbitControls.js?v=9.2.5"></script>
 <script src="data/game/lib/GLTFLoader.js"></script>
-<script src="data/game/js/00_data.js?v=9.2.4"></script>
+<script src="data/game/js/00_data.js?v=9.2.5"></script>
 <script>
 // 시작 : 지형 자료를 먼저 받고 → 기능별 파일을 차례로 불러옴 (순서 중요, 파일 목록은 00_data.js 의 GAME_FILES)
 (async function(){
@@ -71,7 +71,7 @@ try{const v=entryQuery.get('via'),f=entryQuery.get('from'),k=entryQuery.get('map
   const part=(a,b,L,t)=>{let n=0;for(const p of L)Promise.resolve(p).catch(()=>{}).then(()=>go(a+(b-a)*++n/L.length,t));};
   {const n=GP.n,e=document.getElementById('labD');document.getElementById('bootStatus').textContent=(DC?'나만의 도시':n)+(/(시)$/.test(DC?'도시':n)?'를':'을')+' 준비하고 있어요!';if(e)e.textContent=GP.o;document.title='내 땅 키우기 · '+n+' 꾸미기';}   // 2.8.0 : 맵마다 이름
   let badFile=false;const showErr=t=>{document.getElementById('bootStatus').textContent=t.replace(/<[^>]*>/g,' ');document.getElementById('bootGo').hidden=true;const b=document.getElementById('bootScreen');b.classList.add('failed');if(!document.getElementById('bootAgain')){const q=document.createElement('button');q.id='bootAgain';q.type='button';q.textContent='다시 열기';q.style.cssText='display:block;margin:18px auto 0;padding:12px 30px;border:0;border-radius:12px;background:#dfb263;color:#2b2110;font:inherit;font-size:18px;cursor:pointer';q.onclick=()=>{try{sessionStorage.removeItem('growAgain');}catch(e){}location.reload();};document.getElementById('bootStatus').after(q);}};
-  // 9.2.4 : 파일을 하나 못 받았을 때 (새 판이 올라가는 사이 · 인터넷이 잠깐 끊김) 바로 멈추지 않고 두 번까지 저절로 다시 엶
+  // 9.2.5 : 파일을 하나 못 받았을 때 (새 판이 올라가는 사이 · 인터넷이 잠깐 끊김) 바로 멈추지 않고 두 번까지 저절로 다시 엶
   const again=t=>{badFile=true;let n=9;try{const q=JSON.parse(sessionStorage.getItem('growAgain')||'{}');n=Date.now()-(q.t||0)<180000?q.n||0:0;sessionStorage.setItem('growAgain',JSON.stringify({n:n+1,t:Date.now()}));}catch(e){}if(n>=2)return showErr(t);console.warn('다시 엶',t);document.getElementById('bootStatus').textContent='파일을 다시 받고 있어요. 잠시만요!';setTimeout(()=>location.reload(),n?4000:1500);};
   // 받기 : 안 되면 조금 쉬었다가 두 번 더
   const F=(u,o,k=0)=>fetch(u,o).then(q=>{if(!q.ok)throw new Error(q.status+' '+u);return q;}).catch(e=>k>1?Promise.reject(e):new Promise(ok=>setTimeout(ok,k?2000:700)).then(()=>F(u,o,k+1)));

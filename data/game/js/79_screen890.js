@@ -13,7 +13,7 @@ const SCREEN890=(()=>{
 #growPlay svg{width:30px;height:30px;color:#4d7a63}#growPlay button:hover{background:#ffefcb}#growPlay button.on{background:#dce9de;border-color:#789d87}#growPlay button.big{height:86px;background:#dfb263;border-color:#c39443;color:#39290f}#growPlay button.big svg{width:36px;height:36px;color:#39290f}#growPlay button.big:hover{background:#ebc176}
 #growNav .n890{display:none}
 body.grow-night #growPlay button:not(.big){background:#344552;color:#fff7e8;border-color:#637583}body.grow-night #growPlay button:not(.big) svg{color:#bfe0cd}body.grow-night #growPlay button.on{background:#435a50}
-body.playing #growPlay{display:none}
+#growPlay button.bk925,body.playing #growPlay button:not(.bk925),body.playing.gm #growPlay,body.con850 #growPlay{display:none}body.playing:not(.gm) #growPlay button.bk925{display:flex}
 @media(max-height:770px){#growPlay{gap:4px}#growPlay button{height:53px}#growPlay svg{width:25px;height:25px}#growPlay button.big{height:72px}#growPlay button.big svg{width:30px;height:30px}}
 @media(min-width:781px){body:not(.gm) :is(#info,#grow271menu,#grow270search,#grow268panel,#grow270sound,#perf,#grow273panel){right:100px!important}}
 #menu890{position:fixed;inset:0;z-index:10080;display:flex;align-items:center;justify-content:center;background:rgba(32,36,41,.55);font-family:Jua,JuaFull,sans-serif;color:#39382e}#menu890[hidden]{display:none}
@@ -74,6 +74,7 @@ body.gm #growPlay{top:auto;bottom:calc(var(--dock) + 6px);left:var(--sl);right:v
   const f=btn(top,'',()=>ext('건물 찾기').click(),'t890');f.innerHTML=svg(IC.find)+'건물 찾기';f.id='find890';f.title='이름이나 주소로 건물 찾기';const m=btn(top,'',open,'t890');m.id='menu890b';m.innerHTML=svg(IC.menu)+`<span>${TOUCH.on?'설정':'메뉴'}</span>`+(TOUCH.on?'':' <small>Esc</small>');m.title='저장 · 소리 · 화면 · 조작법 · 메인화면';
   const P=mk('div');P.id='growPlay';const done=()=>B9.classList.remove('play890'),add=(k,t,fn,ti,c)=>{const b=btn(P,'',()=>{done();if(k!=='trip'&&$('grow271menu'))$('grow271menu').hidden=true;fn();},c);b.innerHTML=svg(IC[k])+`<span>${t}</span>`;b.title=ti;b.dataset.k=k;return b;};
   add('walk','주민<br>되어 보기',()=>$('bPlay').click(),'주민 크기로 작아져서 걷거나 차를 타요','big');
+  add('me','지킴이로<br>돌아가기',()=>{if(PLAY.on&&!(typeof MYHOME!=='undefined'&&MYHOME.on))playEnd();},'주민 되어 보기를 마치고 지킴이로 돌아가요 (Esc)','big bk925');
   add('me','내 지킴이',()=>{if(typeof KEEPER910!=='undefined'){KEEPER910.show();return;}HERO320.show();},'칭호 · 등급 · 옷 갈아입기');
   add('go','놀러 가기',()=>{ALLEY510.show();const g=document.querySelector('#playPick510 button.go');if(g){const w=mk('div','gos');g.before(w);w.append(g);btn(w,'다른 건물 들어가기',()=>{g.click();INSIDE380.tour();},'go go2');}},'박물관 · 오락실 · 캠핑 · 낚시 · 기차');
   add('trip','힐링 여행',()=>$('grow271launch').click(),'기차 · 보트 · 관람차 · 케이블카 · 도시 둘러보기');
