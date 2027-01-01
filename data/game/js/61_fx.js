@@ -99,10 +99,10 @@ function sfx(k){if(!SND||!audio())return;const t=AC.currentTime;
   if(k==='click'){if(typeof grow270!=='undefined')grow270.fx('click');else tone(1200,t,.04,'sine',.04);}
   if(k==='level'){[523,659,784,1047].forEach((f,q)=>tone(f,t+q*.13,.35,'triangle',.12));}
   if(k==='dig'){noise(.35,.2,350);}}
-document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('button'))sfx('click');});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)sfx('click',b);});
 // 새소리(낮) · 풀벌레(밤) · 빗소리
 function ambTick(dt){if(!SND||!AC)return;ambT-=dt;const h=(gameMin/60)%24,close=camera.position.distanceTo(controls.target)<160;
-  if(WEATHER.rain){if(!rainN){const n=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;rainN=AC.createBufferSource();rainN.buffer=n;rainN.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1200;const g=AC.createGain();g.gain.value=.05;rainN.connect(f);f.connect(g);g.connect(master);rainN.start();}}
+  if(WEATHER.rain&&!OST.loop(WEATHER.storm?'rain_hard':'rain_soft',OST.rainV||.3)){if(!rainN){const n=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),a=n.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;rainN=AC.createBufferSource();rainN.buffer=n;rainN.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1200;const g=AC.createGain();g.gain.value=.05;rainN.connect(f);f.connect(g);g.connect(master);rainN.start();}}
   else if(rainN){rainN.stop();rainN=null;}
   if(typeof NATURE390!=='undefined')return;   // 3.9.0 : 새·풀벌레·개구리·물소리는 79_nature390.js 에서
   if(ambT>0||!close)return;ambT=2+Math.random()*5;const t=AC.currentTime;

@@ -97,7 +97,7 @@ const CHESS860=(()=>{
  function put(o,p,q){o.p=p;o.q=q;o.a=null;o.k=1;const t=abs(p);o.m.geometry=GEO[t];o.m.material=MT[p>0?0:1];o.m.rotation.y=(p>0?PI:0)+(t===2?.35:0);o.m.visible=true;if(q>=0){o.x=fx(q);o.z=fz(q);o.y=BY+.002;}}
  function show(){const s=P.sp;let i=0;for(const o of P.pc){const r=o.q===-2?0:.40*SC*1.36*o.k,h=max(0,o.y-(o.a?BY:o.y)),e=r*(1+h*1.2),y=(o.q===-1&&!o.a?TY:BY)+.004;o.m.position.set(o.x,o.y,o.z);o.m.scale.setScalar(SC*o.k);const x=o.x+.006+h*.12,z=o.z+.008+h*.16;s.set([x-e,y,z+e,x+e,y,z+e,x+e,y,z-e,x-e,y,z-e],i);i+=12;}P.sh.geometry.attributes.position.needsUpdate=true;}
  const at=q=>P.pc.find(o=>o.q===q);
- const tok=v=>{SFX.modal(0,.30*v,[[640,.075,1],[1130,.055,.6],[2050,.035,.35]]);SFX.nz(0,.022,.26*v,2600,1500,.8);SFX.tn(0,.09,.26*v,190,120);};
+ const tok=v=>{if(OST.play('chess_move',.9*Math.min(1,v)))return;SFX.modal(0,.30*v,[[640,.075,1],[1130,.055,.6],[2050,.035,.35]]);SFX.nz(0,.022,.26*v,2600,1500,.8);SFX.tn(0,.09,.26*v,190,120);};
  // 한 수 두기 : 셈은 바로, 말은 천천히 움직임. v 소리 크기, fast 끌어다 놓았을 때
  function move(m,v,fast){const b=P.st.b,f=m&127,t=m>>7&127,z=m>>14&7,k=m>>17,s=P.st.s,o=at(f),cq=k===1?t-16*s:t,x=b[cq]&&(k===1||b[t])?at(cq):null,cp=x?x.p:0;(P.hs||(P.hs=[])).push({f:E.fen(P.st),cap:(P.cap||[]).slice(),n:P.keys.length,l:P.last});E.make(P.st,m);P.keys.push(E.key(P.st));P.last=[f,t];
   if(x){const n=P.cap.filter(p=>p*cp>0).length;P.cap.push(cp);const[a,c]=tray(s,n);x.q=-1;x.a={t:fast?0:-.26,d:.52,x0:x.x,z0:x.z,y0:BY+.002,x1:a,z1:c,y1:TY+.002,h:.24,k1:.82,s:.5*v};}

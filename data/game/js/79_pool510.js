@@ -28,7 +28,7 @@ const POOL510=(()=>{
   bell(){for(let i=0;i<4;i++)SFX.modal(i*.20,.13,[[1660,.34,1],[2790,.22,.5],[4200,.12,.3]]);},
   whoosh(){ln(0,2.5,.20,500,1800,.7,'bandpass',.6);},
   duck(){for(const t of[0,.13]){SFX.tn(t,.10,.16,620,430,'sawtooth',.006);SFX.nz(t,.08,.10,1500,900,1.6);}},
-  capy(){SFX.capy();},step(i){SFX.tn(0,.06,.07,300+i*26,undefined,'triangle');}};
+  capy(){SFX.capy();},step(i){SFX.tn(0,.06,.07,300+i*26,undefined,'triangle');}};OST.wrap(W5,'pool');
  // 느긋한 배경 음악 : 우쿨렐레를 뜯는 듯한 소리 (새로 지은 가락)
  const BG=(()=>{let nt=0,i=0,g=null,go=0;const CH=[[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67],[60,64,67,72],[64,67,71,76],[53,57,60,65],[55,59,65,67]],ML=[76,0,79,0,0,76,74,72, 72,0,0,69,0,72,74,0, 77,0,76,0,72,0,69,0, 74,0,0,0,0,0,71,74, 76,0,79,0,0,84,83,79, 79,0,0,76,0,0,74,76, 77,76,74,0,72,0,69,0, 71,0,74,0,0,0,0,0],PT=[0,2,1,3,2,1,3,2],st=.268;
   const pl=(t,n,v)=>{const a=SFX.O.context,o=a.createOscillator(),o2=a.createOscillator(),k=a.createGain(),b=a.createBiquadFilter();o.type='triangle';o2.type='sine';o.frequency.value=SFX.midi(n);o2.frequency.value=SFX.midi(n)*2.003;b.type='lowpass';b.frequency.setValueAtTime(3200,t);b.frequency.exponentialRampToValueAtTime(700,t+.35);k.gain.setValueAtTime(0,t);k.gain.linearRampToValueAtTime(v,t+.004);k.gain.exponentialRampToValueAtTime(.0004,t+.62);o.connect(b);o2.connect(b);b.connect(k);k.connect(g);o.start(t);o2.start(t);o.stop(t+.65);o2.stop(t+.65);};

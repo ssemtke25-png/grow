@@ -34,7 +34,7 @@ function makeBuilt(k,i0,j0,rot){const r=check(k,i0,j0,rot),g=new THREE.Group(),m
   g.position.set(r.x,r.lo,r.z);return{g,m};}
 // "길이 없어요" 표시
 const noRoadTex=(()=>{const cv=document.createElement('canvas');cv.width=256;cv.height=64;const c=cv.getContext('2d');c.fillStyle='#d6202b';c.fillRect(0,0,256,64);c.fillStyle='#fff';c.font='bold 34px "Malgun Gothic", "맑은 고딕", sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('길이 없어요',128,34);return new THREE.CanvasTexture(cv);})();
-function addBuilt(k,i0,j0,rot,anim=true){const __o=addBuilt0(k,i0,j0,rot,anim);if(!anim)markChunk(__o);else if(__o&&!LOADING){siteFor(__o);sfx('build');}return __o;}
+function addBuilt(k,i0,j0,rot,anim=true){const __o=addBuilt0(k,i0,j0,rot,anim);if(!anim)markChunk(__o);else if(__o&&!LOADING){siteFor(__o);sfx('build',__o);}return __o;}
 function addBuilt0(k,i0,j0,rot,anim){const{g,m}=makeBuilt(k,i0,j0,rot);const o={k,i0,j0,rot,g,m,t:anim?0:1,uid:++uidN};g.traverse(x=>x.userData.bld=o);
   if(anim)g.scale.setScalar(.01);if(m.userData.bulb&&lastNight)m.userData.bulb.material.emissive.set('#ffe9a0');scene.add(g);built.push(o);for(const[i,j]of cellsOf(k,i0,j0,rot))occ.set(key(i,j),o);refreshAll();return o;}
 function removeBuilt(o){const ix=built.indexOf(o);if(ix<0)return;built.splice(ix,1);unchunk(o);for(const[i,j]of cellsOf(o.k,o.i0,o.j0,o.rot))if(occ.get(key(i,j))===o)occ.delete(key(i,j));refreshAll();}

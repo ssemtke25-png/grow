@@ -1,5 +1,5 @@
 // 도로명주소 게임 : 밑바탕 — 도구 · 시군 이름표 · 모형 받기 · 그림 만들기 · 소리
-const JV='0.15.1',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const JV='0.16.0',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 const {sin,cos,min,max,abs,floor,round,hypot,atan2,sqrt,random}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,S01=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;},V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const pick=L=>L[floor(random()*L.length)],mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;},rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -67,8 +67,8 @@ const SFX=(()=>{let a=null,on=true,aw=0;const away=()=>setTimeout(()=>{const v=A
  return{crack,ride,note,ctx,seq:(L,st=.12,d=.35,g=.11)=>L.forEach((n,i)=>[].concat(n).forEach(q=>note(q,i*st,d,g))),step:()=>note(38+random()*3,0,.07,.05,'sine'),pop:()=>note(79,0,.12,.08,'sine'),get on(){return on;},set on(v){on=v;}};})();
 // 배경음악 (관장님이 지피티와 지은 곡) : 처음 누른 뒤에 받아서 이어 틂. 명소에서는 작게, 건물 안과 어두운 때는 더 작게
 //   엔딩곡은 여러 곡 : ENDS 에 명소마다 고를 곡 이름을 적음. 엔딩이 시작될 때 처음부터 한 번 틀고, 지도로 돌아오면 다시 모험 곡
-const SONGS={adv:{f:'adventure',len:60,v:.27,loop:1},village:{f:'village',len:60,v:.21,loop:1},tower:{f:'tower',len:60,v:.21,loop:1},sea:{f:'sea',len:60,v:.21,loop:1},blossom:{f:'blossom',len:60,v:.21,loop:1},home:{f:'ending_home',v:.27},wonder:{f:'night_wonder',v:.33}},
- PLACE={hahoe:'village',samgang:'village',seonbi:'village',wolyeong:'blossom',hwang:'tower',dokdo:'sea'},ENDS={hahoe:['home'],wolyeong:['home'],samgang:['home'],hwang:['wonder'],dokdo:['home'],seonbi:['wonder']};
+const SONGS={adv:{f:'adventure',len:60,v:.27,loop:1},village:{f:'village',len:60,v:.21,loop:1},tower:{f:'tower',len:60,v:.21,loop:1},sea:{f:'sea',len:60,v:.21,loop:1},blossom:{f:'blossom',len:60,v:.21,loop:1},home:{f:'ending_home',v:.27},wonder:{f:'night_wonder',v:.33},valley:{f:'valley',len:60,v:.21,loop:1}},
+ PLACE={hahoe:'village',samgang:'village',seonbi:'village',wolyeong:'blossom',hwang:'tower',dokdo:'sea',gimcheon:'blossom',chilgok:'valley'},ENDS={gimcheon:['wonder'],chilgok:['home'],hahoe:['home'],wolyeong:['home'],samgang:['home'],hwang:['wonder'],dokdo:['home'],seonbi:['wonder']};
 const MUS=(()=>{let on=true,go=0,A={},now='adv',tr=null,cur=0;try{on=localStorage.getItem('juso_bgm')!=='0';}catch(e){}
  const fetchS=k=>A[k]||(A[k]=get(`data/snd/${SONGS[k].f}.mp3`).then(q=>new Promise((r,x)=>{const c=SFX.ctx();c?c.decodeAudioData(q,r,x):x('소리 없음');})).catch(e=>{console.warn('배경음악',e);return null;})),stop=(t,d)=>{if(!t)return;const c=SFX.ctx().currentTime;t.g.gain.cancelScheduledValues(c);t.g.gain.setTargetAtTime(0,c,d);try{t.n.stop(c+d*6);}catch(e){}};
  const start=k=>fetchS(k).then(a=>{if(!a||now!==k||!on)return;const o=SONGS[k],c=SFX.ctx(),n=c.createBufferSource(),g=c.createGain();g.gain.value=0;n.buffer=a;let s=0;if(o.loop){const d=a.getChannelData(0),R=a.sampleRate;let i=0;while(i<R&&abs(d[i])<.003)i++;s=max(0,i/R-.029);n.loop=true;n.loopStart=s;n.loopEnd=min(a.duration,s+o.len);}n.connect(g);g.connect(c.destination);n.start(0,s);stop(tr,.5);if(tr&&tr.k!=='adv'&&tr.k!==k)delete A[tr.k];tr={k,n,g};cur=0;});

@@ -13,8 +13,8 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
  const addr=o=>{const a=addressOf(o);return a&&a.name?a:null;},addrT=o=>{const a=addr(o);return a?`${a.name} ${a.no}`:'';};
 
  // ════ 소리 ════
- function beep(f=1760,d=.09,v=.10,ty='square'){try{if(typeof SND!=='undefined'&&!SND)return;const a=audio();if(!a)return;if(a.state==='suspended')a.resume();const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);}catch(e){}}
- function noise(d=.18,f=900,v=.16){try{if(typeof SND!=='undefined'&&!SND)return;const a=audio();if(!a)return;const n=floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),q=a.createBiquadFilter(),g=a.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.connect(q);q.connect(g);g.connect(a.destination);s.start();}catch(e){}}
+ function beep(f=1760,d=.09,v=.10,ty='square'){if(OST.hushed()||f===1980&&OST.play('scan_beep',.8)||f===1760&&OST.play('scan_beep',.7))return;try{if(typeof SND!=='undefined'&&!SND)return;const a=audio();if(!a)return;if(a.state==='suspended')a.resume();const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.setValueAtTime(v,t+d*.7);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+d+.02);}catch(e){}}
+ function noise(d=.18,f=900,v=.16){if(OST.hushed())return;try{if(typeof SND!=='undefined'&&!SND)return;const a=audio();if(!a)return;const n=floor(a.sampleRate*d),b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),q=a.createBiquadFilter(),g=a.createGain();s.buffer=b;q.type='bandpass';q.frequency.value=f;g.gain.value=v;s.connect(q);q.connect(g);g.connect(a.destination);s.start();}catch(e){}}
  const jing=(L=[76,79,84],g=90)=>L.forEach((n,i)=>setTimeout(()=>A.tone(n,.7),i*g));
 
  // ════ 화면 : 고르는 판 · 영수증 · 카드 ════
@@ -115,7 +115,7 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
  const clerk=q=>{let b=null,d=2;for(const p of A.VIS()){if(!p.staff)continue;const e=hypot(p.x-q.x,p.z-q.z);if(e<d){d=e;b=p;}}return b;};
  function beltTick(dt){const b=X.belt;if(!b)return;b.t+=dt;let left=0;for(const e of b.L){if(e.s===3)continue;left++;const x=b.x0+e.i*b.gap-b.t*b.v;if(x>b.x0){continue;}e.m.visible=true;const k=min(1,(b.x0-x)/.18),p=loc(b.q,max(x,b.x2),.03,b.y+(1-k)*.5);e.m.position.copy(p);e.m.scale.setScalar(.92);e.m.rotation.y=-b.q.r*PI/2+.2;if(!e.s&&x<=b.x1){e.s=1;beep(1980,.10,.09);b.n=(b.n||0)+1;const c=clerk(b.q);if(c)c.sm=.6;say(`삑! ${nameOf(e.id)}`);}
    if(x<=b.x2){const f=(b.x2-x)/.25;e.m.position.y=b.y-.0+sin(min(1,f)*PI)*.12;e.m.scale.setScalar(max(.05,.92*(1-f*.8)));if(f>=1){e.s=3;A.O().root.remove(e.m);e.m.traverse(o=>o.geometry&&o.geometry.dispose());}}}
-  if(!left&&b.t>.4){X.belt=null;if(X.zz){A.O().zoom=X.zz;X.zz=0;}X.mk=(X.mk||0)+1;done(b);}}
+  if(!left&&b.t>.4){OST.play('cash_register',.75);X.belt=null;if(X.zz){A.O().zoom=X.zz;X.zz=0;}X.mk=(X.mk||0)+1;done(b);}}
  function done(b){for(const id of b.all)A.gain(id);jing();X.sb1=1;gest('take');const n={};for(const id of b.all)n[id]=(n[id]||0)+1;const d=GD(floor(gameMin/1440)),h=floor(hour()),mi=floor(gameMin%60),c=clerk(b.q);if(c)c.sm=3;
   shut();card=el('div','in-paper');const L=(a,e)=>{const r=el('div','l');r.append(el('span','',a),el('span','',e));card.append(r);};card.append(el('h4','',X.nm));card.append(el('div','a',addrT(X.o)||'우리 동네'));L(`${d.y}.${d.m}.${d.dd}.`,`${h<12?'오전':'오후'} ${h%12||12}:${String(mi).padStart(2,'0')}`);if(c)L('계산한 사람',c.name);card.append(el('hr'));for(const id in n)L(nameOf(id),n[id]+'개');card.append(el('hr'));L('모두',b.all.length+'개');L('낼 돈','0원');card.append(el('div','bar'),el('div','c','또 오세요! 산 물건은 우리 집에 놓을 수 있어요'));btn(card,'고마워요',shut,'m');A.hud.append(card);if(X.m.paid)X.m.paid(X,b.all);}
 
@@ -157,7 +157,7 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
  // 한 입 : 집기 → 입으로 → 앙 → 오물오물 (음식마다 숟가락·젓가락·포크·손·두 손)
  const BT={drink:3.0,spoon:2.7,chop:2.8,fork:2.6,hand:2.7};
  function biteTick(dt){const b=X.bite,e=b.e,T1=BT[b.k];if(!HE.sit&&!b.free){endBite();return;}b.t+=dt;const at=b.k==='drink'?1.0:1.22;
-  if(!b.b&&b.t>=at){b.b=1;if(b.k==='drink'){[0,1,2].forEach(i=>setTimeout(()=>noise(.07,480-i*30,.10),i*230));}else{noise(.10,1500,.12);setTimeout(()=>noise(.06,1200,.07),300);setTimeout(()=>noise(.06,1300,.06),560);if(b.k!=='spoon')crumbs(PIECE[BR(e.id)]||'#e6bd86');}e.e++;if(X.meal)X.meal.n++;}
+  if(!b.b&&b.t>=at){b.b=1;if(OST.act(b.k==='drink'?'drink':'eat_bite',.8)){if(b.k!=='drink')setTimeout(()=>OST.play('eat_bite',.7),420);}else if(b.k==='drink'){[0,1,2].forEach(i=>setTimeout(()=>noise(.07,480-i*30,.10),i*230));}else{noise(.10,1500,.12);setTimeout(()=>noise(.06,1200,.07),300);setTimeout(()=>noise(.06,1300,.06),560);if(b.k!=='spoon')crumbs(PIECE[BR(e.id)]||'#e6bd86');}e.e++;if(X.meal)X.meal.n++;}
   if(b.t>=T1){const M=X.meal;endBite();if(!M||b.free){if(b.done)b.done();return;}if(M.L.every(q=>q.e>=3)){X.auto=0;setTimeout(()=>{if(X&&X.meal===M){M.L.forEach(q=>{A.O()&&A.O().root.remove(q.m);q.m.traverse(o=>o.geometry&&o.geometry.dispose());});X.meal=null;X.mk=(X.mk||0)+1;}},420);say('잘 먹었습니다! 배가 불러요.');jing([76,79,84,88]);gest('happy');}else{if(e.e>=3)say(`${nameOf(e.id)}, 다 먹었어요!`);else if(Math.random()<.6)say(pick(b.k==='drink'?GUL:YUM));if(X.auto)eat(1);}}}
  function endBite(){const b=X.bite;if(!b)return;const e=b.e;if(e.m&&e.x!==undefined){e.m.position.set(e.x,e.y,e.z);e.m.rotation.set(0,HE.sit?HE.sit.h+PI:e.m.rotation.y,0);}for(const k in X.H)if(TOOL[k]||k==='piece')X.H[k].visible=false;X.bite=null;X.mk=(X.mk||0)+1;}
  function biteAct(d){const b=X.bite,e=b.e,t=b.t,k=b.k,out={};let F;if(e.m&&e.x!==undefined){Va.set(e.x,e.y+(k==='hand'?e.h*.45:e.h*.85),e.z);d.local(Va);F=[Va.x,Va.y,Va.z];}else F=e.at||[-.05,.95,.80];
@@ -219,15 +219,15 @@ Object.defineProperties(INSIDE380,Object.getOwnPropertyDescriptors((()=>{
  const pri=q=>/^(counter|checkout0)$/.test(q.id)&&X&&(EATF()||X.m.pay)?.42:q.id==='cakecase'&&EATF()?.22:0;
  function more(L){if(X.m.only&&X.m.only(X)){L.length=0;X.m.more(X,L);return;}if(X.meal&&!X.bite)L.unshift([isDr((nextE()||{id:''}).id)?'한 모금 마시기':'한 입 먹기',()=>eat(0),1],['천천히 다 먹기',()=>eat(1)]);else if(X.meal&&X.auto)L.unshift(['잠깐 쉬기',()=>{X.auto=0;},1]);else if(X.order.length&&!HE.sit)say1t();if(X.corn&&HE.sit)L.push(['팝콘 그만 먹기',()=>{X.corn=0;cornOff();X.mk=(X.mk||0)+1;}]);const p=P0();for(const g of p.gates)if(hypot(HE.x-g.x,HE.z-g.z)<1.25)L.push([g.o&&g.o.b||g.t,()=>gateGo(g),!L.length]);if(X.m.more)X.m.more(X,L);if(QUEST1.here(X.o))L.push(['배달 왔어요!',()=>QUEST1.give(X.o),1]);}
  let sayT0=0;function say1t(){const n=performance.now();if(n-sayT0>14000){sayT0=n;say('빈자리에 앉으면 가져다 드려요');}}
- function gateGo(g){if(X.belt)return;if(typeof g.to==='function')g.to(X);else A.floorTo(g.to,g.t&&/승강기/.test(g.t)?'승강기를 타고 가요':X.m.place?X.m.to[g.to]:'');}
+ function gateGo(g){if(X.belt)return;if(g.t&&/승강기/.test(g.t))OST.play('elevator',.8);if(typeof g.to==='function')g.to(X);else A.floorTo(g.to,g.t&&/승강기/.test(g.t)?'승강기를 타고 가요':X.m.place?X.m.to[g.to]:'');}
 
  // ════ 물건마다 할 수 있는 일 ════
  const ACTS={},reg=(ids,f)=>ids.split(' ').forEach(k=>ACTS[k]=f);
- function acts(q){if(!X||X.m.only&&X.m.only(X))return[];if(X.m.acts){const r=X.m.acts(q);if(r)return r;}const L=[],f=ACTS[q.id];if(q.id==='cart0')return X.cart?[]:[['카트 밀기',getCart]];
+ function acts(q){if(!X||X.m.only&&X.m.only(X))return[];if(X.m.acts){const r=X.m.acts(q);if(r)return r;}const L=[],f=ACTS[q.id];if(q.id==='cart0')return X.cart?[]:[['카트 밀기',()=>{OST.act('cart_roll',.6);getCart();}]];
   if((q.id==='checkout0'||q.id==='counter')&&(X.m.pay||EATF())){if(X.belt)return[];if(X.got.length)L.push([`계산하기 (${X.got.length}개)`,()=>pay(q)]);if(EATF()&&q.id==='counter')L.push(['주문하기',order]);if(!L.length&&X.m.pay)L.push(['계산하기',()=>pay(q)]);return L;}
   if(q.id==='counter'&&!f)return[[X.m.movie?'영화표 받기':'물어보기',()=>{const c=clerk(q);if(c)c.sm=2.4;gest('take');jing([76,79]);if(X.m.movie){X.tkt=1;say(X.m.scr===0?'영화표를 받았어요! 마음에 드는 자리에 앉아요':'영화표를 받았어요! 1관으로 들어가요');}else if(c)A.closeChat(),chat(c);else say('무엇을 도와드릴까요?');}]];
   if(q.id==='cakecase'&&EATF())return[['주문하기',order]];
-  if(X.m.act){const a=X.m.act(X,q);if(a)L.push(...a);}if(f){const a=f(q,X);if(a)L.push(...(Array.isArray(a[0])?a:[a]).map(b=>[b[0],()=>{b[1]();gest(q.id);},b[2]]));}
+  if(X.m.act){const a=X.m.act(X,q);if(a)L.push(...a);}if(f){const a=f(q,X);if(a)L.push(...(Array.isArray(a[0])?a:[a]).map(b=>[b[0],()=>{OST.at(q.id,b[0]);b[1]();gest(q.id);},b[2]]));}
   if(SELL[q.id]&&X.m.cart)L.unshift([SELL[q.id][0]+' 고르기',()=>shelf(q)]);return L;}
  function tick(api,dt,clk){if(!X)return;X.t+=dt;if((tray||card)&&HE.mv&&card===null)shut();cartTick(dt);custCarts();flyTick(dt);beltTick(dt);serveTick(dt);custEat(dt);steam(dt);const O=A.O();if(O.hangs){const dx=sin(O.yaw),k=O.zoom;for(const g of O.hangs)g.visible=true;}if(X.m.tick)X.m.tick(X,dt,clk);if(!X.bye&&!open(X.o)){X.bye=1;say('문 닫을 시간이에요. 천천히 둘러보고 가세요');}}
 

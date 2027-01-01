@@ -33,7 +33,7 @@
  let QB=[];const nextQ=()=>{if(QB.length<2)QB=mk(X().o.k!=='elem').sort(()=>Math.random()-.5);return QB.pop();};
  // ── 말하기 ── 말풍선 + 목소리, 걸리는 시간
  const TV={p:1.18,r:1.0},tsay=(t,v=1)=>{const p=staff();if(!p)return .5;const s=sayLen(t);bub(p,`${p.name} 선생님 : ${t}`,s+.6,'th');if(v)speak(t,TV);p.talk=s;return s;};
- const bell=()=>{[76,72,74,67,0,67,74,76,72].forEach((n,i)=>n&&setTimeout(()=>{if(X())A.tone(n,1.1);},i*330));};
+ const bell=()=>{if(OST.play('school_bell',.8))return;[76,72,74,67,0,67,74,76,72].forEach((n,i)=>n&&setTimeout(()=>{if(X())A.tone(n,1.1);},i*330));};
  // ── 수업 흐름 ── (yield 초 · yield 조건)
  const seated=()=>!!HE.sit,near2=()=>kids().filter(p=>p.sit);
  function* flow(){const s=S();yield 1.2;let n=0;

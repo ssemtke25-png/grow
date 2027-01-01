@@ -30,11 +30,13 @@ const NATURE390=(()=>{
   lake:()=>make('lake',11,(x,N)=>{let a=0,b=0;for(let n=0;n<N;n++){const t=n/N*TAU,w=Math.random()*2-1;a+=.06*(w-a);b+=.006*(a-b);x[n]=(a-b)*(.34+.30*max(0,sin(t*4))+.24*max(0,sin(t*3+2)))*2.4;}for(let k=0;k<46;k++){const s=floor(Math.random()*N),f=rnd(260,620),d=rnd(.04,.09),g=rnd(.02,.07);for(let n=0;n<d*SRt*2.4;n++){const t=n/SRt;x[(s+n)%N]+=sin(TAU*(f*t+f*t*t/d*.22))*exp(-t/d*2.4)*min(1,n/60)*g;}}}),
   sea:()=>make('sea',15,(x,N)=>{let a=0,b=0,c=0;for(let n=0;n<N;n++){const t=n/N,w=Math.random()*2-1;let e=0;for(const[s,l]of[[.02,.42],[.52,.44]]){const u=((t-s+1)%1)/l;if(u<1)e=max(e,u<.35?Math.pow(u/.35,1.6):Math.pow(1-(u-.35)/.65,1.5));}a+=(.05+.26*e)*(w-a);b+=.01*(a-b);x[n]=(a-b)*(.16+.95*e)*.85;}})};
  // ── 내보내기 ── 
+ // 9.2.9 : 만든 소리가 있으면 그 조각을 씀 (없으면 예전처럼 셈해서 만든 소리)
+ const OB={참새:'bird_sparrow_',까치:'bird_magpie_',멧비둘기:'bird_dove',휘파람새:'bird_warbler',뻐꾸기:'bird_cuckoo',부엉이:'bird_owl'},OL={cricket:'bug_cricket',cicada:'bug_cicada',leaf:'wind_leaves',stream:'stream',lake:'lake_edge',sea:'sea_wave'},birdB=k=>{const n=OB[k];return n&&OST.cut(n.endsWith('_')?n+(1+Math.floor(Math.random()*(k==='참새'?3:2))):n,{참새:1.3,까치:.3}[k]||3)||BIRD[k]();};
  let bus=null,lp=null,echo=null;const LV={},NOW={};
  function ready(){if(!AC||!SND)return false;if(!bus){bus=AC.createGain();lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=9000;lp.Q.value=.3;bus.gain.value=0;bus.connect(lp);lp.connect(master);echo=AC.createGain();echo.gain.value=.22;const d=AC.createDelay(.6),g=AC.createGain(),f=AC.createBiquadFilter();d.delayTime.value=.17;g.gain.value=.34;f.type='lowpass';f.frequency.value=2600;echo.connect(d);d.connect(f);f.connect(g);g.connect(d);f.connect(bus);}return AC.state==='running';}
  function one(b,vol,pan=0,rate=1,far=.4){if(!bus)return;const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();s.buffer=b;s.playbackRate.value=rate;g.gain.value=vol;f.type='lowpass';f.frequency.value=9000-6200*far;s.connect(f);f.connect(g);let o=g;if(AC.createStereoPanner){o=AC.createStereoPanner();o.pan.value=max(-1,min(1,pan));g.connect(o);}o.connect(bus);const e=AC.createGain();e.gain.value=.35+far*.9;g.connect(e);e.connect(echo);s.start();s.onended=()=>{try{o.disconnect();g.disconnect();e.disconnect();}catch(e){}};}
  // 바탕에 깔리는 소리 : 크기가 0 이면 멈춰 둠
- function layer(k,v){let L=LV[k];if(!L){if(v<.002)return;const s=AC.createBufferSource(),g=AC.createGain();s.buffer=LOOP[k]();s.loop=true;g.gain.value=0;s.connect(g);g.connect(bus);s.start(0,Math.random()*s.buffer.duration);L=LV[k]={s,g,z:0};}NOW[k]=v;L.g.gain.setTargetAtTime(v,AC.currentTime,k==='sea'||k==='lake'||k==='stream'?.8:1.6);if(v<.002){if(++L.z>8){L.s.stop();L.g.disconnect();delete LV[k];}}else L.z=0;}
+ function layer(k,v){let L=LV[k];if(!L){if(v<.002)return;const s=AC.createBufferSource(),g=AC.createGain();const c=OST.cut(OL[k],{cricket:.55,lake:3,sea:2}[k]||1);s.buffer=c||LOOP[k]();s.loop=true;g.gain.value=0;s.connect(g);g.connect(bus);s.start(0,Math.random()*s.buffer.duration);L=LV[k]={s,g,z:0};}NOW[k]=v;L.g.gain.setTargetAtTime(v,AC.currentTime,k==='sea'||k==='lake'||k==='stream'?.8:1.6);if(v<.002){if(++L.z>8){L.s.stop();L.g.disconnect();delete LV[k];}}else L.z=0;}
  // ── 둘레 살피기 ──
  const wt={d:99,k:'',x:0,z:0,n:0};let lookT=0,fx0=1e9,fz0=0;
  const kindAt=(x,z)=>{try{return typeof FISHING!=='undefined'&&FISHING.water?FISHING.water(x,z).t:'l';}catch(e){return 'l';}};
@@ -61,7 +63,7 @@ const NATURE390=(()=>{
    if(S.rain){L.push(['참새',1]);}
    else if(S.nt){if(m>=4&&m<=8)L.push(['소쩍새',3]);L.push(['부엉이',m>=10||m<=3?3:1]);}
    else{L.push(['참새',3],['박새',m<=7?2.4:1.4],['까치',.9]);if(m>=3&&m<=10)L.push(['멧비둘기',1.2]);if(m>=5&&m<=8)L.push(['꾀꼬리',1.8],['뻐꾸기',1.6]);if(m>=3&&m<=6)L.push(['휘파람새',1.8]);if(sea)L.push(['갈매기',7]);}
-   const k=pick(L);if(k){const far=rnd(.05,.95),v={참새:.20,박새:.19,꾀꼬리:.24,휘파람새:.22,뻐꾸기:.24,멧비둘기:.26,까치:.13,갈매기:.15,소쩍새:.22,부엉이:.30}[k]*(1.25-far*.8),p=rnd(-.85,.85);one(BIRD[k](),v,p,rnd(.94,1.06),far);if(/참새|박새/.test(k)&&Math.random()<.45)setTimeout(()=>{if(ready())one(BIRD[k](),v*.55,-p*.7,rnd(1.02,1.12),min(1,far+.3));},rnd(500,1300));S.last=k;}}
+   const k=pick(L);if(k){const far=rnd(.05,.95),v={참새:.20,박새:.19,꾀꼬리:.24,휘파람새:.22,뻐꾸기:.24,멧비둘기:.26,까치:.13,갈매기:.15,소쩍새:.22,부엉이:.30}[k]*(1.25-far*.8),p=rnd(-.85,.85);one(birdB(k),v,p,rnd(.94,1.06),far);if(/참새|박새/.test(k)&&Math.random()<.45)setTimeout(()=>{if(ready())one(birdB(k),v*.55,-p*.7,rnd(1.02,1.12),min(1,far+.3));},rnd(500,1300));S.last=k;}}
   // 가까운 물가의 개구리 : 한 마리씩 또렷하게
   if(frog<0){frog=rnd(1.6,5);if(wt.d<16&&wt.k!=='s'&&S.m>=4&&S.m<=9&&(S.nt||S.rain||S.h>=18.6)){const ty=Math.random()<.45?1:0,n=ty?1+floor(rnd(0,3)):2+floor(rnd(0,5)),p=rnd(-.8,.8),v=rnd(.10,.26)*(1-wt.d/24),r=rnd(.92,1.1),k='croak'+ty+floor(rnd(0,3)),b=make(k,ty?.46:.27,x=>croak(x,0,ty,.9));for(let i=0;i<n;i++)setTimeout(()=>{if(ready())one(b,v*rnd(.8,1.1),p,r,.15);},i*(ty?rnd(560,700):rnd(270,330)));S.frog=(S.frog||0)+1;}}}
  const S={vol:0,nt:false,m:1,h:12,rain:false,f:null,last:'',frog:0,jump:0};
@@ -82,5 +84,5 @@ const NATURE390=(()=>{
  function dripTick(dt){if(!DR.length)return;const f=LK();for(let i=DR.length-1;i>=0;i--){const p=DR[i];p[6]+=dt;p[4]-=9*dt;p[0]+=p[3]*dt;p[1]+=p[4]*dt;p[2]+=p[5]*dt;if(p[6]>1.4||p[1]<groundAt(p[0],p[2])-.05){DR.splice(i,1);continue;}if(f)f.drip(p[0],p[1],p[2],.030);}}
  // 호수에서 혼자 뛰는 작은 물고기(79_lake315)도 소리를 냄
  function little(x,z){if(!S.f)return;const d=hypot(x-S.f.x,z-S.f.z);if(d<45){PR.set(x,1,z).project(camera);plop(.30*(1-d/60),PR.x*.7,min(.9,d/45));}}
- return{tick:dt=>{tick(dt);dripTick(dt);},little,plop,BIRD,LOOP,S,wt,now:NOW,get J(){return J;},jumpNow(){jT=0;}};
+ return{LOOP,BIRD,tick:dt=>{tick(dt);dripTick(dt);},little,plop,BIRD,LOOP,S,wt,now:NOW,get J(){return J;},jumpNow(){jT=0;}};
 })();

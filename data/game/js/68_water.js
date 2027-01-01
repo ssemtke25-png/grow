@@ -90,7 +90,7 @@ canvas.addEventListener('pointermove',e=>{if(mode!=='water')return;const p=groun
   if(wDown){wLast={x:p.x,z:p.z};const q=wPath[wPath.length-1];if(Math.hypot(p.x-q.x,p.z-q.z)>CS*.4)wPath.push(wLast);wShow();e.stopImmediatePropagation();}
   else if(e.pointerType==='mouse'){paintCells([cellOf(p.x,p.z)],false);paintMat.color.set(wT==='X'?'#e0393e':'#3a8ee8');}},{capture:true});
 canvas.addEventListener('pointerup',e=>{if(mode!=='water'||!wDown)return;const L=wCells();wDown=null;wPath=[];controls.enabled=true;paint.visible=false;
-  const n=wT==='X'?wDel(L):wAdd(L);sfx('road');
+  const n=wT==='X'?wDel(L):wAdd(L);sfx('road',wT==='X'?'':'water');
   toast(wT==='X'?(n?`물 ${n}칸을 메웠어요`:'메울 물이 없어요 · 내가 만든 물만 메울 수 있어요'):n?`${wT==='L'?'호수':'물길'} ${n}칸이 생겼어요 · 물가에 놀이 시설을 지어 보세요`:'물을 만들 수 없는 곳이에요 (건물·굽은 길·'+HN+' 마당)');
   if(n&&!DEMO)save();e.stopImmediatePropagation();},{capture:true});
 {const _st=stopAll;stopAll=function(){_st();wDown=null;wPath=[];if(mode!=='zone')controls.enabled=true;};}

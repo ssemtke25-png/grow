@@ -100,7 +100,7 @@ main{transition:opacity .45s}body.wait main{opacity:0;pointer-events:none}
 <div class="secondary"><button data-panel="settings"><span class="glyph" aria-hidden="true">⚙</span>환경설정</button><button data-panel="help"><span class="glyph" aria-hidden="true">ⓘ</span>게임 안내</button></div>
 <button class="education" data-panel="education">교육 체험<span>준비 중 ›</span></button>
 </nav>
-<footer class="footer"><span>GROW 9.2.8</span><span>경북형 도시건설</span></footer>
+<footer class="footer"><span>GROW 9.2.9</span><span>경북형 도시건설</span></footer>
 </section>
 <section class="right" aria-label="도시 배경">
 <div class="review">도청신도시</div>
@@ -109,8 +109,8 @@ main{transition:opacity .45s}body.wait main{opacity:0;pointer-events:none}
 </main>
 <button id="tap" type="button" hidden><b>GROW</b><small>내 땅 키우기</small><span>화면을 누르면 시작해요</span></button>
 <dialog id="dialog"><div class="dialog-head"><h2 id="dialogTitle"></h2><button class="close" aria-label="닫기">×</button></div><div class="dialog-content" id="dialogContent"></div></dialog>
-<script src="data/game/js/01_places.js?v=9.2.8"></script>
-<script src="data/game/js/02_bgm.js?v=9.2.8"></script>
+<script src="data/game/js/01_places.js?v=9.2.9"></script>
+<script src="data/game/js/02_bgm.js?v=9.2.9"></script>
 <script>
 // 2.9.3 : 메인화면을 보는 동안 게임 파일을 미리 받아 둠 → 누르면 빨리 열림
 addEventListener('load',()=>setTimeout(()=>{const v=GROW.ver;fetch('data/game/js/00_data.js?v='+v).then(r=>r.text()).then(t=>{const m=t.match(/GAME_FILES=\[([\s\S]*?)\]/);GROW.pre('data/game/lib/three.min.js','script');GROW.pre('data/game/lib/GLTFLoader.js','script');GROW.pre('game-ui.css?v='+v,'style');GROW.pre('data/game/models/kr_kit.json?v='+v);GROW.warm(GROW.last()||'docheong',m?(m[1].match(/[0-9a-z_]+/gi)||[]):[]);}).catch(()=>{});},600));
@@ -121,7 +121,7 @@ const routeOf=k=>GROW.url(k,entry.has('test')?'&test':'');
 // 새로 시작 : 그 맵에 도시가 있으면 먼저 파일로 내려받음 (다른 맵과 저장 칸은 그대로)
 function startNew(k){const old=GROW.raw(k);if(old){if(!confirm(GROW.place(k).n+'의 지금 도시를 파일로 내려받고 새로 시작할까요?'))return;try{if(!JSON.parse(old))throw 0;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([old],{type:'application/json'}));a.download='GROW_'+GROW.place(k).n+'_백업.grow';document.body.append(a);a.click();a.remove();const key='grow_backup_before_new_'+Date.now();try{for(const q of Object.keys(localStorage))if(q.startsWith('grow_backup_before_new_'))localStorage.removeItem(q);localStorage.setItem(key,GROW.pack(old));}catch(e){}}catch(e){alert('지금 도시를 내려받지 못해 그대로 두었어요.');return;}GROW.erase(k);}try{localStorage.removeItem(GROW.startKey(k));if(!GROW.any())localStorage.removeItem('grow_clock');}catch(e){}GROW.last(k);location.href=routeOf(k);}
 let scene='day',pan=false,quality='low';try{quality=localStorage.getItem('grow_q120')||'low'}catch(e){}
-// 9.2.8 : 메인 화면 배경음악 — 배경 시간대에 맞는 노래. 소리가 막힌 브라우저에서만 「화면을 누르면 시작해요」
+// 9.2.9 : 메인 화면 배경음악 — 배경 시간대에 맞는 노래. 소리가 막힌 브라우저에서만 「화면을 누르면 시작해요」
 const SONG={day:'morning',dusk:'evening',night:'night'};
 {const tap=document.querySelector('#tap'),show=()=>{tap.hidden=true;document.body.classList.remove('wait');};GBGM.ready().then(ok=>{if(ok){show();const o=GBGM.last(),k=SONG[scene];GBGM.play(k,o&&o.k===k?o.p:0);return;}tap.hidden=false;const go=()=>{removeEventListener('keydown',go);show();GBGM.wake().then(()=>GBGM.play(SONG[scene]));};tap.onclick=go;addEventListener('keydown',go);}).catch(show);
 addEventListener('pageshow',e=>{if(e.persisted)GBGM.wake().then(()=>GBGM.play(SONG[scene]));});}

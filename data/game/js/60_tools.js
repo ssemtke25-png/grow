@@ -101,7 +101,7 @@ function setHover(o){if(hoverB===o)return;if(hoverB&&hoverB.chunked){hoverB.g.vi
   const pt=(oo,c)=>oo&&oo.g.traverse(m=>{if(m.isMesh&&m.material.emissive){if(!m.userData.own){m.material=m.material.clone();m.userData.own=1;}m.material.emissive.set(c);}});pt(hoverB,'#000000');hoverB=o;pt(hoverB,'#7a1010');}
 function puff(x,y,z,n=14){for(let q=0;q<n;q++){const p=new THREE.Mesh(new THREE.SphereGeometry(.6+Math.random()*.8,8,6),new THREE.MeshBasicMaterial({color:'#b8ad99',transparent:true,opacity:.8,depthWrite:false}));
   p.position.set(x+(Math.random()-.5)*4,y+.5+Math.random()*2,z+(Math.random()-.5)*4);p.userData.v=new THREE.Vector3((Math.random()-.5)*3,1.5+Math.random()*2,(Math.random()-.5)*3);p.userData.t=0;scene.add(p);dust.push(p);}}
-function demolish(o){sfx('dig');setHover(null);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);undo.push({t:'bld',k:o.k,i0:o.i0,j0:o.j0,rot:o.rot});bUndo.disabled=false;o.dead=0;dying.push(o);
+function demolish(o){sfx('dig',o);setHover(null);if(o.flag){scene.remove(o.flag);o.flag=null;}removeBuilt(o);undo.push({t:'bld',k:o.k,i0:o.i0,j0:o.j0,rot:o.rot});bUndo.disabled=false;o.dead=0;dying.push(o);
   puff(o.g.position.x,o.g.position.y,o.g.position.z);toast(`${B[o.k].n} 허물었어요`);if(sel===o)closeInfo();}
 // 2.7.7 : 길은 누른 자리의 폭 전체를 한 번에 (한 칸만 허물면 반쪽 길이 남아 지저분하고 차도 못 다녔음)
 function digBand(i,j){const r=roads.get(key(i,j)),R=r&&RR[r.id];if(!R||!R.path)return[[i,j]];const o=[];
@@ -174,7 +174,7 @@ function railHover(p,now){railPv=p;const t=performance.now();if(!now&&t-railT<45
   const c=nearFirst(p),P=c?railP:railP.concat([[p.x,p.z]]);CVT.dot(1,c?null:{x:p.x,z:p.z},1.6);if(P.length<2||Math.hypot(P[P.length-1][0]-P[P.length-2][0],P[P.length-1][1]-P[P.length-2][1])<3&&!c){CVT.show(null);return;}
   const bad=RAIL290.badMy(P,c),l=railShow(P,c,bad);mName.textContent=`${n} ${Math.round(l)*10}m · ${bad||(c?'누르면 한 바퀴로 이어져요':'계속 누르기 · 다 되면 「완성」')}`;}
 function railClickAt(p){if(nearFirst(p))return railFinish(true);const l=railP[railP.length-1];if(l&&Math.hypot(p.x-l[0],p.z-l[1])<8)return toast('조금 더 떨어진 곳을 눌러 주세요');if(railP.length>=40)return toast('여기서 「완성」을 눌러 주세요');
-  const P=railP.concat([[p.x,p.z]]);if(P.length>1){const b=RAIL290.badMy(P,false);if(b&&!/조금 더 길게/.test(b))return toast(b);}railP=P;sfx('road');railBtns();railHover(p,true);}
-function railFinish(c){const k=railK,r=RAIL290.addMy(railP,c,B[k].rk);if(r.bad)return toast(r.bad);undo.push({t:'rail',id:r.R.id});bUndo.disabled=false;sfx('road');const st=built.some(o=>['railStation','railHalt','railFreight'].includes(o.k)&&!o.dead);stopAll();toast(`${B[k].n}을 놓았어요 (${Math.round(r.L.len)*10}m)`+(st?'':' · 옆에 「철도역」을 지으면 기차가 서요'));}
+  const P=railP.concat([[p.x,p.z]]);if(P.length>1){const b=RAIL290.badMy(P,false);if(b&&!/조금 더 길게/.test(b))return toast(b);}railP=P;sfx('road','rail');railBtns();railHover(p,true);}
+function railFinish(c){const k=railK,r=RAIL290.addMy(railP,c,B[k].rk);if(r.bad)return toast(r.bad);undo.push({t:'rail',id:r.R.id});bUndo.disabled=false;sfx('road','rail');const st=built.some(o=>['railStation','railHalt','railFreight'].includes(o.k)&&!o.dead);stopAll();toast(`${B[k].n}을 놓았어요 (${Math.round(r.L.len)*10}m)`+(st?'':' · 옆에 「철도역」을 지으면 기차가 서요'));}
 mPt.onclick=railBack;mLoop.onclick=()=>railFinish(true);mDone.onclick=()=>railFinish(false);
 function railDig(id){const R=RAIL290.my.find(R=>R.id===id);if(!R)return;undo.push({t:'railDel',R:{...R}});bUndo.disabled=false;RAIL290.removeMy(id);sfx('dig');toast('철길을 허물었어요');closeInfo();}

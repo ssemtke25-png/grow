@@ -145,12 +145,12 @@ function farmWater(o){const f=fmOf(o);if(!needsWater(o))return;if(f.w>=2)return 
   f.w=2;sfx&&sfx('click');toast(`💧 물을 줬어요! 오늘은 쑥쑥 자라요`);farmDraw(o);}
 function farmPlant(o,c){const f=fmOf(o),C=CROPS[c];if(f.c)return;const why=canPlant(o,c);if(why)return toast(why);if(!FREE&&FARM.gold<C.seed)return toast(`돈이 모자라요 · ${C.seed}원 필요해요 (지금 ${FARM.gold}원)`);
   if(!heroNear(o))return toast('마을지킴이가 가까이 가야 심을 수 있어요');if(!FREE)FARM.gold-=C.seed;Object.assign(f,{c,age:0,w:0,ripe:false,hy:-1});
-  if(o.k==='paddy')f.w=1;toast(`${C.ic} ${C.n} ${C.tree?'묘목':'씨앗'}을 심었어요${needsWater(o)?' · 물을 주세요 💧':''}`);sfx&&sfx('dig');farmDraw(o);}
+  if(o.k==='paddy')f.w=1;toast(`${C.ic} ${C.n} ${C.tree?'묘목':'씨앗'}을 심었어요${needsWater(o)?' · 물을 주세요 💧':''}`);sfx&&sfx('dig','hoe');farmDraw(o);}
 function farmHarvest(o){const f=fmOf(o),C=f.c&&CROPS[f.c];if(!C||!f.ripe)return;if(!heroNear(o))return toast('마을지킴이가 가까이 가야 거둘 수 있어요');
   const staffed=o.staff&&o.staff.length>=B[o.k].job,n=C.yld+(staffed?Math.ceil(C.yld*.25):0);FARM.inv[f.c]=(FARM.inv[f.c]||0)+n;
   const first=!FARM.dex[f.c];FARM.dex[f.c]=1;
   if(C.tree){f.ripe=false;f.hy=fYear(fDay());}else{f.c=null;f.age=0;f.ripe=false;f.w=0;}
-  toast(`🧺 ${C.ic} ${C.n} ${n}개를 거뒀어요!${staffed?' (농부가 도와서 더 많이)':''}`);sfx&&sfx('coin');
+  toast(`🧺 ${C.ic} ${C.n} ${n}개를 거뒀어요!${staffed?' (농부가 도와서 더 많이)':''}`);sfx&&sfx('harvest');
   if(first&&C.from)news(`경북 특산물 도감에 새로 올라갔어요 · ${C.n} (${C.from})`,C.ic);else if(first)news(`처음으로 거뒀어요 · ${C.n}`,C.ic);farmDraw(o);}
 function farmSell(){let t=0,n=0;for(const[c,k]of Object.entries(FARM.inv)){if(!k)continue;t+=k*ITEM(c).sell;n+=k;FARM.inv[c]=0;}if(!n)return toast('팔 농산물이 없어요 · 밭에서 거둬 오세요');
   FARM.gold+=t;FARM.earned=(FARM.earned||0)+t;toast(`💰 ${n}개를 팔아 ${t.toLocaleString()}원을 벌었어요`);sfx&&sfx('coin');news(`로컬푸드 직매장에 우리 마을 농산물 ${n}개가 나왔어요`,'🧺');}

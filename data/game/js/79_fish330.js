@@ -178,7 +178,7 @@ const FISHING=(()=>{
   bub:()=>snd((a,t,o)=>{for(let i=0;i<7;i++)tn(a,o,t+i*.075+Math.random()*.03,.09,.17,380+i*70+Math.random()*160,900+i*130);}),   // 보글보글
   thud:()=>snd((a,t,o)=>{tn(a,o,t,.30,.62,170,48);nz(a,o,t,.16,.42,500,160,.7,.004);for(let i=0;i<5;i++)tn(a,o,t+.32+i*.15,.16,.09,1500+(i%2)*420,1900+(i%2)*420,'triangle');}),   // 쿵, 별이 뱅글뱅글
   whale:()=>snd((a,t,o)=>{tn(a,o,t,1.3,.30,150,96);tn(a,o,t+.1,1.1,.13,300,205);nz(a,o,t+.75,1.7,.62,900,2600,.7,.18);nz(a,o,t+.85,1.9,.40,3600,1500,.6,.3);}),   // 우우웅 푸우우우
-  page:()=>snd((a,t,o)=>{nz(a,o,t,.16,.26,2400,5200,.9,.05);nz(a,o,t+.12,.08,.20,1800,900,.9,.01);})};
+  page:()=>snd((a,t,o)=>{nz(a,o,t,.16,.26,2400,5200,.9,.05);nz(a,o,t+.12,.08,.20,1800,900,.9,.01);})};OST.wrap(SO,'fish');
  // 낚시하는 동안 잔잔한 물결 소리
  function lap(on){if(LAP){try{LAP.g.gain.setTargetAtTime(0,LAP.a.currentTime,.25);const L=LAP;setTimeout(()=>{try{L.s.stop();L.l.stop();L.g.disconnect();}catch(e){}},1500);}catch(e){}LAP=null;}if(on)snd((a,t,o)=>{const s=a.createBufferSource(),b=a.createBiquadFilter(),g=a.createGain(),l=a.createOscillator(),m=a.createGain();s.buffer=NB;s.loop=true;b.type='lowpass';b.frequency.value=520;b.Q.value=.4;g.gain.value=0;g.gain.setTargetAtTime(.075,t,1.2);l.frequency.value=.23;m.gain.value=.045;l.connect(m);m.connect(g.gain);s.connect(b);b.connect(g);g.connect(o);s.start();l.start();LAP={a,s,l,g};});}
  // ── 물 튀김 ──
