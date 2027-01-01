@@ -44,9 +44,9 @@ async function atHome(){const I=intro();I.G.visible=true;if(TW)TW.root.visible=f
 async function ride(){const I=intro(),v=I.V[S.sg.by]||I.V.기차;cardOff();await fade(1,400);I.env.visible=false;for(const k in I.V)I.V[k].g.visible=false;v.g.visible=true;I.sea.visible=v.n==='배';I.ride={v,p:0};v.g.position.x=-70;FRS.forEach(f=>{f.at=[0,IZ+60];f.x=0;f.z=IZ+60;});H.z=IZ+60;bars(1);const z=v.z;
  v.n==='버스'?icam([-66,4.2,z+14],[-67,2.2,z],[37,5.4,z+15],[37,2.2,z],7,{hold:1,lin:1}):icam([-46,5.5,z+27],[-44,3.2,z],[46,7.5,z+30],[48,3,z],7,{hold:1});;await fade(0,500);SFX.ride(v.n,7.2);{const w=S.trip?S.trip.g.by==='배'?'바닷가':S.trip.d.at:S.sg.s;say('myeong',`${v.n}${josa(v.n,'을','를')} 타고 ${w}${uro(w)} 가요!`,4);};await step(5600);await fade(1,600);I.ride=null;I.G.visible=false;S.free3=0;if(S.trip&&S.trip.go){const i=S.trip.i;S.trip=null;S.sg=SG[i];WALK[i][1]();return;}arrive();}
 // ── 첫 화면 ──
-function title(){S.ph='title';S.lock=true;const e=$('title');e.hidden=false;const n=SV.n();$('stn').textContent=SV.d.me?`${myName()} 대장${n?`, 모은 우표 ${n}장`:''}`:'';$('cl').hidden=!SV.d.me;}
+function title(){S.ph='title';S.lock=true;const e=$('title');e.hidden=false;const n=SV.n();$('stn').textContent=SV.d.me?`${myName()} 대장${n?`, 모은 우표 ${n}장`:''}`:'';$('cl').hidden=false;}
 // 시작하기 : 처음이면 주인공 고르기 → 옷장 → 지도
-async function begin(){if(DRESS.on)return;if(!SV.d.me)await DRESS.open('pick');mapView();}async function closet(m){const p=!$('map').hidden;await DRESS.open('wear');title();if(p)mapView();}
+async function begin(){if(DRESS.on)return;if(!SV.d.me)await DRESS.open('pick');mapView();}async function closet(m){const p=!$('map').hidden;await DRESS.open('pick');title();if(p)mapView();}
 // ── 경북 지도 ──
 // 걸어 들어가 볼 수 있는 명소
 const WALK={0:['하회마을 걸어 보기',()=>hahoe()],2:['황룡사 탑 쌓기',()=>hwang()],4:['월영교 건너 보기',()=>wolyeong()],6:['선비촌 과거 시험',()=>seonbi()],19:['삼강주막 가 보기',()=>samgang()],22:['독도 가는 배 타기',()=>dokdo()],3:['연화지 벚꽃 보기',()=>gimcheon()],18:['가산산성 오르기',()=>chilgok()]};
