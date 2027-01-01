@@ -8,7 +8,7 @@ function friend(k){const q=FR[k],G=new T.Group(),B=new T.Group(),SC=1.78,FM=new 
  const o={k,G,x:0,z:0,y:0,h:0,ph:random()*6,t:random()*9,bl:2,ez:0,sm:0,say:null,j:0,f:0};
  o.tick=(dt,mv)=>{o.t+=dt;o.ez+=((mv?1:0)-o.ez)*min(1,dt*9);o.ph+=dt*11*o.ez;const s=sin(o.ph)*o.ez;L[2].rotation.x=s*.85;L[3].rotation.x=-s*.85;const w=o.wave>0;if(w)o.wave-=dt;L[0].rotation.set(-s*.8,0,-.15-.05*sin(o.t*2));L[1].rotation.set(s*.8,0,w?2.5+sin(o.t*9)*.35:.15+.05*sin(o.t*2));if(o.sm>0){o.sm-=dt;L[0].rotation.z=-2.4;L[1].rotation.z=2.4;}
   if(o.j>0)o.j=max(0,o.j-dt*1.9);const hop=o.j>0?sin(o.j*PI)*.55:o.sm>0?abs(sin(o.t*7))*.28:0;B.rotation.z=s*.06;B.rotation.x=.06*o.ez;{const p=WP(o.x,o.z);G.position.set(p[0],o.y+hop+abs(cos(o.ph))*.10*o.ez,p[1]);G.rotation.y=WH(o.x,o.z,o.h);}const f=o.sm>0||w?1:o.oh>0?2:0;if(o.oh>0)o.oh-=dt;if(f!==o.f){o.f=f;FM.map=TX['f_'+k+f];}};
- const sh=new T.Mesh(new T.CircleGeometry(.62,20).rotateX(-PI/2),SHM());sh.position.y=.03;G.add(sh);return o;}
+ const sh=new T.Mesh(new T.CircleGeometry(.62,20).rotateX(-PI/2),SHM());sh.position.y=.03;G.add(sh);o.op=1;o.fade=v=>{if(abs(v-o.op)<.004)return;o.op=v;const t=v<.985;if(FM.transparent!==t){FM.transparent=t;FM.needsUpdate=true;}FM.opacity=t?v:1;nm.opacity=v;};return o;}
 let SHm=null;const SHM=()=>SHm||(SHm=new T.MeshBasicMaterial({map:canvasTex(64,64,g=>{const r=g.createRadialGradient(32,32,4,32,32,31);r.addColorStop(0,'rgba(40,30,20,.42)');r.addColorStop(1,'rgba(40,30,20,0)');g.fillStyle=r;g.fillRect(0,0,64,64);}),transparent:true,depthWrite:false}));
 
 // ── 황룡사 구층목탑 ── 1238년에 불타 모습이 남아 있지 않음 → 복원 상상. 층마다 창을 따로 두어 한 층씩 불을 켬

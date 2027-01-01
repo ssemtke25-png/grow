@@ -313,6 +313,7 @@ const FISHING=(J0=>{
   if(O.st==='whale'){G.a=O.a+PI+.62;{const q=max(1,(WH[O.f.id]||WH.gorae).L/4.3);const p1=min(p,1.25);G.a=(O.gx!==undefined&&O.got?O.a+wrap(atan2(O.gx-O.hx,O.gz-O.hz)-O.a):O.ta)+PI+.72;G.a=CM.a+wrap(G.a-CM.a);G.r=4.8*p1*s*sqrt(q);G.h=4.0*p1*s*sqrt(q);}if(O.gx!==undefined&&O.got)w2.set(lerp(O.hx,O.gx,.70),O.hy+.1,lerp(O.hz,O.gz,.70));else w2.set(O.hx+u*2.0,O.hy+.45,O.hz+w*2.0);}
   if(O.st==='shark'){G.a=O.a+PI*1.5;G.r=4.6*p*s;G.h=1.7*s;w2.set(O.hx-u*.22,O.hy+.42*s,O.hz-w*.22);}
   else if(O.view>.02){G.a=O.a+2*PI+.12;G.r=4.7*p*s;G.h=1.75*s;w2.set(O.hx,O.hy+.60*s,O.hz);}
+  if(SIDE<0){const b=O.a+PI;G.a=b-wrap(G.a-b)*.62;if(O.st!=='fight'&&O.st!=='whale'&&O.st!=='shark'&&!(O.view>.02))w2.set(O.hx+u*2.45+w*.35,w2.y,O.hz+w*2.45-u*.35);}   // 배 위 : 선실 반대쪽(뱃머리 쪽)에서 봄
   if(!sn&&abs(G.a-CM.a)*4+abs(G.r-CM.r)+abs(G.h-CM.h)+abs(w2.x-CM.x)+abs(w2.y-CM.y)+abs(w2.z-CM.z)<.02){camera.position.copy(cp);controls.target.copy(ct);camera.lookAt(ct);camera.updateMatrixWorld(true);return;}   // 다 왔으면 딱 멈춤 (멈춘 화면은 훨씬 가볍게 그려짐)
   const f=sn?1:min(1,dt*2.6),k=sn?1:min(1,dt*2.6);CM.a=sn?G.a:CM.a+(G.a-CM.a)*f;CM.r+=(G.r-CM.r)*f;CM.h+=(G.h-CM.h)*f;CM.x+=(w2.x-CM.x)*k;CM.y+=(w2.y-CM.y)*k;CM.z+=(w2.z-CM.z)*k;ct.set(CM.x,CM.y,CM.z);cp.set(O.hx+sin(CM.a)*CM.r,O.hy+CM.h,O.hz+cos(CM.a)*CM.r);cp.y=max(cp.y,groundAt(cp.x,cp.z)+.5);camera.position.copy(cp);controls.target.copy(ct);camera.lookAt(ct);camera.updateMatrixWorld(true);}
  // ── 3.4.0 : 상어를 들다가 벌러덩 · 고래가 푸우 ──
@@ -364,7 +365,7 @@ const FISHING=(J0=>{
  function river(n,on1,done){JF.n=0;JF.max=n;JF.on=on1;return load(false).then(()=>{begin({x:0,y:0,z:0},{a:PI/2,d:0},{t:'r',k:'r',n:100,w:3,set:new Set(),dist:new Map()});JF.done=done;camPut();});}
  // 0.15.1 : 배 위에서 바다낚시. pos = 갑판 위 아이 자리(세계 좌표), deep = 갑판에서 물낯까지 (m)
  function sea(pos,deep,n,on1,done){const p0=scene.position.clone(),y0=WY;return load(true).then(()=>{MODE=1;scene.position.copy(pos);WY=-deep/RR;JF.n=0;JF.max=n;JF.on=on1;begin({x:0,y:0,z:0},{a:PI/2,d:0},{t:'d',k:'d',n:400,w:9,set:new Set(),dist:new Map()});JF.done=()=>{MODE=0;scene.position.copy(p0);WY=y0;done();};camPut();});}
- const camPut=()=>{const c=J0.cam;c.position.copy(camera.position).multiplyScalar(RR).add(scene.position);c.quaternion.copy(camera.quaternion);};
+ let SIDE=1;const camPut=()=>{const c=J0.cam;c.position.copy(camera.position).multiplyScalar(RR).add(scene.position);c.quaternion.copy(camera.quaternion);};
  function step(dt){if(!on)return;const a=innerWidth/innerHeight;if(camera.aspect!==a||camera.fov!==J0.cam.fov){camera.aspect=a;camera.fov=J0.cam.fov;camera.updateProjectionMatrix();}LAKE315.clear();tick(dt);LAKE315.draw(dt);if(on)camPut();}
- return{river,sea,step,start,boat,stop,go,tick,has,isS,dex,load,fishOf,water,spot,F,J,get on(){return on;},get S(){return S;},get D(){return D;},get tank(){return S.tank;},_:{O:()=>O,cast,pull,hook,roll,pool,sizeOf,SO,force:(id,cm)=>{for(const f of O.L){f.id=id;f.cm=cm;}}}};
+ return{river,sea,step,start,boat,stop,go,tick,has,isS,dex,load,fishOf,water,spot,F,J,get side(){return SIDE;},set side(v){SIDE=v;},get on(){return on;},get S(){return S;},get D(){return D;},get tank(){return S.tank;},_:{O:()=>O,cast,pull,hook,roll,pool,sizeOf,SO,force:(id,cm)=>{for(const f of O.L){f.id=id;f.cm=cm;}}}};
 })({scene,cam,cv,CX,FD,josa,me:()=>ME,toast:t=>say('juso',t,3)});
