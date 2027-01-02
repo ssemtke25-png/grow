@@ -1,5 +1,5 @@
 // 도로명주소 게임 : 밑바탕 — 도구 · 시군 이름표 · 모형 받기 · 그림 만들기 · 소리
-const JV='0.17.3',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
+const JV='0.17.5',T=THREE,PI=Math.PI,QS=new URLSearchParams(location.search),$=id=>document.getElementById(id);
 const {sin,cos,min,max,abs,floor,round,hypot,atan2,sqrt,random}=Math;
 const clamp=(v,a,b)=>max(a,min(b,v)),lerp=(a,b,u)=>a+(b-a)*u,S01=u=>{u=clamp(u,0,1);return u*u*(3-2*u);},wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a;},V3=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const pick=L=>L[floor(random()*L.length)],mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;},rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
@@ -15,11 +15,16 @@ const KIDS=[['하준',0],['서준',0],['도윤',0],['시우',0],['은우',0],['�
 const LANES=['새싹길','별빛길','무지개길','솔바람길','햇살길','달님길'];
 
 // 그래픽 가속이 없으면 : 모서리 다듬기를 끄고 조금 작게 그려 늘림
-const SOFT=(()=>{if(QS.has('soft'))return QS.get('soft')!=='0';try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g.getExtension('WEBGL_lose_context')?.loseContext();return /swiftshader|basic render|llvmpipe|software/i.test(n);}catch(e){return true;}})();
+const NOGPU=(()=>{if(QS.has('soft'))return QS.get('soft')!=='0';try{const g=document.createElement('canvas').getContext('webgl'),e=g.getExtension('WEBGL_debug_renderer_info'),n=e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):'';g.getExtension('WEBGL_lose_context')?.loseContext();return /swiftshader|basic render|llvmpipe|software/i.test(n);}catch(e){return true;}})();
+// 가속이 없어도 빠른 컴퓨터면 (HI) 가속 있는 컴퓨터와 같은 그림을 씀. 다음에 켤 때 바뀜. 0 가벼운 그림 · 1 좋은 그림 · 2 모서리까지 매끈하게. ?hi= 로 고름
+const LSG=k=>{try{return localStorage.getItem(k);}catch(e){return null;}},LSP=(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}};
+const HI=NOGPU?max(0,min(2,+(QS.get('hi')??LSG('juso_hi'))||0)):0,SOFT=NOGPU&&!HI;
 // 그래픽 가속이 없을 때의 그림 너비 : 버티는 만큼 스스로 선명하게 (느려지면 도로 내림). ?w= 로 고정, ?info=1 로 재는 값 보기
-const SQ={L:[900,1100,1300,1500,1700],i:0,cap:4,A:[],t0:0,fix:+QS.get('w')||0,ms:0,w(){return this.fix||this.L[this.i];},
- tick(ms){if(!SOFT||document.hidden||ms>600){this.A.length=0;return false;}if((this.t0+=ms)<2500)return false;this.A.push(ms);if(this.A.length<40)return false;const m=this.ms=this.A.sort((a,b)=>a-b)[20];this.A.length=0;const o=this.i;if(!this.fix){if(m>85&&o>0){this.i--;this.cap=this.i;}else if(m<52&&o<this.cap&&this.L[o]<innerWidth)this.i++;}if(this.i!==o)try{localStorage.setItem('juso_w',this.i);}catch(e){}return this.i!==o;}};
-try{SQ.i=max(0,min(4,+localStorage.getItem('juso_w')||0));}catch(e){}
+const SQ={L:[900,1100,1300,1500,1700,1920],i:0,cap:5,up:0,A:[],t0:0,fix:+QS.get('w')||0,ms:0,w(){return this.fix||this.L[this.i];},
+ tick(ms){if(!NOGPU||document.hidden||ms>600){this.A.length=0;return false;}if((this.t0+=ms)<2500)return false;this.A.push(ms);if(this.A.length<40)return false;const m=this.ms=this.A.sort((a,b)=>a-b)[20];this.A.length=0;const o=this.i;if(!this.fix){if(m>85&&o>0){this.i--;this.cap=this.i;}else if(m<52&&o<this.cap&&this.L[o]<innerWidth)this.i++;this.pick(m,o);}if(this.i!==o)try{localStorage.setItem('juso_w',this.i);}catch(e){}return this.i!==o;},
+ // 가장 큰 그림에서도 넉넉하면 다음에 켤 때 한 단계 위, 벅차면 한 단계 아래 (한 번 벅찼던 단계로는 다시 안 감)
+ pick(m,o){const top=this.L[o]>=innerWidth||o===this.L.length-1;const lim=+(LSG('juso_hx')??2);if(top&&m<[24,26,0][HI]){if(++this.up>=6&&HI<lim&&!QS.has('hi'))LSP('juso_hi',HI+1);}else this.up=0;if(HI&&m>60&&o<=3&&!QS.has('hi')){LSP('juso_hi',HI-1);LSP('juso_hx',HI-1);}}};
+try{SQ.i=max(0,min(5,+localStorage.getItem('juso_w')||0));}catch(e){}
 // ── 받기 ──
 const U=f=>f+(f.includes('?')?'&':'?')+'v='+JV,wait=ms=>new Promise(r=>setTimeout(r,ms));
 const get=(f,k='arrayBuffer',n=0)=>fetch(U(f)).then(q=>{if(!q.ok)throw new Error(f+' '+q.status);return q[k]();}).catch(e=>n>1?Promise.reject(e):wait(n?2000:700).then(()=>get(f,k,n+1)));
